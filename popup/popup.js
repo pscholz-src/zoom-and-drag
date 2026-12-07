@@ -18,6 +18,9 @@ const els = {
 	dot: document.getElementById("status_dot"),
 	host: document.getElementById("host"),
 	status: document.getElementById("status_text"),
+	pause: document.getElementById("pause_btn"),
+	pauseIcon: document.getElementById("pause_icon"),
+	playIcon: document.getElementById("play_icon"),
 	ruleBox: document.getElementById("rule_box"),
 	ruleValue: document.getElementById("rule_value"),
 	ruleHint: document.getElementById("rule_hint"),
@@ -33,10 +36,33 @@ const els = {
 };
 
 let currentHost = "";
+let currentTabId = -1;
 
-async function getActiveHost() {
+async function getActiveTab() {
 	const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-	return ZDShared.hostFromUrl(tab?.url);
+	return tab;
+}
+
+async function isTabPaused(tabId) {
+	try {
+		const data = await browser.storage.local.get("pausedTabs");
+		return Array.isArray(data.pausedTabs) && data.pausedTabs.includes(tabId);
+	} catch {
+		return false;
+	}
+}
+
+function renderPause(visible, paused) {
+	const tip = gm(paused ? "popup_resume_tooltip" : "popup_pause_tooltip");
+
+	els.pause.hidden = !visible;
+	els.pause.disabled = false;
+	els.pause.classList.toggle("paused", paused);
+	els.pause.title = tip;
+	els.pause.setAttribute("aria-label", tip);
+	els.pause.setAttribute("aria-pressed", String(paused));
+	els.pauseIcon.hidden = paused;
+	els.playIcon.hidden = !paused;
 }
 
 async function getSetting() {
@@ -79,8 +105,11 @@ async function renderUpdateBadge() {
 }
 
 async function render() {
-	currentHost = await getActiveHost();
+	const tab = await getActiveTab();
+	currentHost = ZDShared.hostFromUrl(tab?.url);
+	currentTabId = typeof tab?.id === "number" ? tab.id : -1;
 	const setting = await getSetting();
+	const paused = currentHost ? await isTabPaused(currentTabId) : false;
 	hideScopeChoice();
 	renderUpdateBadge();
 
@@ -91,6 +120,7 @@ async function render() {
 		els.toggle.textContent = gm("popup_disable");
 		els.toggle.classList.remove("enable");
 		els.toggle.disabled = true;
+		renderPause(false, false);
 		setRuleInfo("", []);
 		return;
 	}
@@ -100,8 +130,9 @@ async function render() {
 
 	els.host.textContent = currentHost;
 	els.host.title = currentHost;
-	els.dot.className = isDisabled ? "dot off" : "dot on";
-	els.status.textContent = gm(isDisabled ? "popup_status_disabled" : "popup_status_active");
+	els.dot.className = isDisabled ? "dot off" : paused ? "dot paused" : "dot on";
+	els.status.textContent = gm(isDisabled ? "popup_status_disabled" : paused ? "popup_status_paused" : "popup_status_active");
+	renderPause(!isDisabled, paused);
 	els.toggle.textContent = gm(isDisabled ? "popup_enable" : "popup_disable");
 	els.toggle.classList.toggle("enable", isDisabled);
 	els.toggle.disabled = false;
@@ -151,6 +182,19 @@ els.toggle.addEventListener("click", () => {
 	toggleCurrentHost().catch(reportError);
 });
 
+els.pause.addEventListener("click", async () => {
+	if (currentTabId < 0) return;
+
+	els.pause.disabled = true;
+	try {
+		const paused = await isTabPaused(currentTabId);
+		await browser.runtime.sendMessage({ id: "set-tab-paused", tabId: currentTabId, paused: !paused });
+	} catch (error) {
+		console.error("[Zoom & Drag] Could not pause the tab:", error);
+	}
+	render();
+});
+
 els.scopeHostBtn.addEventListener("click", () => {
 	updateExcludedDomains((str) => ZDShared.addRule(str, currentHost)).catch(reportError);
 });
@@ -172,7 +216,7 @@ els.settings.addEventListener("click", () => {
 
 browser.storage.onChanged.addListener((changes, area) => {
 	if (area !== "local") return;
-	if (changes.setting) render();
+	if (changes.setting || changes.pausedTabs) render();
 	else if (changes.updateBadge) renderUpdateBadge();
 });
 

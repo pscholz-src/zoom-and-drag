@@ -32,6 +32,8 @@
 
 		color-scheme: light dark !important;
 
+		--zd-thumb: 20px;
+		--zd-pad-r: 20px;
 		--bg-panel: rgba(255, 255, 255, 0.95);
 		--text-main: #333;
 		--border-panel: #ccc;
@@ -51,10 +53,18 @@
 		--text-btn-flip-active: #2c3e50 !important;
 		--border-btn: rgba(0, 0, 0, 0.15) !important;
 		--hover-bright: 0.92;
+		--bg-filter-head: #e2ebfb;
+		--accent-filter: #3575dd;
 
 		background: var(--bg-panel) !important;
 		color: var(--text-main) !important;
 		border: 1px solid var(--border-panel) !important;
+
+		max-height: calc(100vh - 40px) !important;
+		overflow-x: hidden !important;
+		overflow-y: auto !important;
+		overscroll-behavior: contain !important;
+		scrollbar-width: thin !important;
 	}
 
 	@media (prefers-color-scheme: dark) {
@@ -78,12 +88,14 @@
 			--text-btn-flip-active: #e8e8e8 !important;
 			--border-btn: rgba(255, 255, 255, 0.1) !important;
 			--hover-bright: 1.15;
+			--bg-filter-head: #243250;
+			--accent-filter: #5b8def;
 		}
 	}
 
 	#zd-panel-header {
 		background: var(--bg-header) !important;
-		padding: 12px 20px !important;
+		padding: 8px var(--zd-pad-r) 4px 20px !important;
 		border-bottom: 1px solid var(--border-panel) !important;
 		cursor: grab !important;
 		display: flex !important;
@@ -96,33 +108,20 @@
 		font-weight: 500 !important;
 		margin: 0 !important;
 		padding: 0 !important;
-		line-height: 1.2 !important;
+		line-height: 1.15 !important;
 		color: var(--text-header) !important;
 	}
 
 	.zd-title-wrap {
 		display: flex !important;
 		flex-direction: column !important;
-		gap: 2px !important;
+		gap: 1px !important;
 		min-width: 0 !important;
 	}
 
-	#zd-panel-meta {
-		font-size: 11px !important;
-		line-height: 1.2 !important;
-		color: var(--text-header) !important;
-		opacity: 0.7 !important;
-		white-space: nowrap !important;
-		font-variant-numeric: tabular-nums !important;
-		cursor: help !important;
-	}
-
-	#zd-panel-meta:empty {
-		display: none !important;
-	}
 
 	.zd-panel-body {
-		padding: 20px !important;
+		padding: 20px var(--zd-pad-r) 20px 20px !important;
 		display: grid !important;
 		gap: 14px !important;
 		font-size: 13px !important;
@@ -140,7 +139,9 @@
 
 	.zd-flip-group,
 	.zd-tool-group {
-		display: flex !important;
+		display: grid !important;
+		grid-auto-flow: column !important;
+		grid-auto-columns: minmax(0, 1fr) !important;
 		gap: 8px !important;
 		flex: 1 !important;
 	}
@@ -191,6 +192,31 @@
 		border-top-left-radius: 0 !important;
 		border-bottom-left-radius: 0 !important;
 		border-left: 1px solid rgba(255, 255, 255, 0.4) !important;
+	}
+
+	#zd-fmt-label {
+		display: inline-grid !important;
+		justify-items: center !important;
+		white-space: nowrap !important;
+	}
+
+	#zd-fmt-label::before,
+	#zd-fmt-label::after {
+		display: block !important;
+		height: 0 !important;
+		line-height: 0 !important;
+		visibility: hidden !important;
+		white-space: nowrap !important;
+		pointer-events: none !important;
+		user-select: none !important;
+	}
+
+	#zd-fmt-label::before {
+		content: "JPEG" / "" !important;
+	}
+
+	#zd-fmt-label::after {
+		content: "WebP" / "" !important;
 	}
 
 	.zd-menu {
@@ -264,7 +290,7 @@
 	}
 
 	.zd-panel-footer {
-		padding: 0 20px 20px 20px !important;
+		padding: 0 var(--zd-pad-r) 20px 20px !important;
 		display: flex !important;
 		justify-content: space-between !important;
 		gap: 8px !important;
@@ -275,16 +301,92 @@
 		cursor: pointer !important;
 	}
 
+	.zd-slider-wrap {
+		position: relative !important;
+		display: flex !important;
+		flex: 1 !important;
+		align-items: center !important;
+		min-width: 0 !important;
+	}
+
+	.zd-slider-wrap > .zd-slider {
+		width: 100% !important;
+		min-width: 0 !important;
+	}
+
+	.zd-rot-ghost {
+		--zd-ring-fill: var(--bg-panel);
+		position: absolute !important;
+		inset: 0 !important;
+		width: 100% !important;
+		height: 100% !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		background: transparent !important;
+		pointer-events: none !important;
+	}
+
+	.zd-rot-ghost.zd-hot {
+		--zd-ring-fill: var(--accent-filter);
+	}
+
+	:host input.zd-rot-ghost[type="range"]::-webkit-slider-runnable-track {
+		background: transparent !important;
+	}
+
+	:host input.zd-rot-ghost[type="range"]::-webkit-slider-thumb {
+		background: radial-gradient(circle at center, var(--zd-ring-fill) 0 2.8px, var(--accent-filter) 3px 4.8px, transparent 5px) !important;
+		border: none !important;
+		box-shadow: none !important;
+	}
+
+	:host input.zd-rot-ghost.zd-hot[type="range"]::-webkit-slider-thumb {
+		transform: scale(1.5) !important;
+	}
+
+	:host input.zd-rot-ghost[type="range"]::-moz-range-track,
+	:host input.zd-rot-ghost[type="range"]::-moz-range-progress {
+		background: transparent !important;
+	}
+
+	:host input.zd-rot-ghost[type="range"]::-moz-range-thumb {
+		background: radial-gradient(circle at center, var(--zd-ring-fill) 0 2.8px, var(--accent-filter) 3px 4.8px, transparent 5px) !important;
+		border: none !important;
+		border-radius: 50% !important;
+		box-shadow: none !important;
+	}
+
+	:host input.zd-rot-ghost.zd-hot[type="range"]::-moz-range-thumb {
+		transform: scale(1.5) !important;
+	}
+
 	:host input[type="range"] {
 		-webkit-appearance: none !important;
 		appearance: none !important;
 		background: transparent !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
 	}
 
 	@supports (-moz-appearance: none) {
 		:host input[type="range"] {
 			appearance: auto !important;
 			-moz-appearance: auto !important;
+		}
+
+		:host input[type="range"]::-moz-range-thumb {
+			box-sizing: border-box !important;
+			width: var(--zd-thumb) !important;
+			height: var(--zd-thumb) !important;
+			margin: 0 !important;
+			padding: 0 !important;
+		}
+	}
+
+	@supports not (-moz-appearance: none) {
+		:host input[type="range"]:not(.zd-rot-ghost) {
+			height: var(--zd-thumb) !important;
 		}
 	}
 
@@ -303,8 +405,9 @@
 	:host input[type="range"]::-webkit-slider-thumb {
 		-webkit-appearance: none !important;
 		appearance: none !important;
-		width: 20px !important;
-		height: 20px !important;
+		box-sizing: border-box !important;
+		width: var(--zd-thumb) !important;
+		height: var(--zd-thumb) !important;
 		background: #5a5f68 !important;
 		border: 2px solid #ffffff !important;
 		border-radius: 50% !important;
@@ -434,7 +537,173 @@
 		line-height: 1.3 !important;
 	}
 
+	#zd-panel-meta-file {
+		margin-top: 2px !important;
+	}
+
+	#zd-panel-meta,
+	#zd-panel-meta-file {
+		display: block !important;
+		min-height: 1.1em !important;
+		font-size: 11px !important;
+		line-height: 1.1 !important;
+		color: var(--text-header) !important;
+		opacity: 0.7 !important;
+		white-space: nowrap !important;
+		font-variant-numeric: tabular-nums !important;
+		cursor: help !important;
+	}
+
+	.zd-filter-section {
+		contain: inline-size !important;
+		min-width: 0 !important;
+		margin: 0 calc(var(--zd-pad-r) * -1) 0 -20px !important;
+		border: solid var(--border-panel) !important;
+		border-width: 1px 0 !important;
+		border-radius: 0 !important;
+		background: var(--bg-header) !important;
+	}
+
+	.zd-filter-head {
+		display: flex !important;
+		align-items: center !important;
+		gap: 10px !important;
+		height: 38px !important;
+		box-sizing: border-box !important;
+		padding: 0 var(--zd-pad-r) 0 20px !important;
+		background: var(--bg-filter-head) !important;
+		box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent-filter) 40%, transparent) !important;
+	}
+
+	.zd-filter-toggle {
+		all: unset !important;
+		box-sizing: border-box !important;
+		flex: 1 !important;
+		display: flex !important;
+		align-items: center !important;
+		gap: 8px !important;
+		height: 100% !important;
+		padding: 0 !important;
+		font-size: 13px !important;
+		font-weight: 500 !important;
+		color: var(--text-main) !important;
+		cursor: pointer !important;
+		user-select: none !important;
+	}
+
+	.zd-filter-toggle:focus-visible {
+		outline: 2px solid #3575dd !important;
+		outline-offset: -2px !important;
+	}
+
+	.zd-chevron {
+		width: 12px !important;
+		height: 12px !important;
+		flex: 0 0 12px !important;
+		transition: transform 0.2s ease !important;
+	}
+
+	.zd-filter-toggle[aria-expanded="true"] .zd-chevron {
+		transform: rotate(90deg) !important;
+	}
+
+	.zd-filter-count {
+		display: flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		flex: 0 0 18px !important;
+		width: 18px !important;
+		height: 18px !important;
+		padding: 0 !important;
+	}
+
+	.zd-filter-count svg {
+		display: block !important;
+		width: 18px !important;
+		height: 18px !important;
+	}
+
+	.zd-filter-count[hidden],
+	.zd-filter-body[hidden],
+	.zd-mini-reset[hidden] {
+		display: none !important;
+	}
+
+	.zd-filter-body {
+		display: grid !important;
+		gap: 9px !important;
+		padding: 14px var(--zd-pad-r) 14px 20px !important;
+		border-top: 1px solid var(--border-panel) !important;
+		background: var(--bg-panel) !important;
+	}
+
+	.zd-filter-body .zd-slider {
+		min-width: 0 !important;
+	}
+
+	.zd-filter-toggles {
+		gap: 8px !important;
+		margin-bottom: 3px !important;
+	}
+
+	.zd-fx-btn {
+		display: flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		gap: 6px !important;
+		min-width: 0 !important;
+		padding-left: 6px !important;
+		padding-right: 6px !important;
+		white-space: nowrap !important;
+	}
+
+	.zd-fx-btn span {
+		white-space: nowrap !important;
+		overflow: hidden !important;
+		text-overflow: ellipsis !important;
+	}
+
+	.zd-fx-btn svg {
+		flex: 0 0 16px !important;
+		width: 16px !important;
+		height: 16px !important;
+		pointer-events: none !important;
+	}
+
+	.zd-crop-group {
+		display: flex !important;
+		flex: 1 !important;
+		align-items: center !important;
+		gap: 2px !important;
+		min-width: 0 !important;
+	}
+
+	.zd-menu-quality {
+		display: flex !important;
+		align-items: center !important;
+		gap: 8px !important;
+		padding: 2px 8px 6px 28px !important;
+		font-size: 12px !important;
+	}
+
+	.zd-menu-quality[aria-disabled="true"] {
+		opacity: 0.45 !important;
+		pointer-events: none !important;
+	}
+
+	.zd-menu-quality .zd-slider {
+		min-width: 70px !important;
+		margin: 0 !important;
+	}
+
+	.zd-menu-quality-val {
+		min-width: 22px !important;
+		text-align: right !important;
+		font-variant-numeric: tabular-nums !important;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
+		.zd-chevron,
 		.zd-panel-btn,
 		.zd-split,
 		.zd-mini-reset,
@@ -457,6 +726,7 @@
 	<div class="zd-title-wrap">
 		<h3 data-i18n="panel_title"></h3>
 		<div id="zd-panel-meta" data-i18n-title="panel_tooltip_meta"></div>
+		<div id="zd-panel-meta-file" data-i18n-title="panel_tooltip_meta_file"></div>
 	</div>
 	<button type="button" id="zd-btn-x" data-i18n-title="panel_tooltip_close">&times;</button>
 </div>
@@ -476,21 +746,90 @@
 	</div>
 	<div class="zd-panel-row">
 		<span class="zd-panel-label" data-i18n="panel_label_rot"></span>
-		<input type="range" id="zd-sl-rot" class="zd-slider" min="-180" max="180">
+		<span class="zd-slider-wrap" id="zd-rot-wrap">
+			<input type="range" id="zd-sl-rot" class="zd-slider" min="-180" max="180">
+			<input type="range" class="zd-slider zd-rot-ghost" data-deg="-90" min="-180" max="180" value="-90" tabindex="-1" aria-hidden="true">
+			<input type="range" class="zd-slider zd-rot-ghost" data-deg="90" min="-180" max="180" value="90" tabindex="-1" aria-hidden="true">
+		</span>
 		<input type="number" id="zd-num-rot" class="zd-input-num" min="-180" max="180">
 		<button type="button" id="zd-btn-reset-rot" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_rot">&#x21BA;</button>
 	</div>
-	<div class="zd-panel-row">
-		<span class="zd-panel-label" data-i18n="panel_label_opacity"></span>
-		<input type="range" id="zd-sl-opac" class="zd-slider" min="10" max="100">
-		<input type="number" id="zd-num-opac" class="zd-input-num" min="10" max="100">
-		<button type="button" id="zd-btn-reset-opac" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_opac">&#x21BA;</button>
-	</div>
-	<div class="zd-panel-row">
-		<span class="zd-panel-label" data-i18n="panel_label_brightness"></span>
-		<input type="range" id="zd-sl-bright" class="zd-slider" min="10" max="200">
-		<input type="number" id="zd-num-bright" class="zd-input-num" min="10" max="200">
-		<button type="button" id="zd-btn-reset-bright" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_bright">&#x21BA;</button>
+	<div class="zd-filter-section" id="zd-filter-section">
+		<div class="zd-filter-head">
+			<button type="button" id="zd-btn-filters" class="zd-filter-toggle" aria-expanded="false" aria-controls="zd-filter-body">
+				<svg class="zd-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5L10.5 8l-5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+				<span data-i18n="panel_filters"></span>
+				<span id="zd-filter-count" class="zd-filter-count" role="img" hidden>
+					<svg viewBox="0 0 18 18" aria-hidden="true">
+						<circle cx="9" cy="9" r="9" fill="#0d6efd"/>
+						<g id="zd-filter-count-glyph" fill="none" stroke="#ffffff" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"></g>
+					</svg>
+				</span>
+			</button>
+			<button type="button" id="zd-btn-reset-filters" class="zd-mini-reset" data-i18n-title="panel_btn_reset_filters">&#x21BA;</button>
+		</div>
+		<div id="zd-filter-body" class="zd-filter-body" hidden>
+			<div class="zd-panel-row zd-filter-toggles">
+				<button type="button" id="zd-btn-invert" class="zd-panel-btn zd-fx-btn" aria-pressed="false"
+					style="background: var(--bg-btn-neutral); color: var(--text-btn-neutral);">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>
+					<span data-i18n="panel_tooltip_invert"></span>
+				</button>
+				<button type="button" id="zd-btn-gray" class="zd-panel-btn zd-fx-btn" aria-pressed="false"
+					style="background: var(--bg-btn-neutral); color: var(--text-btn-neutral);">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="3.5" height="10" fill="currentColor" opacity="0.25"/><rect x="6.25" y="3" width="3.5" height="10" fill="currentColor" opacity="0.6"/><rect x="10.5" y="3" width="3.5" height="10" fill="currentColor"/></svg>
+					<span data-i18n="panel_tooltip_gray"></span>
+				</button>
+			</div>
+		<div class="zd-panel-row">
+			<span class="zd-panel-label" data-i18n="panel_label_brightness"></span>
+			<input type="range" id="zd-sl-bright" class="zd-slider" min="10" max="200">
+			<input type="number" id="zd-num-bright" class="zd-input-num" min="10" max="200">
+			<button type="button" id="zd-btn-reset-bright" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_bright">&#x21BA;</button>
+		</div>
+		<div class="zd-panel-row">
+			<span class="zd-panel-label" data-i18n="panel_label_contrast"></span>
+			<input type="range" id="zd-sl-contrast" class="zd-slider" min="10" max="200">
+			<input type="number" id="zd-num-contrast" class="zd-input-num" min="10" max="200">
+			<button type="button" id="zd-btn-reset-contrast" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_contrast">&#x21BA;</button>
+		</div>
+		<div class="zd-panel-row">
+			<span class="zd-panel-label" data-i18n="panel_label_saturation"></span>
+			<input type="range" id="zd-sl-sat" class="zd-slider" min="0" max="300">
+			<input type="number" id="zd-num-sat" class="zd-input-num" min="0" max="300">
+			<button type="button" id="zd-btn-reset-sat" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_sat">&#x21BA;</button>
+		</div>
+		<div class="zd-panel-row">
+			<span class="zd-panel-label" data-i18n="panel_label_hue"></span>
+			<input type="range" id="zd-sl-hue" class="zd-slider" min="-180" max="180">
+			<input type="number" id="zd-num-hue" class="zd-input-num" min="-180" max="180">
+			<button type="button" id="zd-btn-reset-hue" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_hue">&#x21BA;</button>
+		</div>
+		<div class="zd-panel-row">
+			<span class="zd-panel-label" data-i18n="panel_label_sepia"></span>
+			<input type="range" id="zd-sl-sepia" class="zd-slider" min="0" max="100">
+			<input type="number" id="zd-num-sepia" class="zd-input-num" min="0" max="100">
+			<button type="button" id="zd-btn-reset-sepia" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_sepia">&#x21BA;</button>
+		</div>
+		<div class="zd-panel-row">
+			<span class="zd-panel-label" data-i18n="panel_label_blur"></span>
+			<input type="range" id="zd-sl-blur" class="zd-slider" min="0" max="2" step="0.02">
+			<input type="number" id="zd-num-blur" class="zd-input-num" min="0" max="2" step="0.02">
+			<button type="button" id="zd-btn-reset-blur" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_blur">&#x21BA;</button>
+		</div>
+		<div class="zd-panel-row">
+			<span class="zd-panel-label" data-i18n="panel_label_sharpen"></span>
+			<input type="range" id="zd-sl-sharp" class="zd-slider" min="0" max="100">
+			<input type="number" id="zd-num-sharp" class="zd-input-num" min="0" max="100">
+			<button type="button" id="zd-btn-reset-sharp" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_sharp">&#x21BA;</button>
+		</div>
+		<div class="zd-panel-row">
+			<span class="zd-panel-label" data-i18n="panel_label_opacity"></span>
+			<input type="range" id="zd-sl-opac" class="zd-slider" min="10" max="100">
+			<input type="number" id="zd-num-opac" class="zd-input-num" min="10" max="100">
+			<button type="button" id="zd-btn-reset-opac" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_opac">&#x21BA;</button>
+		</div>
+		</div>
 	</div>
 	<div class="zd-panel-row zd-panel-row-flip">
 		<span class="zd-panel-label" data-i18n="panel_label_flip"></span>
@@ -505,21 +844,29 @@
 	</div>
 	<div class="zd-panel-row zd-panel-row-tools">
 		<div class="zd-tool-group">
-			<button type="button" id="zd-btn-invert" class="zd-panel-btn zd-tool-btn" aria-pressed="false"
+			<button type="button" id="zd-btn-fit" class="zd-panel-btn zd-tool-btn"
 				style="background: var(--bg-btn-neutral); color: var(--text-btn-neutral);"
-				data-i18n-title="panel_tooltip_invert">
-				<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>
+				data-i18n-title="cmFitWin">
+				<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="5.5" y="5.5" width="5" height="5" rx="1" fill="currentColor" opacity="0.4"/></svg>
 			</button>
-			<button type="button" id="zd-btn-gray" class="zd-panel-btn zd-tool-btn" aria-pressed="false"
+			<button type="button" id="zd-btn-compare" class="zd-panel-btn zd-tool-btn" aria-pressed="false"
 				style="background: var(--bg-btn-neutral); color: var(--text-btn-neutral);"
-				data-i18n-title="panel_tooltip_gray">
-				<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="3.5" height="10" fill="currentColor" opacity="0.25"/><rect x="6.25" y="3" width="3.5" height="10" fill="currentColor" opacity="0.6"/><rect x="10.5" y="3" width="3.5" height="10" fill="currentColor"/></svg>
+				data-i18n-title="panel_tooltip_compare">
+				<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 3h4.5A1.5 1.5 0 0 1 14 4.5v7a1.5 1.5 0 0 1-1.5 1.5H8z" fill="currentColor" opacity="0.5"/><path d="M8 3v10" stroke="currentColor" stroke-width="1.4"/></svg>
 			</button>
 			<button type="button" id="zd-btn-pixel" class="zd-panel-btn zd-tool-btn" aria-pressed="false"
 				style="background: var(--bg-btn-neutral); color: var(--text-btn-neutral);"
 				data-i18n-title="panel_tooltip_pixel">
 				<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="4" height="4" fill="currentColor"/><rect x="10" y="2" width="4" height="4" fill="currentColor"/><rect x="6" y="6" width="4" height="4" fill="currentColor"/><rect x="2" y="10" width="4" height="4" fill="currentColor"/><rect x="10" y="10" width="4" height="4" fill="currentColor"/></svg>
 			</button>
+			<div class="zd-crop-group">
+				<button type="button" id="zd-btn-crop" class="zd-panel-btn zd-tool-btn" aria-pressed="false"
+					style="background: var(--bg-btn-neutral); color: var(--text-btn-neutral);"
+					data-i18n-title="panel_tooltip_crop">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="8.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.2 1.6"/><circle cx="5" cy="13" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="11" cy="13" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6.2 11.8L11.8 6.2M9.8 11.8L4.2 6.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+				</button>
+				<button type="button" id="zd-btn-reset-crop" class="zd-mini-reset" data-i18n-title="panel_tooltip_reset_crop" hidden>&#x21BA;</button>
+			</div>
 			<button type="button" id="zd-btn-pin" class="zd-panel-btn zd-tool-btn" aria-pressed="false"
 				style="background: var(--bg-btn-neutral); color: var(--text-btn-neutral);"
 				data-i18n-title="panel_tooltip_pin">
@@ -542,8 +889,17 @@
 			<button type="button" class="zd-menu-item" role="menuitemradio" data-format="png" aria-checked="true">PNG</button>
 			<button type="button" class="zd-menu-item" role="menuitemradio" data-format="jpeg" aria-checked="false">JPEG</button>
 			<button type="button" class="zd-menu-item" role="menuitemradio" data-format="webp" aria-checked="false">WebP</button>
+			<div class="zd-menu-quality" id="zd-quality-row" aria-disabled="true">
+				<span data-i18n="panel_label_quality"></span>
+				<input type="range" id="zd-sl-quality" class="zd-slider" min="10" max="100" value="92" disabled>
+				<span id="zd-quality-val" class="zd-menu-quality-val">92</span>
+			</div>
+			<div class="zd-menu-sep" role="separator"></div>
+			<button type="button" class="zd-menu-item" id="zd-btn-origname" role="menuitemcheckbox" aria-checked="false" data-i18n="panel_menu_orig_name"></button>
 			<div class="zd-menu-sep" role="separator"></div>
 			<button type="button" class="zd-menu-item" id="zd-btn-copy" role="menuitem" data-i18n="panel_menu_copy"></button>
+			<button type="button" class="zd-menu-item" id="zd-btn-copy-url" role="menuitem" data-i18n="panel_menu_copy_url"></button>
+			<button type="button" class="zd-menu-item" id="zd-btn-save-orig" role="menuitem" data-i18n="panel_menu_save_original"></button>
 		</div>
 	</div>
 	<button type="button" id="zd-btn-close" class="zd-panel-btn"

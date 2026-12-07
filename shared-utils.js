@@ -71,13 +71,20 @@
 		}
 	}
 
+	let cachedRulesRaw = null;
+	let cachedRulesParsed = [];
+
 	function parseRules(str) {
-		return String(str || "")
+		const text = String(str || "");
+		if (text === cachedRulesRaw) return cachedRulesParsed;
+		cachedRulesRaw = text;
+		cachedRulesParsed = text
 			.split(/[\r\n,]+/)
 			.map((raw) => raw.trim())
 			.filter(Boolean)
 			.map((raw) => ({ raw, rule: normalizeRule(raw) }))
 			.filter((entry) => entry.rule);
+		return cachedRulesParsed;
 	}
 
 	function ruleMatchesHost(rule, host) {
@@ -271,14 +278,11 @@
 
 	root.ZDShared = Object.freeze({
 		hostFromUrl,
-		normalizeRule,
-		parseRules,
 		isExcluded,
 		findMatchingRules,
 		addRule,
 		removeMatchingRules,
 		getRegistrableDomain,
-		isPrivateHost,
 		parseSafeHttpUrl,
 		hasImageExtension,
 		isHexColor,

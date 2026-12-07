@@ -13,24 +13,26 @@
   </a>
 </div>
 
-Zoom & Drag enables you to seamlessly zoom, rotate, freely move, pin, adjust filters, and save or copy images, video thumbnails, and CSS background graphics directly on any webpage. Control everything effortlessly via intuitive mouse gestures, keyboard shortcuts, or the built-in context menu—all without breaking the page layout.
+Zoom & Drag enables you to seamlessly zoom, rotate, freely move, pin, crop, adjust filters, and save or copy images, video thumbnails, and CSS background graphics directly on any webpage. Control everything effortlessly via intuitive mouse gestures, keyboard shortcuts, or the built-in context menu—all without breaking the page layout.
 
 ## ✨ Key Features
 - **Universal Media Support:** Works smoothly on standard images, video thumbnails, web galleries and sliders, images in SVG graphics, and CSS background graphics.
-- **Context Menu:** Access quick actions such as zoom, rotation, fit to window, and actual size directly from the right-click context menu.
-- **Adjustment Panel:** Launch the sleek, draggable custom panel (via the `P` shortcut on images or the context menu)—complete with live resolution info—to precisely tweak zoom, dimensions, rotation, opacity, and brightness, flip the image, or toggle invert colors, grayscale, and sharp pixel mode.
+- **Context Menu:** Access quick actions such as zoom, rotation, fit to window, actual size, copying the image URL, and opening the image in a new tab directly from the right-click context menu.
+- **Adjustment Panel:** Launch the sleek, draggable custom panel (via the `P` shortcut on images or the context menu)—complete with live resolution, format, and file size info—to precisely tweak zoom, dimensions, rotation, flip the image, fit it to the window, or toggle sharp pixel mode. Small markers on the rotation slider turn the image by exactly 90° per click.
+- **Filters:** A collapsible filter section offers brightness, contrast, saturation, hue, sepia, blur, sharpness, opacity, invert colors, and grayscale, with a counter for active filters and a one-click reset. Hold the compare button to peek at the original without filters.
+- **Crop Mode:** Trim a floating image by dragging its edges or corners, or move the crop frame. Saving and copying use only the cropped area, and a mini button resets the crop.
 - **Pin Images to Screen:** Pin floating images (via the `F` key or the panel button) so they stay fixed in your viewport while scrolling the page—ideal for comparing details or keeping reference graphics in view.
-- **Image Export & Clipboard Copy:** Save your customized images (including all applied filters, effects, flips, and rotations) as PNG, JPEG, or WebP files via the panel’s Save button, or copy them directly to your clipboard.
-- **High-Resolution Upgrade (Opt-in):** Optionally load a larger image version provided by the webpage when zooming beyond the image's own resolution in floating zoom. Images that offer multiple resolutions automatically load sharper versions as you zoom in.
+- **Image Export & Clipboard Copy:** Save your customized images (including all applied filters, crop, effects, flips, and rotations) as PNG, JPEG, or WebP files via the panel’s Save button, with an adjustable quality for JPEG and WebP and an option to reuse the original file name, or copy them directly to your clipboard. The save menu also copies the image URL and saves the unmodified original file.
+- **High-Resolution Upgrade (Opt-in):** Optionally load a larger image version provided by the webpage when zooming beyond the image's own resolution in floating zoom, and fetch it right away when saving the original. Known thumbnail URL patterns are resolved through a built-in URL whitelist. Images that offer multiple resolutions automatically load sharper versions as you zoom in.
 - **Zoom to Cursor:** Optionally zoom precisely towards your mouse pointer instead of the image center (Floating mode).
-- **Single Image View:** Automatically optimizes single image pages for direct mouse wheel zooming without requiring a right-click, becoming freely movable after enlarging.
+- **Single Image View:** Automatically optimizes standalone image tabs for direct mouse wheel zooming without requiring a right-click, becoming freely movable after enlarging.
 - **Smart UI & Custom Frames:** A floating HUD badge displays the current zoom ratio and rotation angle while interacting, and highlight frame colors for zoomed and pinned images can be freely customized or disabled in the settings.
-- **Toolbar Popup & Domain Filtering:** Quickly disable or enable the extension for the current subdomain or entire domain via the toolbar popup (indicated by a status badge), or manage excluded websites in the settings (the `*` wildcard is supported, e.g. `example.*`).
+- **Toolbar Popup & Domain Filtering:** Quickly disable or enable the extension for the current subdomain or entire domain via the toolbar popup (indicated by a status badge), pause it temporarily for the current tab until it is reloaded or closed (orange badge), or manage excluded websites in the settings (the `*` wildcard is supported, e.g. `example.*`).
 - **Intuitive Controls:** Zoom, rotate, and drag using right-click & mouse wheel gestures or dedicated keyboard shortcuts, with full support for non-Latin keyboard layouts and CJK input methods (IME).
-- **Configurable:** Swap mouse commands, reverse the wheel direction, fine-tune zoom and rotation steps, set the right-click timeout, or revert images automatically when releasing the right click—all in the settings.
+- **Configurable:** Swap mouse commands, reverse the wheel direction, fine-tune zoom and rotation steps, set the right-click timeout, or revert images automatically when releasing the right click—all in the settings. Export and import your settings as a JSON file, or optionally sync them between devices through your browser's own sync.
 - **Modern & Lightweight:** Built on Manifest V3 with pure Vanilla JS (zero external libraries).
 - **Multilingual:** Fully translated into 11 languages.
-- **Privacy First:** Operates entirely locally. No data collection, tracking, or analytics. See my [Privacy Policy](PRIVACY.md) for more details.
+- **Privacy First:** Operates entirely locally and stays idle on pages until you actually use it (no styles injected upfront, no tracking, no analytics); settings sync is optional and handled by your browser. See my [Privacy Policy](PRIVACY.md) for more details.
 
 ## 🖱️ Mouse Controls
 - **Zoom:** Hold `Right Click` + Scroll Mouse Wheel

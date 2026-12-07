@@ -23,7 +23,6 @@ function d(t, v, level = "debug") {
 
 d("Log Start", "==========");
 
-const _uqid = `${Date.now().toString(16)}_`;
 const _firstkey = "first";
 const _srckey = "source";
 const _sizekey = "size";
@@ -36,21 +35,22 @@ const _pinkey = "pinned";
 const _opackey = "opacity";
 const _brightkey = "brightness";
 const _fxkey = "effects";
+const _cropkey = "crop";
 const _pixelkey = "pixel";
 const _galleryRootkey = "galleryRoot";
+const _outerGalleryRootkey = "outerGalleryRoot";
 const _origRectkey = "origRect";
 const _swapSlotkey = "swapSlot";
 const _galleryRootSel =
-	'[role="dialog"], [aria-modal="true"], dialog[open], [aria-roledescription="carousel"], #fullScreenGallery, #detailPage, #slider.reader-view, .slick-slider, .swiper, swiper-container, .lightbox-inner, cs-responsive-infopane, [data-testid="media-gallery-modal"], [data-testid="cdp-medias-gallery"], [data-testid="TeaserHero.Slider"], .EmbedSidecar, [role="presentation"]:has(> div > ul > li[style*="translateX"])';
+	'[role="dialog"], [aria-modal="true"], dialog[open], [aria-roledescription="carousel"], #fullScreenGallery, #detailPage, #slider.reader-view, #content.reader-view:has(#slider.reader-view), .slick-slider, .swiper, swiper-container, .lightbox-inner, cs-responsive-infopane, [data-testid="media-gallery-modal"], [data-testid="cdp-medias-gallery"], [data-testid="TeaserHero.Slider"], .EmbedSidecar, .a-slider, [role="presentation"]:has(> div > ul > li[style*="translateX"])';
+const _modalGalleryRootSel =
+	'[role="dialog"], [aria-modal="true"], dialog[open], #fullScreenGallery, #detailPage, #slider.reader-view, #content.reader-view:has(#slider.reader-view), .lightbox-inner, cs-responsive-infopane, [data-testid="media-gallery-modal"], [data-testid="cdp-medias-gallery"]';
+const _galleryMainSel = '.swiper, [aria-roledescription="carousel"], [data-testid="swipe-to-dismiss"]';
+const _galleryPrimarySel = '#mainImageWindow, #mainImageViewer, #mainImageRegion, [data-testid="selectedMedia"], #slider.reader-view';
 
-const _zdPanelId = "zd-custom-panel";
-const _zdExImgId = `zdImg_${_uqid}floatImgWraper`;
 const _zdImgCls = "zdImgCls_b6ig4jvwe";
 const _draggedCls = "zdImgCls_dragged";
 const _imgSrcViewCls = "zdImgCls_imgSrcView";
-const _imgLinkCls = "zdImgCls_mhdt687po";
-const _imgNoLinkCls = "zdImgCls_asntrs58f";
-const _zdStateCls = new Set(["zdImgCls_animated", _draggedCls, "zdImgCls_draggingCur"]);
 const _floatFrameCls = "zdImgCls_floatFrame";
 const _frameExtAttr = "data-zd-frame-ext";
 const _pinnedAttr = "data-zd-pinned";
@@ -81,7 +81,8 @@ const RESET_STYLE_PROPS = [
 	"justify-self",
 	"align-self",
 	"rotate",
-	"scale"
+	"scale",
+	"--zd-neutral-transform"
 ];
 
 const _zdExImgBaseZ = 2147483640;
@@ -97,12 +98,60 @@ const _galleryResizeRatio = 0.15;
 const _openGalleryCacheMs = 100;
 const _largestImageMinWidth = 120;
 const _largestImageMinHeight = 80;
+const _sameImageMinAreaRatio = 0.2;
 const _toastSuccessDurationMs = 2500;
 const _zdBadgeHoldDelay = 1000;
 const _hoverThrottleMs = 100;
 
 const _maxExportSide = 16384;
 const _maxExportPixels = 100000000;
+const _maxSharpenPixels = 40000000;
+const _cropMinPx = 24;
+const _randHex = (bytes = 6) =>
+	Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+const _frameToken = _randHex(6);
+const _fxDefaults = { contrast: 100, saturate: 100, sepia: 0, hue: 0, blur: 0, sharpen: 0 };
+const _fxNumKeys = Object.keys(_fxDefaults);
+const _fxRows = [
+	{ key: "contrast", fx: "contrast", def: 100, min: 10, max: 200 },
+	{ key: "sat", fx: "saturate", def: 100, min: 0, max: 300 },
+	{ key: "hue", fx: "hue", def: 0, min: -180, max: 180 },
+	{ key: "sepia", fx: "sepia", def: 0, min: 0, max: 100 },
+	{ key: "blur", fx: "blur", def: 0, min: 0, max: 2 },
+	{ key: "sharp", fx: "sharpen", def: 0, min: 0, max: 100 }
+];
+const _imageTypeNames = {
+	"image/jpeg": "JPEG",
+	"image/jpg": "JPEG",
+	"image/png": "PNG",
+	"image/apng": "APNG",
+	"image/webp": "WebP",
+	"image/gif": "GIF",
+	"image/avif": "AVIF",
+	"image/svg+xml": "SVG",
+	"image/bmp": "BMP",
+	"image/tiff": "TIFF",
+	"image/heic": "HEIC",
+	"image/x-icon": "ICO",
+	"image/vnd.microsoft.icon": "ICO"
+};
+const _imageTypeExts = {
+	"image/jpeg": "jpg",
+	"image/png": "png",
+	"image/apng": "png",
+	"image/webp": "webp",
+	"image/gif": "gif",
+	"image/avif": "avif",
+	"image/svg+xml": "svg",
+	"image/bmp": "bmp",
+	"image/tiff": "tif",
+	"image/heic": "heic",
+	"image/x-icon": "ico",
+	"image/vnd.microsoft.icon": "ico"
+};
+const _imgInfoCache = new Map();
+const _imgInfoCacheLimit = 200;
+const _imgInfoPending = new Set();
 const _exportFormats = {
 	png: { mime: "image/png", ext: "png" },
 	jpeg: { mime: "image/jpeg", ext: "jpg" },
@@ -119,6 +168,13 @@ const _hiResDataAttrs = [
 	"data-original"
 ];
 const _hiResLazyAttrs = ["data-src", "data-lazy-src"];
+const _hiResUrlRules = [
+	{
+		hosts: ["upload.wikimedia.org", "thumb.wikimedia.org"],
+		path: /^\/(wikipedia\/[^/]+)\/thumb\/([0-9a-f])\/([0-9a-f]{2})\/([^/]+)\/[^/]+$/i,
+		to: "https://upload.wikimedia.org/$1/$2/$3/$4"
+	}
+];
 
 const _frameColorDefault = "#3575dd";
 const _pinColorDefault = "#d93025";
@@ -179,9 +235,11 @@ let _rclickHoldTimer = null;
 let _singleImgPage = false;
 let _lastResetElement = null;
 let _savedScrollPos = null;
-let _zIndexCounter = 10;
+
+const _isFirefox = Boolean(browser.runtime?.getURL?.("").startsWith("moz-extension:"));
 
 let _hoverTarget = null;
+let _hoverCxtState = null;
 let _lastMouseX = 0;
 let _lastMouseY = 0;
 let _hoverTimer = 0;
@@ -189,8 +247,13 @@ let _hoverEventData = null;
 let _blockWheelZoom = false;
 let _blockNextEscKeyup = false;
 
+let _isPaused = false;
+let _cropModeImg = null;
+let _compareState = null;
+
 let _panelShadow = null;
 let _panelCleanup = null;
+let _panelPrefsSync = null;
 let _panelHover = false;
 let _panelTemplate = null;
 let _previewLeaveTarget = null;
@@ -200,15 +263,31 @@ let _floatFrameVisuals = buildFrameVisuals(_frameColorDefault, _floatIdleShadow)
 let _pinFrameVisuals = buildFrameVisuals(_pinColorDefault, `0px 0px 4px 0px ${_pinColorDefault}`);
 let _floatFrameObserver = null;
 let _floatFrameObserved = null;
+let _exImgInertObserver = null;
 let _floatingMutationObserver = null;
 let _exImgCheckRafId = 0;
 let _pinResizeRaf = 0;
 
 let _zdSuppressBadge = false;
 let _badgeHoldTimer = null;
+let _badgeHoldTarget = null;
 let _badgeTimer = null;
+let _badgeRemoveTimer = null;
 let _swTimer = null;
 let _lastFocusAttempt = 0;
+let _panelHost = null;
+let _panelFrame = null;
+let _exImgWrapper = null;
+let _badgeEl = null;
+let _fxFilterSvg = null;
+let _srcViewImg = null;
+let _srcViewOrig = null;
+let _srcViewOrigSrc = "";
+let _singlePageWheelHandler = null;
+let _stylesInjected = false;
+let _stylesInjectPromise = null;
+let _stylesFails = 0;
+const _stylesMaxFails = 3;
 
 const _floatFrames = new Map();
 const elementDataMap = new WeakMap();
@@ -216,9 +295,193 @@ const _modifiedElements = new Set();
 const _rcModifiedEls = new WeakSet();
 const _attachedElements = new WeakSet();
 const _lockedSrcMap = new WeakMap();
+const _inertOverlayMap = new WeakMap();
+const _ownNodes = new WeakSet();
+const _fxFilterIds = new Map();
+const _lockedCards = new Set();
+const _lockedSwHosts = new Set();
+const _lockedSwImgs = new Set();
+const _lockedSwFrames = new Set();
+const _lockedPeImgs = new Set();
+const _zoomNeutralEls = new Set();
+const _floatingImgs = new WeakSet();
+const _lockedPeEls = new Set();
+const _lockedOvfEls = new Set();
+const _lockedInertEls = new Set();
+const _lockedAncVisEls = new Set();
+const _hiddenVidEls = new Set();
+const _hiddenAnimEls = new Set();
+const _hiddenZoomOverlays = new Set();
+const _hiddenSibVisEls = new Set();
+const _hiddenOrigBgEls = new Set();
+const _hzMainEls = new Set();
+
+const _ownUiShieldEvts = [
+	"mousedown",
+	"mouseup",
+	"pointerdown",
+	"pointerup",
+	"pointercancel",
+	"click",
+	"dblclick",
+	"auxclick",
+	"contextmenu",
+	"touchstart",
+	"touchend"
+];
+
+function protectOwnUiFromInert(el) {
+	if (!el) return null;
+	if (el.hasAttribute("inert")) el.removeAttribute("inert");
+	const obs = new MutationObserver(() => {
+		if (el.hasAttribute("inert")) el.removeAttribute("inert");
+	});
+	obs.observe(el, { attributes: true, attributeFilter: ["inert"] });
+	return obs;
+}
+
+const getExImgWrapper = () => (_exImgWrapper?.isConnected ? _exImgWrapper : null);
+const getPanelFrame = () => (_panelFrame?.isConnected ? _panelFrame : null);
+const getBadgeEl = () => (_badgeEl?.isConnected ? _badgeEl : null);
+const getFxFilterSvg = () => (_fxFilterSvg?.isConnected ? _fxFilterSvg : null);
+const getSrcViewImg = () => (_srcViewImg?.isConnected ? _srcViewImg : null);
+const isOwnFloating = (el) => Boolean(el && _floatingImgs.has(el));
+const isOwnSrcView = (el) => Boolean(el && el === _srcViewImg);
+
+function hasOwnedSetEntry(set) {
+	for (const el of set) {
+		if (el.isConnected) return true;
+		set.delete(el);
+	}
+	return false;
+}
+
+function findOwnedLockedCard(el) {
+	if (!el || !_lockedCards.size) return null;
+	for (let p = el; p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
+		if (p.nodeType === 1 && _lockedCards.has(p)) return p;
+	}
+	return null;
+}
+
+function findOwnedInertRoot(el) {
+	if (!el || !_lockedInertEls.size) return null;
+	for (let p = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+		if (_lockedInertEls.has(p)) return p;
+	}
+	return null;
+}
+
+function hasOwnedPeImgIn(root) {
+	if (!root || !_lockedPeImgs.size) return false;
+	for (const el of _lockedPeImgs) {
+		if (!el.isConnected) {
+			_lockedPeImgs.delete(el);
+			continue;
+		}
+		if (root === el || root.contains(el)) return true;
+	}
+	return false;
+}
+
+function hasOwnedSwLockFor(anchor) {
+	if (!anchor || !_lockedSwHosts.size) return false;
+	for (const host of _lockedSwHosts) {
+		if (!host.isConnected) {
+			_lockedSwHosts.delete(host);
+			continue;
+		}
+		if (anchor === host || anchor.contains(host) || host.contains(anchor)) return true;
+	}
+	return false;
+}
+
+function hasOwnedHoverLockIn(card) {
+	for (const scope of _hzLockedScopes) {
+		if (!scope.isConnected) {
+			_hzLockedScopes.delete(scope);
+			continue;
+		}
+		if (card === scope || card.contains(scope)) return true;
+	}
+	for (const el of _zoomNeutralEls) {
+		if (!el.isConnected) {
+			_zoomNeutralEls.delete(el);
+			continue;
+		}
+		if (card === el || card.contains(el)) return true;
+	}
+	return false;
+}
+
+function setZoomNeutral(el, active) {
+	if (!el) return;
+	if (active) {
+		_zoomNeutralEls.add(el);
+		el.setAttribute("data-zd-zoom-neutral", "");
+	} else {
+		el.removeAttribute("data-zd-zoom-neutral");
+		_zoomNeutralEls.delete(el);
+	}
+}
+
+function hasActiveExtensionState() {
+	return (
+		_modifiedElements.size > 0 ||
+		Boolean(
+			_img_element ||
+				_dragParam ||
+				_rotParam ||
+				_zoomParam ||
+				_rightBtnDown ||
+				_cancelNextClick ||
+				_midChord ||
+				_swTimer ||
+				_previewNavGuardTimer ||
+				_floatingMutationObserver ||
+				getPanelHost() ||
+				getExImgWrapper() ||
+				getSrcViewImg()
+		) ||
+		hasOwnedSetEntry(_lockedCards) ||
+		hasOwnedSetEntry(_lockedPeImgs) ||
+		hasOwnedSetEntry(_lockedSwHosts) ||
+		hasOwnedSetEntry(_lockedSwImgs) ||
+		_hiddenImgDups.size > 0 ||
+		_hzLockedScopes.size > 0 ||
+		_hiddenVidEls.size > 0 ||
+		_hiddenAnimEls.size > 0 ||
+		_hiddenZoomOverlays.size > 0
+	);
+}
+
+function ensureStylesLoaded() {
+	if (_stylesInjected) return Promise.resolve(true);
+	if (_stylesFails >= _stylesMaxFails) return Promise.resolve(false);
+	if (!_stylesInjectPromise) {
+		_stylesInjectPromise = browser.runtime
+			.sendMessage({ id: "inject-style" })
+			.then((res) => {
+				if (res?.ok) {
+					_stylesInjected = true;
+					return true;
+				}
+				_stylesFails++;
+				return false;
+			})
+			.catch(() => {
+				_stylesFails = _stylesMaxFails;
+				return false;
+			})
+			.finally(() => {
+				if (!_stylesInjected) _stylesInjectPromise = null;
+			});
+	}
+	return _stylesInjectPromise;
+}
 
 function getPanelHost() {
-	return document.getElementById(_zdPanelId);
+	return _panelHost?.isConnected ? _panelHost : null;
 }
 
 function getPanelShadow() {
@@ -237,13 +500,15 @@ function isPanelHovered() {
 }
 
 function destroyPanel() {
-	const panel = getPanelHost();
+	const panel = _panelHost;
 	if (!panel) return false;
+	const wasConnected = panel.isConnected;
 	_handOffWait.orig = null;
 	if (_panelCleanup) _panelCleanup();
 	panel.remove();
+	if (_panelHost === panel) _panelHost = null;
 	removePanelBorder();
-	return true;
+	return wasConnected;
 }
 
 const BORDER_PROPS = ["outline-width", "outline-style", "outline-color", "outline-offset", "box-shadow"];
@@ -251,10 +516,10 @@ const _borderSaved = new WeakMap();
 
 function isOwnBorderTarget(el) {
 	return (
-		el.id === "zd-panel-frame" ||
+		el === _panelFrame ||
 		Boolean(getElData(el, _srckey)) ||
-		el.classList.contains(_zdImgCls) ||
-		el.classList.contains(_imgSrcViewCls)
+		isOwnFloating(el) ||
+		isOwnSrcView(el)
 	);
 }
 
@@ -321,8 +586,9 @@ function resetInlineStyles(el, origStyle = null, includeTransformAndZ = false) {
 	if (suppressTrans) {
 		el.style.setProperty("transition", "none", "important");
 	}
+	const keepUpdatedBg = el.style.getPropertyValue("background-image") !== "none";
 	for (const prop of RESET_STYLE_PROPS) {
-		if (prop === "background-image" && !origStyle) continue;
+		if (prop === "background-image" && (!origStyle || keepUpdatedBg)) continue;
 		el.style.removeProperty(prop);
 	}
 	_rotApplied.delete(el);
@@ -349,7 +615,7 @@ function resetInlineStyles(el, origStyle = null, includeTransformAndZ = false) {
 		el.style.transformOrigin = origStyle.transformOrigin || "";
 		el.style.objectFit = origStyle.objectFit || "";
 
-		if (origStyle.backgroundImage !== undefined) {
+		if (origStyle.backgroundImage !== undefined && !keepUpdatedBg) {
 			el.style.backgroundImage = origStyle.backgroundImage;
 		}
 		if (origStyle.backgroundSize !== undefined) {
@@ -412,7 +678,7 @@ function shouldUseFloating(el) {
 	if (tag === "CANVAS") return false;
 	const origElem = getElData(el, _srckey) || el;
 	if (isSvgImageElement(origElem)) return true;
-	if (_singleImgPage) return !el.classList.contains(_imgSrcViewCls);
+	if (_singleImgPage) return !isOwnSrcView(el);
 	if (el.classList.contains("fullscreen") || origElem.classList.contains("fullscreen")) return true;
 	return _zoom_ctrlRvs ? _accKeyState.ctrl : !_accKeyState.ctrl;
 }
@@ -513,6 +779,7 @@ function enableAnim(el) {
 		return;
 	}
 	if (el) {
+		ensureStylesLoaded();
 		releaseTransitionLock(el);
 		if (!el.classList.contains("zdImgCls_animated")) {
 			el.classList.add("zdImgCls_animated");
@@ -536,7 +803,7 @@ function enableAnim(el) {
 function disableAnim(el) {
 	if (el) {
 		el.classList.remove("zdImgCls_animated");
-		if (el.classList.contains(_zdImgCls) || el.classList.contains(_imgSrcViewCls)) {
+		if (isOwnFloating(el) || isOwnSrcView(el)) {
 			el.style.setProperty("transition", "none", "important");
 		}
 	}
@@ -595,6 +862,14 @@ function isPreviewVideoOverlay(node, refImg) {
 		if (p) video = p.querySelector("video") || p;
 	}
 	if (!video || isFullscreenVideo(video)) return false;
+	if (
+		video.tagName === "VIDEO" &&
+		!isIdleVideo(video) &&
+		isVideoStarted(video) &&
+		(isPlayerVideo(video) || isEmbeddedPlayerVideo(video))
+	) {
+		return false;
+	}
 
 	const vRect = video.getBoundingClientRect();
 	if (vRect.width === 0 || vRect.height === 0) return !refImg;
@@ -722,15 +997,51 @@ function findMediaCardRoot(el) {
 	return card;
 }
 
+function getInertOverlay(root) {
+	const cached = _inertOverlayMap.get(root);
+	if (cached && cached.isConnected && (!root.isConnected || cached.parentElement === root.parentElement)) {
+		return cached;
+	}
+	return findInertClickOverlay(root);
+}
+
+function restoreInertAttr(el) {
+	if (!el || !_lockedInertEls.has(el)) return null;
+	_lockedInertEls.delete(el);
+	const overlay = getInertOverlay(el);
+	_inertOverlayMap.delete(el);
+	if (el.hasAttribute("data-zd-inert")) {
+		el.setAttribute("inert", "");
+		el.removeAttribute("data-zd-inert");
+	}
+	if (!overlay || !_lockedPeEls.has(overlay)) return null;
+
+	const parent = overlay.parentElement;
+	const stillUsedByInert =
+		parent &&
+		Array.from(parent.children).some(
+			(sib) => sib !== el && _lockedInertEls.has(sib) && getInertOverlay(sib) === overlay
+		);
+	if (stillUsedByInert) return null;
+
+	restorePointerEventsAttr(overlay);
+	return parent;
+}
+
 function restorePointerEventsAttr(el) {
 	if (!el) return;
-	if (el.hasAttribute("data-zd-ovf")) {
-		const [origX, origY] = (el.getAttribute("data-zd-ovf") || "|").split("|");
-		el.style.removeProperty("overflow");
-		if (origX) el.style.overflowX = origX;
-		if (origY) el.style.overflowY = origY;
-		el.removeAttribute("data-zd-ovf");
+	if (_lockedOvfEls.has(el)) {
+		_lockedOvfEls.delete(el);
+		if (el.hasAttribute("data-zd-ovf")) {
+			const [origX, origY] = (el.getAttribute("data-zd-ovf") || "|").split("|");
+			el.style.removeProperty("overflow");
+			if (origX) el.style.overflowX = origX;
+			if (origY) el.style.overflowY = origY;
+			el.removeAttribute("data-zd-ovf");
+		}
 	}
+	if (!_lockedPeEls.has(el)) return;
+	_lockedPeEls.delete(el);
 	if (!el.hasAttribute("data-zd-pe")) return;
 	const origPe = el.getAttribute("data-zd-pe");
 	if (origPe === "empty") el.style.removeProperty("pointer-events");
@@ -739,62 +1050,98 @@ function restorePointerEventsAttr(el) {
 }
 
 function releaseLockedCard(card) {
-	if (!card) return;
+	if (!card || !_lockedCards.has(card)) return;
+	_lockedCards.delete(card);
 	card.removeAttribute("data-zd-card-lock");
 	const focused = document.activeElement;
 	if (focused && focused !== document.body && !isOwnElement(focused) && !isEditableTarget(focused) && card.contains(focused)) {
 		focused.blur();
 	}
-	card.querySelectorAll("[data-zd-anc-vis]").forEach((anc) => {
-		const parts = (anc.getAttribute("data-zd-anc-vis") || "|").split("|");
-		if (parts[0]) anc.style.opacity = parts[0];
-		else anc.style.removeProperty("opacity");
-		if (parts[1]) anc.style.visibility = parts[1];
-		else anc.style.removeProperty("visibility");
-		anc.removeAttribute("data-zd-anc-vis");
-	});
+	for (const anc of Array.from(_lockedAncVisEls)) {
+		if (!anc.isConnected || card.contains(anc)) {
+			_lockedAncVisEls.delete(anc);
+			if (anc.hasAttribute("data-zd-anc-vis")) {
+				const parts = (anc.getAttribute("data-zd-anc-vis") || "|").split("|");
+				if (parts[0]) anc.style.opacity = parts[0];
+				else anc.style.removeProperty("opacity");
+				if (parts[1]) anc.style.visibility = parts[1];
+				else anc.style.removeProperty("visibility");
+				anc.removeAttribute("data-zd-anc-vis");
+			}
+		}
+	}
 	restorePointerEventsAttr(card);
-	card.querySelectorAll("[data-zd-pe], [data-zd-ovf]").forEach(restorePointerEventsAttr);
+	restoreInertAttr(card);
+	for (const el of Array.from(_lockedPeEls)) {
+		if (!el.isConnected || card.contains(el)) restorePointerEventsAttr(el);
+	}
+	for (const el of Array.from(_lockedOvfEls)) {
+		if (!el.isConnected || card.contains(el)) restorePointerEventsAttr(el);
+	}
+	for (const el of Array.from(_lockedInertEls)) {
+		if (!el.isConnected || card.contains(el)) restoreInertAttr(el);
+	}
+}
+
+function restoreHiddenVidWrapper(el) {
+	if (!el || !_hiddenVidEls.has(el)) return;
+	_hiddenVidEls.delete(el);
+	if (!el.hasAttribute("data-zd-vid-hide")) return;
+	const parts = (el.getAttribute("data-zd-vid-hide") || "empty|empty").split("|");
+	if (parts[0] === "empty") el.style.removeProperty("pointer-events");
+	else el.style.pointerEvents = parts[0];
+	if (!parts[1] || parts[1] === "empty") el.style.removeProperty("visibility");
+	else el.style.visibility = parts[1];
+	el.removeAttribute("data-zd-vid-hide");
 }
 
 function restoreHiddenVideoPreview(v) {
-	if (v.hasAttribute("data-zd-vid-hide")) {
-		const origDisp = v.getAttribute("data-zd-vid-hide");
-		if (origDisp === "empty") v.style.removeProperty("display");
-		else v.style.display = origDisp;
-		v.style.removeProperty("visibility");
-		v.removeAttribute("data-zd-vid-hide");
+	if (!v) return;
+	if (_hiddenVidEls.has(v)) {
+		_hiddenVidEls.delete(v);
+		if (v.hasAttribute("data-zd-vid-hide")) {
+			const origDisp = v.getAttribute("data-zd-vid-hide");
+			if (origDisp === "empty") v.style.removeProperty("display");
+			else v.style.display = origDisp;
+			v.style.removeProperty("visibility");
+			v.removeAttribute("data-zd-vid-hide");
+		}
 	}
 	let p = v.parentElement;
 	for (let i = 0; i < 12 && p && p !== document.body; i++) {
-		if (p.hasAttribute("data-zd-vid-hide")) {
-			const parts = (p.getAttribute("data-zd-vid-hide") || "empty|empty").split("|");
-			if (parts[0] === "empty") p.style.removeProperty("pointer-events");
-			else p.style.pointerEvents = parts[0];
-			if (!parts[1] || parts[1] === "empty") p.style.removeProperty("visibility");
-			else p.style.visibility = parts[1];
-			p.removeAttribute("data-zd-vid-hide");
-		}
+		if (_hiddenVidEls.has(p)) restoreHiddenVidWrapper(p);
 		p = p.parentElement;
 	}
 }
 
-function restoreAllVideoPreviews() {
-	document.querySelectorAll("[data-zd-anim-hide]").forEach((el) => el.removeAttribute("data-zd-anim-hide"));
-	document.querySelectorAll("video[data-zd-vid-hide]").forEach(restoreHiddenVideoPreview);
-	document.querySelectorAll("[data-zd-vid-hide]:not(video)").forEach((el) => {
-		const parts = (el.getAttribute("data-zd-vid-hide") || "empty|empty").split("|");
-		if (parts[0] === "empty") el.style.removeProperty("pointer-events");
-		else el.style.pointerEvents = parts[0];
-		if (!parts[1] || parts[1] === "empty") el.style.removeProperty("visibility");
-		else el.style.visibility = parts[1];
-		el.removeAttribute("data-zd-vid-hide");
-	});
+function restoreAllVideoPreviews(keepActive = false) {
+	for (const el of Array.from(_hiddenAnimEls)) {
+		_hiddenAnimEls.delete(el);
+		el.removeAttribute("data-zd-anim-hide");
+	}
+	for (const zc of Array.from(_hiddenZoomOverlays)) {
+		restoreHiddenZoomOverlay(zc);
+	}
+	restoreImgDuplicates(null, keepActive);
+	for (const el of Array.from(_hiddenVidEls)) {
+		if (el.tagName === "VIDEO") restoreHiddenVideoPreview(el);
+	}
+	for (const el of Array.from(_hiddenVidEls)) {
+		restoreHiddenVidWrapper(el);
+	}
 }
 
 function restoreIdleVideoPreviews() {
-	if (document.querySelector("[data-zd-pe-img]")) return;
-	if (document.querySelector("[data-zd-vid-hide], [data-zd-anim-hide]")) restoreAllVideoPreviews();
+	if (hasOwnedSetEntry(_lockedPeImgs)) return;
+	if (
+		_hiddenImgDups.size > 0 ||
+		_hzLockedScopes.size > 0 ||
+		_hiddenVidEls.size > 0 ||
+		_hiddenAnimEls.size > 0 ||
+		_hiddenZoomOverlays.size > 0
+	) {
+		restoreAllVideoPreviews(true);
+	}
 }
 
 const _watchedVideoRoots = new WeakSet();
@@ -879,7 +1226,7 @@ function findPlayerContainerAround(el, ref = null) {
 	const maxH = Math.max(baseRect.height * 2, 120);
 	let root = el;
 	let steps = 0;
-	for (let p = composedParent(el); p && p !== document.body && p !== document.documentElement && steps < 12; p = composedParent(p)) {
+	for (let p = composedParent(el); p && p !== document.body && p !== document.documentElement && steps < 20; p = composedParent(p)) {
 		if (p.nodeType !== 1) continue;
 		steps++;
 		const r = p.getBoundingClientRect();
@@ -940,7 +1287,7 @@ function getCandidateVideosForRect(ref, anchorEl = null) {
 		const stack = deepElementsFromPoint(cx, cy);
 		const checkedHosts = new Set();
 		for (const node of stack) {
-			if (!node || node.nodeType !== 1 || isOwnElement(node) || node.classList?.contains(_zdImgCls)) continue;
+			if (!node || node.nodeType !== 1 || isOwnElement(node) || isOwnFloating(node)) continue;
 			if (node.tagName === "VIDEO") shadowVideos.add(node);
 			let cur = node;
 			for (let i = 0; i < 6 && cur; i++) {
@@ -1003,12 +1350,12 @@ function hasRecentPlayerStart(galleryRoot, docRect) {
 	if (!_playingFrames.size) return false;
 	const now = performance.now();
 	const ref = docRect ? docRectToViewportRect(docRect) : null;
-	for (const [frame, startedAt] of _playingFrames) {
-		if (now - startedAt > _playerSignalTtlMs || !frame.isConnected) {
+	for (const [frame, info] of _playingFrames) {
+		if (now - info.startedAt > _playerSignalTtlMs || !frame.isConnected) {
 			_playingFrames.delete(frame);
 			continue;
 		}
-		if (galleryRoot && composedContains(galleryRoot, frame)) return true;
+		if (info.exact && galleryRoot && composedContains(galleryRoot, frame)) return true;
 		if (ref && rectsOverlap(frame.getBoundingClientRect(), ref)) return true;
 	}
 	return false;
@@ -1039,7 +1386,7 @@ function isCoveredByStartedPlayer(img, origRect = null) {
 	const rect = origRect || (img.isConnected && getNonZeroDocRect(img));
 	if (rect && hasStartedVideoOverDocRect(rect, img)) return true;
 	if (!img.isConnected) return false;
-	const card = composedClosest(img, "[data-zd-card-lock]");
+	const card = findOwnedLockedCard(img);
 	for (const v of document.getElementsByTagName("video")) {
 		if (isPlayerVideo(v) && !isIdleVideo(v) && doesVideoOverlapLockedCard(v, img, card)) return true;
 	}
@@ -1057,11 +1404,13 @@ function suppressActivePreviewsForCard(curr, card, scan = null) {
 	const ytPreviews = scan ? scan.ytPreviews : document.querySelectorAll("ytd-video-preview, #video-preview, .ytd-video-preview");
 	if (videos.length === 0 && ytPreviews.length === 0) return;
 
-	const lockedImgs = scan ? scan.lockedImgs : Array.from(document.querySelectorAll("img[data-zd-pe-img]"));
+	const lockedImgs = scan
+		? scan.lockedImgs
+		: Array.from(_lockedPeImgs).filter((el) => el.isConnected && el.tagName === "IMG");
 
 	for (const v of videos) {
 		if (isFullscreenVideo(v) || isPlayerCandidate(v)) {
-			if (v.hasAttribute("data-zd-vid-hide")) restoreHiddenVideoPreview(v);
+			if (_hiddenVidEls.has(v)) restoreHiddenVideoPreview(v);
 			continue;
 		}
 		const overlapsCurrent = doesVideoOverlapLockedCard(v, curr, card);
@@ -1070,15 +1419,16 @@ function suppressActivePreviewsForCard(curr, card, scan = null) {
 			lockedImgs.some(
 				(img) =>
 					img !== curr &&
-					img.hasAttribute("data-zd-pe-img") &&
-					doesVideoOverlapLockedCard(v, img, img.closest("[data-zd-card-lock]"))
+					_lockedPeImgs.has(img) &&
+					doesVideoOverlapLockedCard(v, img, findOwnedLockedCard(img))
 			);
 
 		if (overlapsAnyLocked) {
 			try {
 				if (!v.paused) v.pause();
 			} catch (err) {}
-			if (!v.hasAttribute("data-zd-vid-hide")) {
+			if (!_hiddenVidEls.has(v)) {
+				_hiddenVidEls.add(v);
 				v.setAttribute("data-zd-vid-hide", v.style.display || "empty");
 			}
 			v.style.setProperty("display", "none", "important");
@@ -1091,7 +1441,8 @@ function suppressActivePreviewsForCard(curr, card, scan = null) {
 				const pBg = window.getComputedStyle(p).backgroundImage;
 				if (pBg && pBg !== "none") break;
 				if (!p.contains(curr)) {
-					if (!p.hasAttribute("data-zd-vid-hide")) {
+					if (!_hiddenVidEls.has(p)) {
+						_hiddenVidEls.add(p);
 						p.setAttribute("data-zd-vid-hide", `${p.style.pointerEvents || "empty"}|${p.style.visibility || "empty"}`);
 					}
 					p.style.setProperty("pointer-events", "none", "important");
@@ -1099,7 +1450,7 @@ function suppressActivePreviewsForCard(curr, card, scan = null) {
 				}
 				p = p.parentElement;
 			}
-		} else if (v.hasAttribute("data-zd-vid-hide")) {
+		} else if (_hiddenVidEls.has(v)) {
 			restoreHiddenVideoPreview(v);
 		}
 	}
@@ -1111,23 +1462,19 @@ function suppressActivePreviewsForCard(curr, card, scan = null) {
 			lockedImgs.some(
 				(img) =>
 					img !== curr &&
-					img.hasAttribute("data-zd-pe-img") &&
-					doesVideoOverlapLockedCard(vp, img, img.closest("[data-zd-card-lock]"))
+					_lockedPeImgs.has(img) &&
+					doesVideoOverlapLockedCard(vp, img, findOwnedLockedCard(img))
 			);
 
 		if (overlapsAnyLocked) {
-			if (!vp.hasAttribute("data-zd-vid-hide")) {
+			if (!_hiddenVidEls.has(vp)) {
+				_hiddenVidEls.add(vp);
 				vp.setAttribute("data-zd-vid-hide", `${vp.style.pointerEvents || "empty"}|${vp.style.visibility || "empty"}`);
 			}
 			vp.style.setProperty("pointer-events", "none", "important");
 			vp.style.setProperty("visibility", "hidden", "important");
-		} else if (vp.hasAttribute("data-zd-vid-hide")) {
-			const parts = (vp.getAttribute("data-zd-vid-hide") || "empty|empty").split("|");
-			if (parts[0] === "empty") vp.style.removeProperty("pointer-events");
-			else vp.style.pointerEvents = parts[0];
-			if (!parts[1] || parts[1] === "empty") vp.style.removeProperty("visibility");
-			else vp.style.visibility = parts[1];
-			vp.removeAttribute("data-zd-vid-hide");
+		} else if (_hiddenVidEls.has(vp)) {
+			restoreHiddenVidWrapper(vp);
 		}
 	});
 }
@@ -1142,27 +1489,38 @@ function suppressAnimatedPreviewsForCard(curr, card, scan = null) {
 	const tRect = thumbBox ? thumbBox.getBoundingClientRect() : cRect;
 
 	animImgs.forEach((a) => {
-		if (a === curr || isOwnElement(a) || a.hasAttribute("data-zd-anim-hide")) return;
+		if (a === curr || isOwnElement(a) || _hiddenAnimEls.has(a)) return;
 		const aRect = a.getBoundingClientRect();
 		if ((card && card.contains(a)) || sameBounds(aRect, cRect) || sameBounds(aRect, tRect) || rectsOverlap(aRect, tRect)) {
+			_hiddenAnimEls.add(a);
 			a.setAttribute("data-zd-anim-hide", "");
 		}
 	});
 }
 
 function startPreviewNavGuard() {
-	if (_previewNavGuardTimer) return;
+	if (_isExcludedHost || _previewNavGuardTimer) return;
 	_previewNavGuardUrl = getPageKey();
 	_previewNavGuardTimer = setInterval(() => {
-		const lockedEls = document.querySelectorAll("[data-zd-pe-img]");
+		if (_isExcludedHost) {
+			clearInterval(_previewNavGuardTimer);
+			_previewNavGuardTimer = null;
+			return;
+		}
+		const lockedEls = Array.from(_lockedPeImgs).filter((el) => {
+			if (el.isConnected && el.hasAttribute("data-zd-pe-img")) return true;
+			_lockedPeImgs.delete(el);
+			return false;
+		});
 		if (lockedEls.length === 0) {
-			restoreAllVideoPreviews();
-			document.querySelectorAll("[data-zd-card-lock]").forEach(releaseLockedCard);
+			restoreAllVideoPreviews(true);
+			Array.from(_lockedCards).forEach(releaseLockedCard);
 			clearInterval(_previewNavGuardTimer);
 			_previewNavGuardTimer = null;
 			return;
 		}
 		if (checkNavigationReset()) return;
+		syncZoomOverlays();
 		const scan = {
 			lockedImgs: Array.from(lockedEls).filter((el) => el.tagName === "IMG"),
 			videos: document.getElementsByTagName("video"),
@@ -1171,7 +1529,7 @@ function startPreviewNavGuard() {
 		};
 		lockedEls.forEach((img) => {
 			if (img.tagName !== "IMG") {
-				const bgCard = img.closest("[data-zd-card-lock]");
+				const bgCard = findOwnedLockedCard(img);
 				suppressActivePreviewsForCard(img, bgCard, scan);
 				suppressAnimatedPreviewsForCard(img, bgCard, scan);
 				return;
@@ -1192,9 +1550,12 @@ function startPreviewNavGuard() {
 				}
 				return;
 			}
-			const card = img.closest("[data-zd-card-lock]");
+			const card = findOwnedLockedCard(img);
 			suppressActivePreviewsForCard(img, card, scan);
 			suppressAnimatedPreviewsForCard(img, card, scan);
+			if (img.hasAttribute("data-zd-hz-main") || img.hasAttribute("data-zd-zoom-neutral")) {
+				hideOverlappingImgDuplicates(img);
+			}
 			if (!img.hasAttribute("data-zd-float-hidden") && isElementModified(img) && !img.style.width) {
 				const dt = getElData(img, _firstkey);
 				const sz = getElData(img, _sizekey);
@@ -1244,14 +1605,39 @@ function hasPeerSibling(node) {
 }
 
 function lockContainers(curr) {
-	if (!curr || curr.tagName === "BODY" || curr.classList.contains("fullscreen") || isInsideVideoPlayer(curr)) return;
+	if (_isExcludedHost || !curr || curr.tagName === "BODY" || curr.classList.contains("fullscreen") || isInsideVideoPlayer(curr)) return;
+	ensureStylesLoaded();
+	registerSwitcherImage(curr);
+
+	const inertRoot = curr.closest("[inert]") || findOwnedInertRoot(curr);
+	if (inertRoot && (_lockedInertEls.has(inertRoot) || isInertTargetUnderClickOverlay(curr))) {
+		const inertOverlay = getInertOverlay(inertRoot);
+		if (inertRoot.hasAttribute("inert")) {
+			_lockedInertEls.add(inertRoot);
+			inertRoot.setAttribute("data-zd-inert", "");
+			inertRoot.removeAttribute("inert");
+		}
+		if (inertOverlay) {
+			_inertOverlayMap.set(inertRoot, inertOverlay);
+			if (!_lockedPeEls.has(inertOverlay)) {
+				_lockedPeEls.add(inertOverlay);
+				inertOverlay.setAttribute("data-zd-pe", inertOverlay.style.pointerEvents || "empty");
+				inertOverlay.style.setProperty("pointer-events", "none", "important");
+			}
+		}
+	}
 
 	const isFloatHidden = curr.hasAttribute("data-zd-float-hidden");
-	if (!curr.hasAttribute("data-zd-pe-img")) {
+	const hadPeImg = _lockedPeImgs.has(curr);
+	_lockedPeImgs.add(curr);
+	if (!hadPeImg) {
 		curr.setAttribute("data-zd-pe-img", curr.style.pointerEvents || "empty");
 		_lockedSrcMap.set(curr, curr.getAttribute("src") || curr.getAttribute("srcset") || "");
 	}
-	curr.style.setProperty("pointer-events", isFloatHidden ? "none" : "auto", "important");
+	const desiredPe = isFloatHidden ? "none" : "auto";
+	if (curr.style.getPropertyValue("pointer-events") !== desiredPe || curr.style.getPropertyPriority("pointer-events") !== "important") {
+		curr.style.setProperty("pointer-events", desiredPe, "important");
+	}
 
 	const foundCard = findMediaCardRoot(curr);
 	const thumbHost = curr.closest(_clickHostSel);
@@ -1265,29 +1651,34 @@ function lockContainers(curr) {
 		if (i > 0 && !isGalleryItem && hasPeerSibling(node)) break;
 		const p = node.parentElement;
 		if (foundCard && p === foundCard) break;
-		if (isBg && !isGalleryItem && !curr.hasAttribute("data-zd-float-hidden") && !p.hasAttribute("data-zd-ovf")) {
+		if (isBg && !isGalleryItem && !curr.hasAttribute("data-zd-float-hidden") && !_lockedOvfEls.has(p)) {
 			const cs = window.getComputedStyle(p);
 			if (cs.overflow === "hidden" || cs.overflowX === "hidden" || cs.overflowY === "hidden") {
+				_lockedOvfEls.add(p);
 				p.setAttribute("data-zd-ovf", `${p.style.overflowX}|${p.style.overflowY}`);
 				p.style.setProperty("overflow", "visible", "important");
 			}
 		}
-		if (!p.hasAttribute("data-zd-pe")) {
+		if (!_lockedPeEls.has(p)) {
+			_lockedPeEls.add(p);
 			p.setAttribute("data-zd-pe", p.style.pointerEvents || "empty");
 			p.style.setProperty("pointer-events", p.matches(_clickHostSel) ? "auto" : "none", "important");
 		}
 		for (const sibling of p.children) {
-			if (sibling !== node && !sibling.hasAttribute("data-zd-pe")) {
+			if (sibling !== node && !_lockedPeEls.has(sibling)) {
 				if (isSliderNavControl(sibling)) {
+					_lockedPeEls.add(sibling);
 					sibling.setAttribute("data-zd-pe", sibling.style.pointerEvents || "empty");
 					sibling.style.setProperty("pointer-events", "auto", "important");
 					continue;
 				}
+				_lockedPeEls.add(sibling);
 				sibling.setAttribute("data-zd-pe", sibling.style.pointerEvents || "empty");
 				sibling.style.setProperty("pointer-events", "none", "important");
 				if (sibling.querySelectorAll) {
 					sibling.querySelectorAll(_sliderNavSel).forEach((navBtn) => {
-						if (isSliderNavControl(navBtn) && !navBtn.hasAttribute("data-zd-pe")) {
+						if (isSliderNavControl(navBtn) && !_lockedPeEls.has(navBtn)) {
+							_lockedPeEls.add(navBtn);
 							navBtn.setAttribute("data-zd-pe", navBtn.style.pointerEvents || "empty");
 							navBtn.style.setProperty("pointer-events", "auto", "important");
 						}
@@ -1300,14 +1691,20 @@ function lockContainers(curr) {
 
 	const card = foundCard || node;
 	if (card && card !== document.body) {
-		const wasLocked = card.hasAttribute("data-zd-card-lock");
-		card.setAttribute("data-zd-card-lock", "");
+		const wasLocked = _lockedCards.has(card) && card.hasAttribute("data-zd-card-lock");
+		_lockedCards.add(card);
+		if (!card.hasAttribute("data-zd-card-lock")) card.setAttribute("data-zd-card-lock", "");
 		for (let anc = curr.parentElement; anc && anc !== card && anc !== document.body; anc = anc.parentElement) {
-			if (!anc.hasAttribute("data-zd-anc-vis")) {
+			if (!_lockedAncVisEls.has(anc)) {
+				_lockedAncVisEls.add(anc);
 				anc.setAttribute("data-zd-anc-vis", `${anc.style.opacity}|${anc.style.visibility}`);
 			}
-			anc.style.setProperty("opacity", "1", "important");
-			anc.style.setProperty("visibility", "visible", "important");
+			if (anc.style.getPropertyValue("opacity") !== "1" || anc.style.getPropertyPriority("opacity") !== "important") {
+				anc.style.setProperty("opacity", "1", "important");
+			}
+			if (anc.style.getPropertyValue("visibility") !== "visible" || anc.style.getPropertyPriority("visibility") !== "important") {
+				anc.style.setProperty("visibility", "visible", "important");
+			}
 		}
 		if (!wasLocked) {
 			const hostRenderer = card.parentElement && card.parentElement.tagName.includes("-") ? card.parentElement : null;
@@ -1324,19 +1721,21 @@ function lockContainers(curr) {
 
 	suppressActivePreviewsForCard(curr, card);
 	suppressAnimatedPreviewsForCard(curr, card);
+	syncZoomOverlays(curr);
 	startPreviewNavGuard();
 }
 
 function unlockContainers(curr) {
 	if (!curr) return;
 
-	if (curr.hasAttribute("data-zd-pe-img")) {
+	const wasPeImg = _lockedPeImgs.delete(curr);
+	if (wasPeImg && curr.hasAttribute("data-zd-pe-img")) {
 		const origPe = curr.getAttribute("data-zd-pe-img");
 		if (origPe === "empty") curr.style.removeProperty("pointer-events");
 		else curr.style.setProperty("pointer-events", origPe, "important");
 		curr.removeAttribute("data-zd-pe-img");
 	}
-	curr.removeAttribute("data-zd-float-hidden");
+	if (curr.hasAttribute("data-zd-float-hidden")) curr.removeAttribute("data-zd-float-hidden");
 
 	let topParent = curr.parentElement;
 	for (let i = 0; i < 4 && topParent && topParent.parentElement && topParent.parentElement.tagName !== "BODY"; i++) {
@@ -1344,28 +1743,65 @@ function unlockContainers(curr) {
 	}
 	if (topParent) {
 		restorePointerEventsAttr(topParent);
-		topParent.querySelectorAll("[data-zd-pe], [data-zd-ovf]").forEach(restorePointerEventsAttr);
+		for (const el of Array.from(_lockedPeEls)) {
+			if (!el.isConnected || el === topParent || topParent.contains(el)) restorePointerEventsAttr(el);
+		}
+		for (const el of Array.from(_lockedOvfEls)) {
+			if (!el.isConnected || el === topParent || topParent.contains(el)) restorePointerEventsAttr(el);
+		}
 	}
 
-	queryAllScoped(curr, "[data-zd-card-lock]").forEach((card) => {
-		if (!card.querySelector("[data-zd-pe-img]")) {
+	for (const card of Array.from(_lockedCards)) {
+		if ((!card.isConnected || card === curr || card.contains(curr)) && !hasOwnedPeImgIn(card)) {
 			releaseLockedCard(card);
 		}
-	});
-
-	if (topParent) {
-		topParent.querySelectorAll("[data-zd-pe-img]").forEach((otherImg) => {
-			if (otherImg !== curr) lockContainers(otherImg);
-		});
 	}
 
-	if (!curr.isConnected && !document.querySelector("[data-zd-pe-img]")) {
-		document.querySelectorAll("[data-zd-pe]").forEach(restorePointerEventsAttr);
+	const restoredParents = new Set();
+	for (const el of Array.from(_lockedInertEls)) {
+		if ((!el.isConnected || el === curr || el.contains(curr)) && !hasOwnedPeImgIn(el)) {
+			const restoredParent = restoreInertAttr(el);
+			if (restoredParent) restoredParents.add(restoredParent);
+		}
 	}
 
-	if (!document.querySelector("[data-zd-card-lock]")) {
-		restoreAllVideoPreviews();
+	if (!_isExcludedHost && _lockedPeImgs.size > 0) {
+		const otherImgs = new Set();
+		for (const otherImg of Array.from(_lockedPeImgs)) {
+			if (!otherImg.isConnected) {
+				_lockedPeImgs.delete(otherImg);
+				continue;
+			}
+			if (otherImg === curr) continue;
+			if (topParent && (otherImg === topParent || topParent.contains(otherImg))) {
+				otherImgs.add(otherImg);
+				continue;
+			}
+			for (const parent of restoredParents) {
+				if (topParent && (topParent === parent || topParent.contains(parent))) continue;
+				for (let p = otherImg.parentElement, i = 0; i < 3 && p; i++, p = p.parentElement) {
+					if (p === parent) {
+						otherImgs.add(otherImg);
+						break;
+					}
+				}
+			}
+		}
+		otherImgs.forEach((otherImg) => lockContainers(otherImg));
 	}
+
+	if (!curr.isConnected && !hasOwnedSetEntry(_lockedPeImgs)) {
+		Array.from(_lockedPeEls).forEach(restorePointerEventsAttr);
+		Array.from(_lockedOvfEls).forEach(restorePointerEventsAttr);
+		Array.from(_lockedInertEls).forEach(restoreInertAttr);
+	}
+
+	if (!hasOwnedSetEntry(_lockedCards)) {
+		restoreAllVideoPreviews(true);
+	} else {
+		syncZoomOverlays();
+	}
+	syncSwitcherPins();
 }
 
 function checkIsExcluded(excludedStr) {
@@ -1374,8 +1810,23 @@ function checkIsExcluded(excludedStr) {
 
 function updateExcludedState() {
 	const wasExcluded = _isExcludedHost;
-	_isExcludedHost = checkIsExcluded(_zoom_excludedDomains);
-	if (_isExcludedHost && !wasExcluded) resetAllChanges();
+	_isExcludedHost = _isPaused || checkIsExcluded(_zoom_excludedDomains);
+	if (_isExcludedHost && !wasExcluded) {
+		resetAllChanges();
+	} else if (!_isExcludedHost && wasExcluded && _singleImgPage && _zoom_ivpDrag && !getSrcViewImg()) {
+		singlePageAltImg();
+	}
+}
+
+function requestPausedState() {
+	browser.runtime
+		.sendMessage({ id: "get-paused" })
+		.then((res) => {
+			if (res?.paused !== true || _isPaused) return;
+			_isPaused = true;
+			updateExcludedState();
+		})
+		.catch(() => {});
 }
 
 function requestTopHost() {
@@ -1397,7 +1848,6 @@ const _playerMinHeight = 180;
 const _playerMinRatio = 0.4;
 const _playerFrameRatio = 0.5;
 const _playerSignalTtlMs = 2000;
-const _zdPlayerMsg = '{"zdPlayerStart":true}';
 const _playingFrames = new Map();
 const _playerExcludeSel =
 	"[id*='preview' i], [class*='preview' i], [id*='mouseover' i], [class*='mouseover' i], ytd-video-preview, a[href]";
@@ -1457,9 +1907,9 @@ function hasPlayerMinSize(video) {
 function isEmbeddedPlayerVideo(video) {
 	if (isOwnElement(video) || isDecorativeVideo(video)) return false;
 	if (isFullscreenVideo(video)) return true;
-	if (video.hasAttribute("data-zd-vid-hide")) return false;
+	if (_hiddenVidEls.has(video)) return false;
 	if (!hasPlayerMinSize(video) || composedClosest(video, _playerExcludeSel)) return false;
-	if (video.muted && !video.controls && composedClosest(video, "[data-zd-card-lock]")) return false;
+	if (video.muted && !video.controls && findOwnedLockedCard(video)) return false;
 	return true;
 }
 
@@ -1484,6 +1934,7 @@ function isVideoStarted(video) {
 
 function isIdleVideo(video) {
 	if (isFullscreenVideo(video)) return false;
+	if (_hiddenImgDups.has(video)) return !isVideoStarted(video);
 	if (video.ended || video.getClientRects().length === 0 || window.getComputedStyle(video).visibility === "hidden") return true;
 	let steps = 0;
 	for (let p = video; p && steps < 8 && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
@@ -1512,7 +1963,7 @@ function findPlayerRoot(video) {
 	const vRect = getVideoLayoutRect(video);
 	let root = video;
 	let steps = 0;
-	for (let p = composedParent(video); steps < 10 && p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
+	for (let p = composedParent(video); steps < 20 && p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
 		if (p.nodeType !== 1) continue;
 		steps++;
 		const pRect = p.getBoundingClientRect();
@@ -1550,11 +2001,30 @@ function isInPlayerZone(target) {
 
 function onPlayerVideoStart(e) {
 	const v = e.target;
-	if (_isExcludedHost || !v || v.tagName !== "VIDEO") return;
+	if (!e.isTrusted || _isExcludedHost || !v || v.tagName !== "VIDEO") return;
 
+	const isLocalActive = hasActiveExtensionState();
+	if (!isLocalActive && window === window.top) return;
+
+	const isHiddenDup = _hiddenImgDups.has(v);
+	const dupOwner = isHiddenDup ? _imgDupOwners.get(v) || null : null;
 	const isFullPlayer = isPlayerVideo(v);
 	const isEmbeddedPlayer = !isFullPlayer && isEmbeddedPlayerVideo(v) && isVideoStarted(v);
-	if (!isFullPlayer && !isEmbeddedPlayer) return;
+	if (!isFullPlayer && !isEmbeddedPlayer && !isHiddenDup) return;
+
+	if (!isLocalActive) {
+		if (isFullPlayer && window !== window.top) {
+			browser.runtime
+				.sendMessage({
+					id: "player-frame-start",
+					token: _frameToken,
+					w: Math.round(window.innerWidth || 0),
+					h: Math.round(window.innerHeight || 0)
+				})
+				.catch(() => {});
+		}
+		return;
+	}
 
 	const activeOrig = _img_element ? getElData(_img_element, _srckey) || _img_element : null;
 	const firstData = activeOrig ? getElData(activeOrig, _firstkey) : null;
@@ -1566,44 +2036,66 @@ function onPlayerVideoStart(e) {
 	const playerRoot = findPlayerRoot(v);
 	const isVideoOverImg = (img, docRect = null) => {
 		if (!img) return false;
+		if (dupOwner && isSameImageGroup(img, dupOwner)) return true;
 		if (playerRoot && !playerRoot.matches("sn-feed") && composedContains(playerRoot, img)) return true;
-		if (doesVideoOverlapLockedCard(v, img, composedClosest(img, "[data-zd-card-lock]"))) return true;
+		if (doesVideoOverlapLockedCard(v, img, findOwnedLockedCard(img))) return true;
 		return Boolean(docRect && isStartedPlayerVideoOverRect(v, docRectToViewportRect(docRect)));
 	};
 	const overlapsActive = isVideoOverImg(activeOrig, activeRect);
-	const exWrapper = document.getElementById(_zdExImgId);
+	const exWrapper = getExImgWrapper();
 	const overlapsAnyFloat = Boolean(
 		exWrapper &&
 			Array.from(exWrapper.getElementsByTagName("img")).some((f) =>
 				isVideoOverImg(getElData(f, _srckey), getElData(f, _origRectkey))
 			)
 	);
-	if (!isFullPlayer && !overlapsActive && !overlapsAnyFloat) return;
+	const overlapsAnyInline = Array.from(_modifiedElements).some((el) => {
+		if (!el || !el.isConnected || getElData(el, _srckey) || isOwnFloating(el) || !isElementModified(el)) {
+			return false;
+		}
+		const d = getElData(el, _firstkey);
+		const rect = d && d.sw > 0 && d.sh > 0 ? { x: d.origSx, y: d.origSy, w: d.sw, h: d.sh } : getNonZeroDocRect(el);
+		return isVideoOverImg(el, rect);
+	});
+	if (!isFullPlayer && !overlapsActive && !overlapsAnyFloat && !overlapsAnyInline && !isHiddenDup) return;
 
-	if (window !== window.top) window.parent.postMessage(_zdPlayerMsg, "*");
+	if (window !== window.top) {
+		browser.runtime
+			.sendMessage({
+				id: "player-frame-start",
+				token: _frameToken,
+				w: Math.round(window.innerWidth || 0),
+				h: Math.round(window.innerHeight || 0)
+			})
+			.catch(() => {});
+	}
 
-	if (isFullPlayer && v.hasAttribute("data-zd-vid-hide")) {
+	if (isFullPlayer && _hiddenVidEls.has(v)) {
 		restoreHiddenVideoPreview(v);
+	}
+	if (isHiddenDup) {
+		restoreImgDuplicates(dupOwner);
 	}
 
 	const isLockedImgInPlayerZone = (img, docRect = null) =>
 		isInPlayerZone(img) ||
-		doesVideoOverlapLockedCard(v, img, composedClosest(img, "[data-zd-card-lock]")) ||
+		doesVideoOverlapLockedCard(v, img, findOwnedLockedCard(img)) ||
 		(img === activeOrig && overlapsActive) ||
 		isVideoOverImg(img, docRect);
-	resetImagesForPlayer(isLockedImgInPlayerZone, Boolean(composedClosest(v, "[data-zd-card-lock]")));
+	resetImagesForPlayer(isLockedImgInPlayerZone, Boolean(findOwnedLockedCard(v)));
 }
 
 function onFullscreenChange() {
 	const fs = document.fullscreenElement;
-	if (_isExcludedHost || !fs || isOwnElement(fs)) return;
+	if (_isExcludedHost || !fs || isOwnElement(fs) || !hasActiveExtensionState()) return;
 	if (fs.tagName !== "VIDEO" && !fs.querySelector("video")) {
 		if (destroyPanel()) setZoom();
 		return;
 	}
 
 	const isInFullscreen = (img) => fs.contains(img) || img.contains(fs);
-	resetImagesForPlayer(isInFullscreen, Boolean(fs.closest("[data-zd-card-lock]") || fs.querySelector("[data-zd-card-lock]")));
+	const hasLockedCard = Array.from(_lockedCards).some((c) => c.isConnected && (c === fs || c.contains(fs) || fs.contains(c)));
+	resetImagesForPlayer(isInFullscreen, hasLockedCard);
 }
 
 function resetImagesForPlayer(isRelated, hasLockedCard) {
@@ -1611,25 +2103,42 @@ function resetImagesForPlayer(isRelated, hasLockedCard) {
 	const activeImg = _img_element;
 	const activeOrig = activeImg ? getElData(activeImg, _srckey) || activeImg : null;
 	const activeRelated = Boolean(activeImg && (!activeOrig || !activeOrig.isConnected || isRelated(activeOrig)));
-	if (getPanelHost()) {
-		if (!activeOrig || !activeOrig.isConnected || isRelated(activeOrig)) {
-			panelClosed = destroyPanel();
-		} else {
-			return;
-		}
-	}
-
-	const lockedImgs = Array.from(document.querySelectorAll("img[data-zd-pe-img]"));
-	if (!hasLockedCard && lockedImgs.length > 0 && !lockedImgs.some((img) => isRelated(img))) {
-		const exWrapper = document.getElementById(_zdExImgId);
+	const resetRelatedTargets = (skipActive = false) => {
+		const exWrapper = getExImgWrapper();
 		if (exWrapper) {
 			for (const f of Array.from(exWrapper.getElementsByTagName("img"))) {
+				if (skipActive && isSameImageGroup(f, activeImg)) continue;
 				const orig = getElData(f, _srckey);
 				if (orig && isRelated(orig, getElData(f, _origRectkey))) {
 					removeFloatImage(f, orig);
 				}
 			}
 		}
+		for (const el of Array.from(_modifiedElements)) {
+			if (!el || !el.isConnected || getElData(el, _srckey) || isOwnFloating(el)) continue;
+			if (skipActive && isSameImageGroup(el, activeOrig)) continue;
+			if (!isElementModified(el)) continue;
+			const d = getElData(el, _firstkey);
+			const rect = d && d.sw > 0 && d.sh > 0 ? { x: d.origSx, y: d.origSy, w: d.sw, h: d.sh } : getNonZeroDocRect(el);
+			if (isRelated(el, rect)) resetInlineElement(el);
+		}
+	};
+	if (getPanelHost()) {
+		if (!activeOrig || !activeOrig.isConnected || isRelated(activeOrig)) {
+			panelClosed = destroyPanel();
+		} else {
+			resetRelatedTargets(true);
+			return;
+		}
+	}
+
+	const lockedImgs = Array.from(_lockedPeImgs).filter((el) => {
+		if (el.isConnected && el.hasAttribute("data-zd-pe-img")) return el.tagName === "IMG";
+		_lockedPeImgs.delete(el);
+		return false;
+	});
+	if (!hasLockedCard && lockedImgs.length > 0 && !lockedImgs.some((img) => isRelated(img))) {
+		resetRelatedTargets(false);
 		if (activeRelated) {
 			if (activeImg && getElData(activeImg, _srckey) && activeImg.isConnected) removeFloatImage(activeImg, activeOrig);
 			else if (activeOrig && isElementModified(activeOrig)) resetInlineElement(activeOrig);
@@ -1666,20 +2175,37 @@ function shouldWaitForHandOff(orig, graceStart = 0) {
 	return now - _handOffWait.since < _gallerySwitchGraceMs;
 }
 
-function findHandOffTarget(orig, resolveByRoot, directOnly = false) {
+function isWithinHandOffGrace(orig, graceStart = 0) {
+	const since = _handOffWait.orig === orig ? _handOffWait.since : graceStart;
+	return !since || performance.now() - since < _gallerySwitchGraceMs;
+}
+
+function canHandOffPanelTo(img) {
+	if (!img || !img.isConnected) return false;
+	if (isElementModified(img)) {
+		const r = img.getBoundingClientRect();
+		return r.width >= 20 && r.height >= 20;
+	}
+	return canRebindPanelImage(img);
+}
+
+function findHandOffTarget(orig, resolveByRoot, directOnly = false, options = null) {
+	const preferBase = options?.preferBase || "";
+	const canWait = Boolean(options?.canWait);
 	let visibleFallback = null;
-	const getVisibleFallback = () => visibleFallback || (visibleFallback = findVisibleFallbackImages(orig));
+	const getVisibleFallback = () => visibleFallback || (visibleFallback = findVisibleFallbackImages(orig, preferBase, !directOnly));
 	const sources = directOnly
 		? [["directTarget", resolveByRoot]]
 		: [
 				["newGallery", () => findActiveImageInNewGallery(orig)],
-				["openGallery", () => findActiveImageInOpenGallery(orig)],
+				["openModalGallery", () => findActiveImageInOpenGallery(orig, true)],
 				["replacementRoot", resolveByRoot],
 				["modifiedImage", () => findModifiedImage(orig), true],
 				["sameImage", () => getVisibleFallback().same],
-				["largestImage", () => getVisibleFallback().largest]
+				["openGallery", () => findActiveImageInOpenGallery(orig), false, true],
+				["largestImage", () => getVisibleFallback().largest, false, true]
 			];
-	const exWrapper = document.getElementById(_zdExImgId);
+	const exWrapper = getExImgWrapper();
 	const prevDisplay = exWrapper ? exWrapper.style.getPropertyValue("display") : "";
 	const prevPriority = exWrapper ? exWrapper.style.getPropertyPriority("display") : "";
 	const restoreDisplay = () => {
@@ -1688,13 +2214,14 @@ function findHandOffTarget(orig, resolveByRoot, directOnly = false) {
 		else exWrapper.style.removeProperty("display");
 	};
 	try {
-		for (const [name, find, showFloats] of sources) {
+		for (const [name, find, showFloats, deferIfPendingSame] of sources) {
 			if (exWrapper) {
 				if (showFloats) restoreDisplay();
 				else exWrapper.style.setProperty("display", "none", "important");
 			}
+			if (deferIfPendingSame && canWait && getVisibleFallback().hasPendingSame) return null;
 			const img = find ? find() : null;
-			if (img && img !== orig) {
+			if (img && img !== orig && canHandOffPanelTo(img)) {
 				d("Hand-off target", name);
 				return img;
 			}
@@ -1737,7 +2264,7 @@ function handOffPanelTo(nextImg) {
 function removeFloatImage(img, orig) {
 	destroyFloatFrame(img);
 	resetInlineElement(orig);
-	const exWrapper = document.getElementById(_zdExImgId);
+	const exWrapper = getExImgWrapper();
 	const pnt = img.closest("a");
 	if (pnt && exWrapper && pnt.parentNode === exWrapper) pnt.remove();
 	else img.remove();
@@ -1749,12 +2276,15 @@ const _floatOrphanSince = new WeakMap();
 const _floatOrphanDelayMs = 300;
 
 function isFloatViewGone(img) {
-	const root = getElData(img, _srckey) ? getElData(img, _galleryRootkey) : null;
+	if (!getElData(img, _srckey)) return false;
+	const root = getElData(img, _galleryRootkey);
+	const outer = getElData(img, _outerGalleryRootkey);
+	if (outer && outer.isConnected && isGalleryRootShown(outer)) return false;
 	return Boolean(root && !(root.isConnected && isGalleryRootShown(root)));
 }
 
 function removeOrphanedFloats(activeImg) {
-	const exWrapper = document.getElementById(_zdExImgId);
+	const exWrapper = getExImgWrapper();
 	if (!exWrapper) return;
 
 	const now = performance.now();
@@ -1774,10 +2304,13 @@ function removeOrphanedFloats(activeImg) {
 	}
 }
 
-function handOffInlinePanel(orig, resolveByRoot, graceStart = 0, directOnly = false) {
+function handOffInlinePanel(orig, resolveByRoot, graceStart = 0, directOnly = false, preferBase = "") {
 	if (!getPanelHost() || !orig) return false;
 
-	const nextImg = findHandOffTarget(orig, resolveByRoot, directOnly);
+	const nextImg = findHandOffTarget(orig, resolveByRoot, directOnly, {
+		preferBase,
+		canWait: !directOnly && isWithinHandOffGrace(orig, graceStart)
+	});
 	if ((!nextImg || nextImg === orig) && shouldWaitForHandOff(orig, graceStart)) return null;
 	if (!nextImg || nextImg === orig) return false;
 	_handOffWait.orig = null;
@@ -1796,13 +2329,18 @@ function handOffInlinePanel(orig, resolveByRoot, graceStart = 0, directOnly = fa
 	return ok;
 }
 
-function resetActiveFloatAndHandOff(resolveByRoot) {
+function resetActiveFloatAndHandOff(resolveByRoot, preferBase = "") {
 	const floatImg = _img_element;
 	const orig = floatImg ? getElData(floatImg, _srckey) : null;
 	if (!orig) return false;
 
 	const panel = getPanelHost();
-	const nextImg = panel ? findHandOffTarget(orig, resolveByRoot) : null;
+	const nextImg = panel
+		? findHandOffTarget(orig, resolveByRoot, false, {
+				preferBase,
+				canWait: isWithinHandOffGrace(orig)
+			})
+		: null;
 	if (panel && !nextImg && shouldWaitForHandOff(orig)) return null;
 	_handOffWait.orig = null;
 
@@ -1824,6 +2362,68 @@ function resetActiveFloatAndHandOff(resolveByRoot) {
 function isInGalleryContext(el) {
 	const gRoot = findGalleryRoot(getElData(el, _srckey) || el);
 	return Boolean(gRoot && gRoot.isConnected);
+}
+
+function isModalOrOverlayGallery(root) {
+	if (!root || root.nodeType !== 1) return false;
+	if (root.matches?.(_modalGalleryRootSel) || root.closest?.(_modalGalleryRootSel)) return true;
+	if (root.isConnected && window.getComputedStyle(root).position === "fixed") return true;
+	return Boolean(findFixedOverlayRoot(root));
+}
+
+function galleryHasSameMedia(root, orig) {
+	const base = getBaseMediaUrl(orig);
+	if (!base || !root || !root.isConnected) return false;
+	return collectGalleryImagesDeep(root).some((img) => img !== orig && getBaseMediaUrl(img) === base);
+}
+
+const _galleryRouteKwRe =
+	/^(?:medias?|images?|photos?|gallery|galerie|bilder?|floorplans?|grundrisse?|lightbox|fullscreen|viewer|slides?|zoom|videos?)$/i;
+const _galleryRouteSegRe =
+	/^(?:medias?|images?|photos?|gallery|galerie|bilder?|floorplans?|grundrisse?|lightbox|fullscreen|viewer|slides?|zoom|videos?|\d+)$/i;
+
+function isRelatedGalleryRoute(prevKey, nextKey) {
+	if (!prevKey || !nextKey || prevKey === nextKey) return false;
+	try {
+		const a = new URL(prevKey);
+		const b = new URL(nextKey);
+		if (a.origin !== b.origin) return false;
+		if (a.pathname === b.pathname) return true;
+
+		const segA = a.pathname.split("/").filter(Boolean);
+		const segB = b.pathname.split("/").filter(Boolean);
+		let common = 0;
+		while (common < segA.length && common < segB.length && segA[common] === segB[common]) {
+			common++;
+		}
+		if (common === 0) return false;
+
+		const inGalleryPath = _galleryRouteKwRe.test(segA[common - 1]);
+		const tailA = segA.slice(common);
+		const tailB = segB.slice(common);
+		const isGalleryTail = (tail) =>
+			tail.length > 0 &&
+			tail.every((s) => _galleryRouteSegRe.test(s)) &&
+			(inGalleryPath || tail.some((s) => _galleryRouteKwRe.test(s)));
+
+		if (tailA.length === 0) return isGalleryTail(tailB);
+		if (tailB.length === 0) return isGalleryTail(tailA);
+		return isGalleryTail(tailA) && isGalleryTail(tailB);
+	} catch (e) {
+		return false;
+	}
+}
+
+function isNewGalleryForOrig(root, orig, baseline) {
+	if (baseline.roots.has(root) || composedContains(root, orig)) return false;
+	if (!orig.isConnected && getPageKey() !== baseline.pageKey) {
+		return (
+			isModalOrOverlayGallery(root) ||
+			galleryHasSameMedia(root, orig) ||
+			isRelatedGalleryRoute(baseline.pageKey, getPageKey())
+		);
+	}
+	return true;
 }
 
 function getOpenGalleryRoots() {
@@ -1862,7 +2462,7 @@ function isGalleryOpenedOver(orig) {
 		return false;
 	}
 
-	const newRoots = roots.filter((root) => !baseline.roots.has(root) && !composedContains(root, orig));
+	const newRoots = roots.filter((root) => isNewGalleryForOrig(root, orig, baseline));
 	if (newRoots.length === 0) return false;
 
 	const origRect = orig.isConnected ? orig.getBoundingClientRect() : null;
@@ -1876,7 +2476,6 @@ function isGalleryOpenedOver(orig) {
 				return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
 			})
 	);
-	const detachedPageChange = !orig.isConnected && getPageKey() !== baseline.pageKey;
 	const detachedViewChange =
 		!orig.isConnected &&
 		newRoots.some((root) => {
@@ -1884,6 +2483,12 @@ function isGalleryOpenedOver(orig) {
 			const r = root.getBoundingClientRect();
 			return baseline.innerArea > 0 && Math.abs(r.width * r.height - baseline.innerArea) / baseline.innerArea > _galleryResizeRatio;
 		});
+	const sameGalleryTabSwitch =
+		baseline.inView &&
+		Boolean(baseline.outer && baseline.outer.isConnected) &&
+		!detachedViewChange &&
+		isRelatedGalleryRoute(baseline.pageKey, getPageKey());
+	const detachedPageChange = !orig.isConnected && getPageKey() !== baseline.pageKey && !sameGalleryTabSwitch;
 	const opened = covered || detachedPageChange || detachedViewChange || !baseline.inView;
 	if (!baseline.logged) {
 		baseline.logged = true;
@@ -1897,23 +2502,31 @@ function isGalleryOpenedOver(orig) {
 }
 
 function findActiveImageInGalleryRoots(accept) {
+	const winW = window.innerWidth || document.documentElement.clientWidth;
+	const winH = window.innerHeight || document.documentElement.clientHeight;
 	let best = null;
 	let bestArea = 0;
 	for (const root of getOpenGalleryRoots()) {
 		if (!accept(root)) continue;
-		const img = findActiveGalleryImage(root, null);
-		if (!img) continue;
 		const r = root.getBoundingClientRect();
-		if (r.width * r.height > bestArea) {
+		const visW = Math.min(r.right, winW) - Math.max(r.left, 0);
+		const visH = Math.min(r.bottom, winH) - Math.max(r.top, 0);
+		if (visW < 20 || visH < 20) continue;
+		const img = findActiveGalleryImage(root, null);
+		if (!img || !canHandOffPanelTo(img)) continue;
+		const area = visW * visH;
+		if (area > bestArea) {
 			best = img;
-			bestArea = r.width * r.height;
+			bestArea = area;
 		}
 	}
 	return best;
 }
 
-function findActiveImageInOpenGallery(excludeEl) {
-	return findActiveImageInGalleryRoots((root) => !excludeEl || !composedContains(root, excludeEl));
+function findActiveImageInOpenGallery(excludeEl, modalOnly = false) {
+	return findActiveImageInGalleryRoots(
+		(root) => (!excludeEl || !composedContains(root, excludeEl)) && (!modalOnly || isModalOrOverlayGallery(root))
+	);
 }
 
 function findOuterGalleryRoot(el) {
@@ -1926,39 +2539,115 @@ function findOuterGalleryRoot(el) {
 	return outer;
 }
 
-function normalizeMediaUrl(raw) {
+const _mediaResizeParamRe = /^(?:w|width|h|height|q|quality|fit|crop|auto|format|fm|dpr|name|size|imwidth|impolicy|resize)$/i;
+
+function isPageSelfUrl(raw) {
+	if (!raw || _singleImgPage) return false;
+	try {
+		const u = new URL(raw, location.href);
+		return u.origin === location.origin && u.pathname === location.pathname && u.search === location.search;
+	} catch (e) {
+		return false;
+	}
+}
+
+function normalizeMediaUrl(raw, stripQuery = false) {
 	if (!raw || raw.startsWith("data:")) return "";
 	try {
 		const u = new URL(raw, location.href);
+		const host = u.hostname.replace(/^www\./i, "");
+		const origin = `${u.protocol}//${host}${u.port ? `:${u.port}` : ""}`;
 		const path = u.pathname.replace(/\/fit-in\/\d+x\d+(?=\/)/gi, "").replace(_resVariantRe, "");
-		return /(^|\.)twimg\.com$/.test(u.hostname) ? u.origin + path : u.origin + path + u.search;
+		if (stripQuery || /(^|\.)twimg\.com$/.test(u.hostname)) return origin + path;
+		const rawQs = u.search.slice(1);
+		if (!rawQs) return origin + path;
+		const kept = [];
+		for (const part of rawQs.split("&")) {
+			if (!part) continue;
+			const eq = part.indexOf("=");
+			const rawKey = eq === -1 ? part : part.slice(0, eq);
+			let key = rawKey;
+			try {
+				key = decodeURIComponent(rawKey.replace(/\+/g, " "));
+			} catch (e) {}
+			if (!_mediaResizeParamRe.test(key)) kept.push(part);
+		}
+		return kept.length ? `${origin}${path}?${kept.join("&")}` : origin + path;
 	} catch (e) {
 		return raw;
 	}
 }
 
-function getBaseMediaUrl(el) {
+function getBaseMediaUrl(el, stripQuery = false) {
 	if (!el) return "";
-	const raw =
-		getElData(el, _bgsrckey) ||
-		(el.tagName === "IMG" ? el.currentSrc || el.getAttribute("src") || "" : extractBgUrl(el));
-	return normalizeMediaUrl(raw);
+	let raw = getElData(el, _bgsrckey);
+	if (!raw) {
+		if (el.tagName === "IMG") {
+			const cur = el.currentSrc || "";
+			const attr = (el.getAttribute("src") || "").trim();
+			if (cur && !cur.startsWith("data:") && !isPageSelfUrl(cur)) raw = cur;
+			else if (attr && !attr.startsWith("data:") && !isPageSelfUrl(attr)) raw = attr;
+			else raw = "";
+		} else {
+			raw = extractBgUrl(el);
+		}
+	}
+	return normalizeMediaUrl(raw, stripQuery);
 }
 
-function findVisibleFallbackImages(excludeEl) {
+function findVisibleFallbackImages(excludeEl, preferBaseUrl = "", preferLargest = false) {
 	const winW = window.innerWidth || document.documentElement.clientWidth;
 	const winH = window.innerHeight || document.documentElement.clientHeight;
-	const preferBase = getBaseMediaUrl(excludeEl);
+	const liveBase = excludeEl && excludeEl.isConnected ? getBaseMediaUrl(excludeEl) : "";
+	const preferBase = liveBase || preferBaseUrl || getBaseMediaUrl(excludeEl);
+	const rawPreferPath = preferBase ? normalizeMediaUrl(preferBase, true) : "";
+	const preferPath = /\.[a-z0-9]{2,5}$/i.test(rawPreferPath) ? rawPreferPath : "";
+	const excludeOuter = excludeEl && excludeEl.isConnected ? findOuterGalleryRoot(excludeEl) : null;
+	const excludeModal =
+		excludeEl && excludeEl.isConnected
+			? findFixedOverlayRoot(excludeEl) || (isModalOrOverlayGallery(excludeOuter) ? excludeOuter : null)
+			: null;
 	let best = null;
 	let bestArea = 0;
 	let matched = null;
 	let matchedArea = 0;
+	let matchedW = 0;
+	let matchedH = 0;
+	let pathMatched = null;
+	let pathMatchedArea = 0;
+	let pathMatchedW = 0;
+	let pathMatchedH = 0;
+	let hasQualifyingSame = false;
+	let hasPendingSame = false;
+	const galleryMainCache = new WeakMap();
+	const hasGalleryMain = (root) => {
+		if (!root) return false;
+		if (!galleryMainCache.has(root)) galleryMainCache.set(root, Boolean(root.querySelector?.(_galleryMainSel)));
+		return galleryMainCache.get(root);
+	};
+	const isGallerySideThumb = (el) => {
+		if (
+			el.closest?.('[data-testid="mediaItems"], [data-testid="Tweet-User-Avatar"], .a-slider .m-avatar') ||
+			el.getAttribute?.("data-testid") === "cdp-medias-preview-print-image"
+		) {
+			return true;
+		}
+		if (el.closest?.(_galleryMainSel)) return false;
+		return hasGalleryMain(findGalleryRoot(el));
+	};
+	const isPendingSameCandidate = (el) =>
+		!getSwitcherMainImage(el) &&
+		!el.closest(
+			'.slick-slide:not(.slick-active), .a-slider .slider-item:not(.active), [aria-roledescription="slide"][aria-current="false"], [aria-roledescription="slide"][aria-hidden="true"], [inert]'
+		) &&
+		!isInactiveSwiperSlide(el.closest(".swiper-slide"));
 
 	for (const img of collectGalleryImagesDeep(document.body || document.documentElement)) {
 		if (
 			img === excludeEl ||
+			(excludeModal && composedContains(excludeModal, img)) ||
 			isOwnElement(img) ||
-			img.classList.contains(_zdImgCls) ||
+			isOwnFloating(img) ||
 			getElData(img, _srckey) ||
 			img.hasAttribute("data-zd-float-hidden") ||
 			isLockedOriginal(img)
@@ -1969,19 +2658,104 @@ function findVisibleFallbackImages(excludeEl) {
 		const w = Math.min(r.right, winW) - Math.max(r.left, 0);
 		const h = Math.min(r.bottom, winH) - Math.max(r.top, 0);
 		const area = w * h;
-		const isMatch = Boolean(preferBase && getBaseMediaUrl(img) === preferBase);
-		if (isMatch ? w < 20 || h < 20 : w < _largestImageMinWidth || h < _largestImageMinHeight) continue;
-		if (isMatch ? area <= matchedArea : matched || area <= bestArea) continue;
-		if (!isImageShownInViewport(img, true) || isBlockedBySiteOverlay(img)) continue;
-		if (isMatch) {
+		const imgBase = preferBase ? getBaseMediaUrl(img) : "";
+		const isExactMatch = Boolean(preferBase && imgBase === preferBase);
+		const isPathMatch = Boolean(!isExactMatch && preferPath && getBaseMediaUrl(img, true) === preferPath);
+		const isMatch = isExactMatch || isPathMatch;
+		if (!isMatch && (w < _largestImageMinWidth || h < _largestImageMinHeight)) continue;
+		if (preferLargest && isGallerySideThumb(img)) continue;
+		if (w < 20 || h < 20) {
+			if (
+				!hasQualifyingSame &&
+				img.tagName === "IMG" &&
+				!img.complete &&
+				!isPlaceholderImg(img) &&
+				r.right >= 0 &&
+				r.left <= winW &&
+				r.bottom >= 0 &&
+				r.top <= winH &&
+				(!preferLargest || !img.closest?.('[role="tab"], [role="tablist"]')) &&
+				isPendingSameCandidate(img) &&
+				window.getComputedStyle(img).display !== "none" &&
+				isGalleryRootShown(composedParent(img))
+			) {
+				hasPendingSame = true;
+			}
+			continue;
+		}
+		if (
+			isExactMatch
+				? area <= matchedArea
+				: isPathMatch
+					? (!preferLargest && matched) || area <= pathMatchedArea
+					: (!preferLargest && (matched || pathMatched)) || area <= bestArea
+		) {
+			continue;
+		}
+		const isQualifyingSame =
+			isMatch &&
+			(!preferLargest || (w >= _largestImageMinWidth && h >= _largestImageMinHeight && !img.closest?.('[role="tab"], [role="tablist"]')));
+		if (!isImageShownInViewport(img, true) || isBlockedBySiteOverlay(img)) {
+			if (isQualifyingSame && !hasQualifyingSame && isPendingSameCandidate(img)) {
+				hasPendingSame = true;
+			}
+			continue;
+		}
+		if (isQualifyingSame) hasQualifyingSame = true;
+		if (isExactMatch) {
 			matched = img;
 			matchedArea = area;
+			matchedW = w;
+			matchedH = h;
+		} else if (isPathMatch) {
+			pathMatched = img;
+			pathMatchedArea = area;
+			pathMatchedW = w;
+			pathMatchedH = h;
 		} else {
 			best = img;
 			bestArea = area;
 		}
 	}
-	return { same: matched, largest: best };
+	hasPendingSame = hasPendingSame && !hasQualifyingSame;
+	const matchedIsTab = Boolean(preferLargest && matched?.closest?.('[role="tab"], [role="tablist"]'));
+	const usePathMatch = Boolean(
+		pathMatched &&
+			(!matched ||
+				(preferLargest &&
+					(matchedW < _largestImageMinWidth ||
+						matchedH < _largestImageMinHeight ||
+						matchedIsTab ||
+						matchedArea < pathMatchedArea * _sameImageMinAreaRatio)))
+	);
+	let same = usePathMatch ? pathMatched : matched;
+	const sameArea = usePathMatch ? pathMatchedArea : matchedArea;
+	const sameW = usePathMatch ? pathMatchedW : matchedW;
+	const sameH = usePathMatch ? pathMatchedH : matchedH;
+	let sameSkipped = false;
+	if (preferLargest && same && (best || hasPendingSame)) {
+		const isTabThumb = Boolean(same.closest?.('[role="tab"], [role="tablist"]'));
+		if (
+			sameW < _largestImageMinWidth ||
+			sameH < _largestImageMinHeight ||
+			(best && sameArea < bestArea * _sameImageMinAreaRatio) ||
+			(isTabThumb && (!best || sameArea < bestArea))
+		) {
+			d(
+				"Hand-off same skipped",
+				`same=${Math.round(sameW)}x${Math.round(sameH)} (${Math.round(sameArea)}) best=${Math.round(bestArea)} ratio=${bestArea ? (sameArea / bestArea).toFixed(2) : "0.00"} pending=${hasPendingSame} tab=${isTabThumb}`
+			);
+			same = null;
+			sameSkipped = true;
+		}
+	}
+	if (!same && !sameSkipped && best) {
+		d(
+			"Hand-off same miss",
+			`prefer=${preferBase || "(none)"} live=${liveBase || "(none)"} saved=${preferBaseUrl || "(none)"} conn=${Boolean(excludeEl?.isConnected)} pending=${hasPendingSame} best=${getBaseMediaUrl(best) || "(none)"}`
+		);
+	}
+	return { same, largest: best, hasPendingSame };
 }
 
 function findModifiedImage(excludeEl) {
@@ -2008,7 +2782,7 @@ function findModifiedImage(excludeEl) {
 function findActiveImageInNewGallery(orig) {
 	const baseline = orig ? _galleryBaseline.get(orig) : null;
 	if (!baseline) return null;
-	return findActiveImageInGalleryRoots((root) => !baseline.roots.has(root) && !composedContains(root, orig));
+	return findActiveImageInGalleryRoots((root) => isNewGalleryForOrig(root, orig, baseline));
 }
 
 function resetAllForNavigation() {
@@ -2020,12 +2794,11 @@ function resetAllForNavigation() {
 	_current_element = null;
 	_img_element = null;
 
-	const badge = document.getElementById("zdImg_zoomBadge");
-	if (badge) badge.remove();
+	removeBadgeImmediate();
 	setZoom();
 }
 
-function resetImagesOutsideGallery(urlChanged) {
+function resetImagesOutsideGallery(urlChanged, skipActive = false) {
 	const activeImg = _img_element;
 	const activeOrig = activeImg ? getElData(activeImg, _srckey) || activeImg : null;
 	const resetOrigs = [];
@@ -2039,9 +2812,10 @@ function resetImagesOutsideGallery(urlChanged) {
 		return urlChanged || isBlockedBySiteOverlay(orig);
 	};
 
-	const exWrapper = document.getElementById(_zdExImgId);
+	const exWrapper = getExImgWrapper();
 	if (exWrapper) {
 		for (const img of Array.from(exWrapper.getElementsByTagName("img"))) {
+			if (skipActive && img === activeImg) continue;
 			const orig = getElData(img, _srckey);
 			if (!orig || !isResetDue(img, orig)) continue;
 
@@ -2053,8 +2827,9 @@ function resetImagesOutsideGallery(urlChanged) {
 	}
 
 	for (const el of Array.from(_modifiedElements)) {
-		if (!el || el.nodeType !== 1 || el.classList.contains(_zdImgCls) || el.classList.contains(_imgSrcViewCls)) continue;
+		if (!el || el.nodeType !== 1 || isOwnFloating(el) || isOwnSrcView(el)) continue;
 		if (getElData(el, _srckey) || el.hasAttribute("data-zd-float-hidden")) continue;
+		if (skipActive && el === activeOrig) continue;
 		if (!isElementModified(el) && !el.hasAttribute("data-zd-pe-img")) continue;
 		if (!isResetDue(el, el)) continue;
 
@@ -2089,28 +2864,97 @@ function checkNavigationReset() {
 	const pageKey = getPageKey();
 	const urlChanged = pageKey !== _previewNavGuardUrl;
 	_previewNavGuardUrl = pageKey;
-	return resetImagesOutsideGallery(urlChanged).any;
+	return resetImagesOutsideGallery(urlChanged, Boolean(getPanelHost())).any;
 }
 
-function onPlayerFrameMessage(e) {
-	if (_isExcludedHost || e.data !== _zdPlayerMsg || !e.source || e.source === window) return;
+function onPlayerFrameSignal(frameUrl, senderW = 0, senderH = 0) {
+	if (_isExcludedHost) return;
+	if (!getExImgWrapper() && !getPanelHost() && _modifiedElements.size === 0) return;
 
-	const frame = Array.from(document.getElementsByTagName("iframe")).find((f) => f.contentWindow === e.source);
-	if (!frame) return;
+	const frames = Array.from(document.getElementsByTagName("iframe"));
+	if (!frames.length) return;
 
-	_playingFrames.set(frame, performance.now());
-	if (window !== window.top) window.parent.postMessage(_zdPlayerMsg, "*");
+	const now = performance.now();
+	let matched = false;
+	if (frameUrl) {
+		const parseHttpUrl = (raw) => {
+			if (!raw) return null;
+			try {
+				const u = new URL(raw, location.href);
+				return u.protocol === "http:" || u.protocol === "https:" ? u : null;
+			} catch {
+				return null;
+			}
+		};
+		const senderUrl = parseHttpUrl(frameUrl);
+		const exactMatches = [];
+		const pathMatches = [];
+		for (const frame of frames) {
+			if (isOwnElement(frame)) continue;
+			const src = frame.src || frame.getAttribute("src") || "";
+			if (!src) continue;
+			const parsed = parseHttpUrl(src);
+			if (src === frameUrl || (senderUrl && parsed && parsed.href === senderUrl.href)) {
+				exactMatches.push(frame);
+			} else if (senderUrl && parsed && parsed.origin === senderUrl.origin && parsed.pathname === senderUrl.pathname) {
+				pathMatches.push(frame);
+			}
+		}
+		const urlMatches = exactMatches.length > 0 ? exactMatches : pathMatches;
+		if (urlMatches.length > 0) {
+			const isExact = urlMatches.length === 1;
+			for (const frame of urlMatches) {
+				if (!isExact) {
+					const prev = _playingFrames.get(frame);
+					if (prev && prev.exact && now - prev.startedAt <= _playerSignalTtlMs) continue;
+				}
+				_playingFrames.set(frame, { startedAt: now, exact: isExact });
+			}
+			matched = true;
+		}
+	}
+	if (!matched) {
+		const hasSenderSize = senderW > 0 && senderH > 0;
+		const sameSizeMatches = [];
+		const fallbackCandidates = [];
+		for (const frame of frames) {
+			if (isOwnElement(frame)) continue;
+			const r = frame.getBoundingClientRect();
+			if (r.width < 80 || r.height < 80) continue;
+			const cs = window.getComputedStyle(frame);
+			if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) continue;
+			if (hasSenderSize) {
+				const fw = frame.clientWidth || r.width;
+				const fh = frame.clientHeight || r.height;
+				const sameSize = Math.abs(fw - senderW) <= 16 && Math.abs(fh - senderH) <= 16;
+				const containsNested = fw + 4 >= senderW && fh + 4 >= senderH;
+				if (!sameSize && !containsNested) continue;
+				if (sameSize) sameSizeMatches.push(frame);
+			}
+			fallbackCandidates.push(frame);
+		}
+		if (sameSizeMatches.length === 1) {
+			_playingFrames.set(sameSizeMatches[0], { startedAt: now, exact: true });
+		} else {
+			for (const frame of fallbackCandidates) {
+				const prev = _playingFrames.get(frame);
+				if (prev && prev.exact && now - prev.startedAt <= _playerSignalTtlMs) continue;
+				_playingFrames.set(frame, { startedAt: now, exact: false });
+			}
+		}
+	}
 	if (!_exImgCheckRafId) _exImgCheckRafId = requestAnimationFrame(checkExImgWrapper);
 }
 
 function isBlockedBySiteOverlay(target) {
 	if (!target || !location.hostname) return false;
 
+	const panel = getPanelHost();
+	const wrapper = getExImgWrapper();
 	if (
-		target.id === "zd-custom-panel" ||
-		target.closest("#zd-custom-panel") ||
-		target.closest('[id$="floatImgWraper"]') ||
-		target.classList.contains(_zdImgCls)
+		(panel && (target === panel || panel.contains(target))) ||
+		(wrapper && wrapper.contains(target)) ||
+		isOwnFloating(target)
 	) {
 		return false;
 	}
@@ -2197,7 +3041,16 @@ function findCoveringModalOverlay(el) {
 	for (let i = 0; i < stack.length; i++) {
 		const o = stack[i];
 		if (o === el || (refIdx !== -1 && i >= refIdx)) break;
-		if (isOwnElement(o) || o.classList?.contains(_zdImgCls) || composedContains(o, el) || composedContains(el, o)) continue;
+		if (
+			isOwnElement(o) ||
+			isDecorativeLayer(o) ||
+			isZoomLensOverlay(o) ||
+			isOwnFloating(o) ||
+			composedContains(o, el) ||
+			composedContains(el, o)
+		) {
+			continue;
+		}
 
 		let matched = null;
 		for (let p = o; p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
@@ -2250,7 +3103,7 @@ function findCoveringOverlayForHandOff(el) {
 	const limit = refIdx === -1 ? stack.length : refIdx;
 	for (let i = 0; i < limit; i++) {
 		const o = stack[i];
-		if (isOwnElement(o) || o.classList?.contains(_zdImgCls) || composedContains(o, el) || composedContains(el, o)) continue;
+		if (isOwnElement(o) || isZoomLensOverlay(o) || isOwnFloating(o) || composedContains(o, el) || composedContains(el, o)) continue;
 		if (!isOpaqueCover(o, rect)) continue;
 
 		let matched = null;
@@ -2299,6 +3152,7 @@ function isFixedOverlayShown(overlay) {
 }
 
 function isSingleImgPage() {
+	if (window !== window.top) return false;
 	if (document.contentType && document.contentType.startsWith("image/")) return true;
 
 	if (document.body) {
@@ -2318,27 +3172,60 @@ function isSingleImgPage() {
 	return false;
 }
 
-const _switcherSel = '[class*="image-switcher" i], [class*="imageswitcher" i], [class*="img-switcher" i]';
-const _switcherMainSel = 'img[class*="main-image" i], img[class*="primary-image" i]';
-const _switcherExtraSel = 'img[class*="additional-image" i], img[class*="secondary-image" i], img[class*="hover-image" i]';
+const _switcherSel =
+	'[class*="image-switcher" i], [class*="imageswitcher" i], [class*="img-switcher" i], [class*="multiple-images" i], [class*="media--hover-effect" i], [class*="image-swap" i], [class*="img-swap" i], [class*="hover-swap" i]';
+const _switcherMainSel =
+	'[class*="main-image" i], [class*="primary-image" i], [class*="image--one" i], [class*="image--first" i], [class*="first-image" i], [class*="default-image" i]';
+const _switcherExtraSel =
+	'[class*="additional-image" i], [class*="secondary-image" i], [class*="hover-image" i], [class*="image--two" i], [class*="image--second" i], [class*="second-image" i], [class*="alt-image" i], [class*="image--alternate" i]';
+
+function matchesSwitcherPart(img, host, sel) {
+	for (let n = img; n && n !== host && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+		if (n.matches(sel)) return true;
+	}
+	return false;
+}
 
 function getSwitcherHost(el) {
+	if (!el || el.nodeType !== 1) return null;
 	let host = null;
-	let p = el && el.parentElement;
+	let p = el.parentElement;
 	for (let i = 0; i < 6 && p && p !== document.body && p !== document.documentElement; i++) {
 		if (p.matches(_switcherSel)) host = p;
 		p = p.parentElement;
 	}
-	return host;
+	if (host) return host;
+	if (el.tagName !== "IMG") return null;
+
+	let part = el;
+	for (let i = 0; i < 3 && part && part !== document.body && part !== document.documentElement; i++, part = part.parentElement) {
+		if (!part.matches(_switcherMainSel) && !part.matches(_switcherExtraSel)) continue;
+		const parent = part.parentElement;
+		if (!parent || parent.matches("body, html, main, section, ul, ol") || findGalleryRoot(parent)) return null;
+		const imgs = Array.from(parent.querySelectorAll("img")).filter((img) => !isOwnElement(img) && !getElData(img, _srckey));
+		if (imgs.length >= 2 && imgs.some((img) => matchesSwitcherPart(img, parent, _switcherExtraSel))) return parent;
+		return null;
+	}
+	return null;
 }
 
 function getSwitcherMainImage(el) {
-	if (!el || el.tagName !== "IMG" || !el.matches(_switcherExtraSel)) return null;
+	if (!el || el.tagName !== "IMG" || isOwnElement(el) || getElData(el, _srckey)) return null;
 	const host = getSwitcherHost(el);
 	if (!host) return null;
-	const main = host.querySelector(_switcherMainSel);
-	if (main && main !== el) return main;
-	return Array.from(host.querySelectorAll("img")).find((i) => i !== el && !i.matches(_switcherExtraSel) && !isOwnElement(i)) || null;
+	const imgs = Array.from(host.querySelectorAll("img")).filter((i) => !isOwnElement(i) && !getElData(i, _srckey));
+	if (imgs.length < 2) return null;
+	const main =
+		imgs.find((i) => matchesSwitcherPart(i, host, _switcherMainSel)) ||
+		imgs.find((i) => !matchesSwitcherPart(i, host, _switcherExtraSel));
+	if (!main || main === el) return null;
+	if (matchesSwitcherPart(el, host, _switcherExtraSel)) return main;
+	if (!host.matches(_switcherSel)) return null;
+	const mainRect = main.getBoundingClientRect();
+	const elRect = el.getBoundingClientRect();
+	return mainRect.width === 0 || mainRect.height === 0 || sameBounds(mainRect, elRect, 16) || rectsOverlap(mainRect, elRect)
+		? main
+		: null;
 }
 
 const _ownSrcAttrRe = /^data-(?:lazy-)?src(?:-|$)/i;
@@ -2361,27 +3248,54 @@ function isOwnSrcSwitch(img, prevSrc, nextSrc) {
 	return own.has(prevSrc) && own.has(nextSrc);
 }
 
+function getSwitcherLayoutRect(el) {
+	const rect = el.getBoundingClientRect();
+	if (rect.width > 0 && rect.height > 0) return rect;
+	const host = getSwitcherHost(el);
+	return host ? host.getBoundingClientRect() : rect;
+}
+
+function isSwitcherHoverActive(img) {
+	const host = getSwitcherHost(img);
+	if (!host || _lockedSwHosts.has(host) || !isGalleryRootShown(host) || isInactiveImageTarget(host)) return false;
+	const hRect = host.getBoundingClientRect();
+	if (hRect.width < 20 || hRect.height < 20) return false;
+	return Array.from(host.querySelectorAll("img")).some((other) => {
+		if (other === img || isOwnElement(other) || isTransparentLayer(other)) return false;
+		const r = other.getBoundingClientRect();
+		return r.width >= 20 && r.height >= 20;
+	});
+}
+
 function registerSwitcherImage(img) {
 	if (!img || img.tagName !== "IMG") return;
 	const host = getSwitcherHost(img);
 	if (!host) return;
+	if (_lockedSwImgs.has(img) && _lockedSwHosts.has(host) && img.hasAttribute("data-zd-sw-active") && host.hasAttribute("data-zd-sw-lock")) {
+		startSwitcherTimer();
+		return;
+	}
 
 	let display = window.getComputedStyle(img).display;
 	if (!display || display === "none") display = "block";
 
-	if (!img.hasAttribute("data-zd-self-vis")) {
+	ensureStylesLoaded();
+	if (!img.hasAttribute("data-zd-self-vis") && !img.hasAttribute("data-zd-float-hidden")) {
 		img.setAttribute("data-zd-self-vis", img.style.visibility || "empty");
 	}
-	if (!host.hasAttribute("data-zd-sw-lock")) {
+	if (!_lockedSwHosts.has(host)) {
 		const h = host.getBoundingClientRect().height;
 		if (h > 0) host.style.setProperty("--zd-sw-h", `${h}px`);
 	}
 
+	_lockedSwImgs.add(img);
+	_lockedSwHosts.add(host);
 	img.setAttribute("data-zd-sw-active", display);
 	host.setAttribute("data-zd-sw-lock", "");
 
 	let anc = host;
 	for (let i = 0; i < 8 && anc && anc !== document.body && anc.tagName !== "OL" && anc.tagName !== "UL"; i++) {
+		_lockedSwFrames.add(anc);
 		anc.setAttribute("data-zd-sw-frame", "");
 		anc = anc.parentElement;
 	}
@@ -2394,31 +3308,59 @@ function registerSwitcherImage(img) {
 
 function isSwitcherImgActive(el) {
 	if (!el.isConnected) return false;
-	if (_img_element && (_img_element === el || getElData(_img_element, _srckey) === el)) return true;
-	return isLockedOriginal(el) || isElementModified(el);
+	if (isLockedOriginal(el) || isElementModified(el)) return true;
+	if (!_img_element || (_img_element !== el && getElData(_img_element, _srckey) !== el)) return false;
+	return isPanelHovered() || Boolean(_rotParam || _zoomParam || _dragParam);
+}
+
+function hasOwnedSwImgIn(host) {
+	for (const el of _lockedSwImgs) {
+		if (!el.isConnected) {
+			_lockedSwImgs.delete(el);
+			continue;
+		}
+		if (host.contains(el)) return true;
+	}
+	return false;
+}
+
+function hasOwnedSwHostIn(el) {
+	for (const host of _lockedSwHosts) {
+		if (!host.isConnected) {
+			_lockedSwHosts.delete(host);
+			continue;
+		}
+		if (el === host || el.contains(host)) return true;
+	}
+	return false;
 }
 
 function syncSwitcherPins() {
-	document.querySelectorAll("[data-zd-sw-active]").forEach((el) => {
+	for (const el of Array.from(_lockedSwImgs)) {
 		if (!isSwitcherImgActive(el)) {
+			_lockedSwImgs.delete(el);
 			el.removeAttribute("data-zd-sw-active");
 			if (el.style.getPropertyPriority("visibility") !== "important") el.removeAttribute("data-zd-self-vis");
 		}
-	});
-	document.querySelectorAll("[data-zd-sw-lock]").forEach((host) => {
-		if (!host.querySelector("[data-zd-sw-active]")) {
+	}
+	for (const host of Array.from(_lockedSwHosts)) {
+		if (!host.isConnected || !hasOwnedSwImgIn(host)) {
+			_lockedSwHosts.delete(host);
 			host.removeAttribute("data-zd-sw-lock");
 			host.style.removeProperty("--zd-sw-h");
 			if (!host.getAttribute("style")) host.removeAttribute("style");
 		}
-	});
-	document.querySelectorAll("[data-zd-sw-frame]").forEach((el) => {
-		if (!el.hasAttribute("data-zd-sw-lock") && !el.querySelector("[data-zd-sw-lock]")) el.removeAttribute("data-zd-sw-frame");
-	});
+	}
+	for (const el of Array.from(_lockedSwFrames)) {
+		if (!el.isConnected || !hasOwnedSwHostIn(el)) {
+			_lockedSwFrames.delete(el);
+			el.removeAttribute("data-zd-sw-frame");
+		}
+	}
 }
 
 function startSwitcherTimer() {
-	if (!_swTimer) _swTimer = setInterval(switcherTick, 250);
+	if (!_isExcludedHost && !_swTimer) _swTimer = setInterval(switcherTick, 250);
 }
 
 function isPassThroughClick(e) {
@@ -2451,7 +3393,7 @@ function inHostOrPseudoRect(host, container, x, y) {
 
 function findFloatHiddenImgAtPoint(host, x, y) {
 	for (const img of host.querySelectorAll("[data-zd-float-hidden]")) {
-		if (!isOwnElement(img) && inRect(img, x, y)) return img;
+		if (!isOwnElement(img) && (_lockedPeImgs.has(img) || _modifiedElements.has(img)) && inRect(img, x, y)) return img;
 	}
 	return null;
 }
@@ -2525,13 +3467,13 @@ function isPageZoomClick(host, t, x, y) {
 		if (!isOwnElement(p)) cands.add(p);
 		if (p === host) break;
 	}
-	if (host && host.querySelectorAll) {
-		host.querySelectorAll("[data-zd-pe-img]").forEach((i) => cands.add(i));
-	}
-	if (t && t !== host && t.nodeType === 1 && !isOwnElement(t) && t.querySelectorAll) {
-		t.querySelectorAll("[data-zd-pe-img]").forEach((i) => {
-			if (inRect(i, x, y)) cands.add(i);
-		});
+	for (const i of _lockedPeImgs) {
+		if (!i.isConnected || isOwnElement(i)) continue;
+		if (host && host.contains?.(i)) {
+			cands.add(i);
+		} else if (t && t !== host && t.nodeType === 1 && !isOwnElement(t) && t.contains?.(i) && inRect(i, x, y)) {
+			cands.add(i);
+		}
 	}
 	for (const c of cands) {
 		if (nativeCursor(c).startsWith("zoom-")) return true;
@@ -2544,17 +3486,6 @@ function getClickTarget(e) {
 	return first && first.nodeType === 1 ? first : e.target;
 }
 
-function queryAllScoped(el, selector) {
-	const root = el && el.getRootNode ? el.getRootNode() : document;
-	const list = root && root.querySelectorAll ? Array.from(root.querySelectorAll(selector)) : [];
-	if (root !== document) {
-		for (const n of document.querySelectorAll(selector)) {
-			if (!list.includes(n)) list.push(n);
-		}
-	}
-	return list;
-}
-
 function findCardClickHost(card, x, y) {
 	let first = null;
 	for (const h of card.querySelectorAll(_clickHostSel)) {
@@ -2565,8 +3496,21 @@ function findCardClickHost(card, x, y) {
 	return first;
 }
 
+const _ignoredClickLinks = new WeakSet();
+const _videoPlayerRootCache = new WeakMap();
+
 function findVideoPlayerRoot(el) {
 	if (!el || !el.isConnected) return null;
+	const now = performance.now();
+	const cached = _videoPlayerRootCache.get(el);
+	if (
+		cached &&
+		cached.interaction === _lastVideoInteractionTime &&
+		now - cached.time < _shadowVideoScanTtlMs &&
+		(!cached.root || cached.root.isConnected)
+	) {
+		return cached.root;
+	}
 	const baseRect = getBaseLayoutRect(el);
 	if (baseRect.width < 20 || baseRect.height < 20) return null;
 
@@ -2576,8 +3520,9 @@ function findVideoPlayerRoot(el) {
 		!isOwnElement(v) && !isDecorativeVideo(v) && !composedClosest(v, _playerExcludeSel);
 	const seen = new Set();
 	let steps = 0;
+	let found = null;
 
-	for (let p = composedParent(el); p && p !== document.body && p !== document.documentElement && steps < 12; p = composedParent(p)) {
+	for (let p = composedParent(el); !found && p && p !== document.body && p !== document.documentElement && steps < 20; p = composedParent(p)) {
 		if (p.nodeType !== 1) continue;
 		steps++;
 		const r = p.getBoundingClientRect();
@@ -2585,13 +3530,22 @@ function findVideoPlayerRoot(el) {
 		if (r.width > maxW || r.height > maxH || !rectsOverlap(r, baseRect)) break;
 
 		for (const v of p.getElementsByTagName("video")) {
-			if (isRealPlayerVideo(v)) return p;
+			if (isRealPlayerVideo(v)) {
+				found = p;
+				break;
+			}
 		}
-		for (const v of collectVideosDeep(p, new Set(), seen)) {
-			if (isRealPlayerVideo(v)) return p;
+		if (!found) {
+			for (const v of collectVideosDeep(p, new Set(), seen)) {
+				if (isRealPlayerVideo(v)) {
+					found = p;
+					break;
+				}
+			}
 		}
 	}
-	return null;
+	_videoPlayerRootCache.set(el, { time: now, interaction: _lastVideoInteractionTime, root: found });
+	return found;
 }
 
 function isInsideVideoPlayer(el) {
@@ -2601,14 +3555,14 @@ function isInsideVideoPlayer(el) {
 function findVideoPosterHost(t, x, y) {
 	if (t.tagName === "IMG" || getElData(t, _bgsrckey)) return isInsideVideoPlayer(t) ? t : null;
 	for (const el of _modifiedElements) {
-		if (!el.isConnected || isOwnElement(el) || el.classList.contains(_zdImgCls)) continue;
+		if (!el.isConnected || isOwnElement(el) || isOwnFloating(el)) continue;
 		const base = getElData(el, _srckey) || el;
 		if (!base.isConnected) continue;
 		const root = findVideoPlayerRoot(base);
 		if (root && inRect(root, x, y) && (composedContains(root, t) || composedContains(t, root))) return t;
 	}
-	for (const img of queryAllScoped(t, "[data-zd-pe-img]")) {
-		if (isOwnElement(img) || !inRect(img, x, y)) continue;
+	for (const img of _lockedPeImgs) {
+		if (!img.isConnected || isOwnElement(img) || !inRect(img, x, y)) continue;
 		const root = findVideoPlayerRoot(img);
 		if (root && (composedContains(root, t) || composedContains(t, root))) return img;
 	}
@@ -2630,7 +3584,7 @@ function resolvePassThrough(e) {
 	host = path.find((n) => n && n.nodeType === 1 && !isOwnElement(n) && n.matches(_clickHostSel)) || null;
 	if (host) {
 		kind = "path";
-		const lockedCard = host.closest("[data-zd-card-lock]");
+		const lockedCard = findOwnedLockedCard(host);
 		if (lockedCard && host.getAttribute("aria-hidden") === "true" && host.hasAttribute("href")) {
 			const href = host.getAttribute("href");
 			const altHost = Array.from(lockedCard.querySelectorAll("a[href]")).find(
@@ -2650,7 +3604,7 @@ function resolvePassThrough(e) {
 			}
 		}
 		if (!host) {
-			const lockedCard = t.closest("[data-zd-card-lock]");
+			const lockedCard = findOwnedLockedCard(t);
 			if (lockedCard) host = findCardClickHost(lockedCard, x, y);
 		}
 		kind = "overlay";
@@ -2678,7 +3632,7 @@ function findModifiedContainerHost(t, x, y) {
 		if (!el.isConnected) continue;
 		const src = getElData(el, _srckey);
 		const base = src && src.isConnected ? src : el;
-		if (base === t || isOwnElement(base) || base.classList.contains(_zdImgCls) || isInsideVideoPlayer(base)) continue;
+		if (base === t || isOwnElement(base) || isOwnFloating(base) || isInsideVideoPlayer(base)) continue;
 
 		let inContainer = false;
 		let container = base.parentElement;
@@ -2701,7 +3655,7 @@ function findModifiedContainerHost(t, x, y) {
 		}
 		const overlayHost = findOverlayClickHost(base, cx, cy);
 		if (overlayHost) return overlayHost;
-		const card = findMediaCardRoot(base) || base.closest("[data-zd-card-lock]");
+		const card = findMediaCardRoot(base) || findOwnedLockedCard(base);
 		const cardHost = card ? findCardClickHost(card, cx, cy) : null;
 		if (cardHost) return cardHost;
 	}
@@ -2710,19 +3664,39 @@ function findModifiedContainerHost(t, x, y) {
 
 function findLockedContainerHost(t, x, y) {
 	if (!t || t.nodeType !== 1 || isOwnElement(t) || t.matches(_clickHostSel)) return null;
-	for (const pe of queryAllScoped(t, "[data-zd-pe]")) {
-		if (isOwnElement(pe) || !t.contains(pe)) continue;
+	for (const pe of _lockedPeEls) {
+		if (!pe.isConnected || isOwnElement(pe) || !t.contains(pe)) continue;
 		if (pe !== t && pe.matches(_clickHostSel) && inHostOrPseudoRect(pe, t, x, y)) return pe;
 		for (const h of pe.querySelectorAll(_clickHostSel)) {
 			if (isOwnElement(h)) continue;
-			const container = h.closest("article, figure, li, [data-sctrack], [data-zd-card-lock]") || pe.parentElement || t;
+			const sem = h.closest("article, figure, li, [data-sctrack]");
+			const ownedCard = findOwnedLockedCard(h);
+			const container =
+				(sem && ownedCard ? (sem.contains(ownedCard) ? ownedCard : sem) : sem || ownedCard) ||
+				pe.parentElement ||
+				t;
 			if (inHostOrPseudoRect(h, container, x, y)) return h;
 		}
 	}
-	const lockedCard = t.closest ? t.closest("[data-zd-card-lock]") : null;
+	const lockedCard = findOwnedLockedCard(t);
 	if (lockedCard) {
-		const lockedImg = lockedCard.querySelector("[data-zd-pe-img]");
-		const imgBox = lockedImg ? lockedImg.closest("[data-zd-pe]") || lockedImg.parentElement : null;
+		let lockedImg = null;
+		for (const img of _lockedPeImgs) {
+			if (img.isConnected && lockedCard.contains(img)) {
+				lockedImg = img;
+				break;
+			}
+		}
+		let imgBox = null;
+		if (lockedImg) {
+			for (let p = lockedImg; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+				if (_lockedPeEls.has(p)) {
+					imgBox = p;
+					break;
+				}
+			}
+			if (!imgBox) imgBox = lockedImg.parentElement;
+		}
 		if ((lockedImg && inRect(lockedImg, x, y)) || (imgBox && inRect(imgBox, x, y))) {
 			return findCardClickHost(lockedCard, x, y);
 		}
@@ -2731,7 +3705,7 @@ function findLockedContainerHost(t, x, y) {
 }
 
 function findUnlockedTargetAtPoint(x, y) {
-	const locked = Array.from(document.querySelectorAll("[data-zd-pe]"));
+	const locked = Array.from(_lockedPeEls).filter((el) => el.isConnected && el.hasAttribute("data-zd-pe"));
 	const saved = locked.map((el) => [el, el.style.getPropertyValue("pointer-events"), el.style.getPropertyPriority("pointer-events")]);
 	let target = null;
 	try {
@@ -2747,9 +3721,9 @@ function findUnlockedTargetAtPoint(x, y) {
 					n.nodeType === 1 &&
 					!isOwnElement(n) &&
 					!isInsidePanel(n) &&
-					!n.classList.contains(_zdImgCls) &&
-					!n.hasAttribute("data-zd-pe-img") &&
-					!n.hasAttribute("data-zd-float-hidden")
+					!isOwnFloating(n) &&
+					!_lockedPeImgs.has(n) &&
+					!(_modifiedElements.has(n) && n.hasAttribute("data-zd-float-hidden"))
 			) || null;
 	} finally {
 		for (const [el, value, priority] of saved) {
@@ -2765,9 +3739,9 @@ function findCardClickTarget(x, y) {
 		if (!el.isConnected) continue;
 		const src = getElData(el, _srckey);
 		const base = src && src.isConnected ? src : el;
-		if (isOwnElement(base) || base.classList.contains(_zdImgCls) || !getElData(base, _bgsrckey)) continue;
+		if (isOwnElement(base) || isOwnFloating(base) || !getElData(base, _bgsrckey)) continue;
 
-		const card = base.closest("[data-zd-card-lock]");
+		const card = findOwnedLockedCard(base);
 		if (!card || !(inRect(card, x, y) || inRect(el, x, y) || inRect(base, x, y))) continue;
 
 		const points = [[x, y]];
@@ -2797,9 +3771,14 @@ function isFreeControlClick(e, el) {
 	return !inRect(el, x, y) && !(floatingCopy && inRect(floatingCopy, x, y));
 }
 
+function hasNativeLinkInPath(e) {
+	const path = e.composedPath ? e.composedPath() : [e.target];
+	return path.some((n) => n && n.nodeType === 1 && !isOwnElement(n) && n.matches("a[href]"));
+}
+
 function forwardPassThroughClick(e, el) {
 	if ((e.type !== "click" && e.type !== "auxclick") || !e.isTrusted || !isPassThroughClick(e)) return false;
-	if (el.classList.contains(_zdImgCls)) return false;
+	if (isOwnFloating(el) || hasNativeLinkInPath(e)) return false;
 
 	const r = resolvePassThrough(e);
 	if (!r || (r.kind !== "overlay" && r.kind !== "container" && r.kind !== "path")) return false;
@@ -2812,37 +3791,43 @@ function forwardPassThroughClick(e, el) {
 function isContainerPassThrough(e, r) {
 	if (!r) return false;
 	if (r.kind === "container") return true;
-	if (r.kind !== "path" || !r.host.closest("[data-zd-card-lock]") || !r.host.querySelector("[data-zd-pe-img]")) return false;
+	if (r.kind !== "path" || !findOwnedLockedCard(r.host) || !hasOwnedPeImgIn(r.host)) return false;
 	const t = getClickTarget(e);
 	return Boolean(t) && t.tagName !== "IMG" && t.tagName !== "CANVAS";
 }
 
 function onContainerPassThroughClick(e) {
-	if (_isExcludedHost || !e.isTrusted || _rightBtnDown || !isPassThroughClick(e)) return;
+	if (_isExcludedHost || !e.isTrusted || _rightBtnDown || !hasActiveExtensionState() || !isPassThroughClick(e)) return;
 	if (e.type === "click" && e.button !== 0) return;
 	if (e.type === "auxclick" && e.button !== 1) return;
+	if (hasNativeLinkInPath(e)) return;
 
 	const r = resolvePassThrough(e);
 	if (isContainerPassThrough(e, r)) dispatchPassThroughClick(r.host, e);
 }
 
 function onMiddleDownPassThrough(e) {
-	if (_isExcludedHost || !e.isTrusted || e.button !== 1 || _rightBtnDown) return;
+	if (_isExcludedHost || !e.isTrusted || e.button !== 1 || _rightBtnDown || !hasActiveExtensionState()) return;
+	if (hasNativeLinkInPath(e)) return;
 	const t = getClickTarget(e);
-	if (t && t.classList && t.classList.contains(_zdImgCls)) return;
+	if (isOwnFloating(t)) return;
 	const r = resolvePassThrough(e);
-	if (isContainerPassThrough(e, r) || (r && t && (t.tagName === "IMG" || t.tagName === "CANVAS"))) {
+	const isOwnedImgTarget =
+		Boolean(t) &&
+		(t.tagName === "IMG" || t.tagName === "CANVAS") &&
+		(_lockedPeImgs.has(t) || _modifiedElements.has(t) || Boolean(findOwnedLockedCard(t)));
+	if (isContainerPassThrough(e, r) || (r && isOwnedImgTarget && (r.kind !== "path" || isElementModified(t)))) {
 		e.preventDefault();
 	}
 }
 
 function onSwitcherLinkClick(e) {
-	if (_isExcludedHost || !document.querySelector("[data-zd-sw-lock]")) return;
+	if (!e.isTrusted || _isExcludedHost || !hasOwnedSetEntry(_lockedSwHosts)) return;
 	if (isPassThroughClick(e) && !_rightBtnDown) return;
 	const path = e.composedPath ? e.composedPath() : [e.target];
 	for (const n of path) {
 		if (!n || n.tagName !== "A" || isOwnElement(n)) continue;
-		if (n.querySelector("[data-zd-sw-lock]") || n.closest("[data-zd-sw-lock]")) {
+		if (hasOwnedSwLockFor(n)) {
 			e.preventDefault();
 			e.stopPropagation();
 			e.stopImmediatePropagation();
@@ -2853,23 +3838,395 @@ function onSwitcherLinkClick(e) {
 
 function switcherTick() {
 	syncSwitcherPins();
-	if (!document.querySelector("[data-zd-sw-active]") && _swTimer) {
+	if ((_isExcludedHost || !hasOwnedSetEntry(_lockedSwImgs)) && _swTimer) {
 		clearInterval(_swTimer);
 		_swTimer = null;
 	}
 }
 
 const _bgDupOwners = new WeakMap();
+const _imgDupOwners = new WeakMap();
+const _imgDupSaved = new WeakMap();
+const _hiddenImgDups = new Set();
+let _stackedDupChecked = new WeakSet();
+const _hzLockOwners = new WeakMap();
+const _hzLockedScopes = new Set();
+const _selfFloatTrans = new WeakMap();
+
+function getHoverZoomScope(el) {
+	if (!el || !el.parentElement) return null;
+	const p = el.parentElement.tagName === "PICTURE" ? el.parentElement.parentElement : el.parentElement;
+	if (!p || p === document.body || p === document.documentElement) return null;
+	if (p.matches?.("main, section, ul, ol, .swiper-wrapper, .slick-track")) return null;
+	return p;
+}
+
+function hasHoverZoomOrigin(el) {
+	let p = el && el.parentElement;
+	for (let i = 0; i < 2 && p && p !== document.body && p !== document.documentElement; i++, p = p.parentElement) {
+		const inlineStyle = p.getAttribute("style") || "";
+		if (/--(?:gallery-)?zoom-origin-[xy]\s*:/i.test(inlineStyle)) return true;
+	}
+	return false;
+}
+
+function getHoverZoomMainImage(el) {
+	if (!el || el.tagName !== "IMG" || isOwnElement(el) || getElData(el, _srckey)) return null;
+	const isLikelyOverlay =
+		el.getAttribute("aria-hidden") === "true" ||
+		(el.parentElement?.tagName === "PICTURE" && window.getComputedStyle(el).position === "absolute");
+	if (!isLikelyOverlay) return null;
+
+	const scope = getHoverZoomScope(el);
+	if (!scope) return null;
+	const baseUrl = getBaseMediaUrl(el);
+	const visibleCands = [];
+
+	for (const cand of scope.querySelectorAll("img")) {
+		if (cand === el || isOwnElement(cand) || isOwnFloating(cand) || getElData(cand, _srckey)) continue;
+		if (cand.getAttribute("aria-hidden") === "true" || cand.closest('[aria-hidden="true"]')) continue;
+		if (baseUrl && getBaseMediaUrl(cand) === baseUrl) return cand;
+		visibleCands.push(cand);
+	}
+	if (hasHoverZoomOrigin(el) && visibleCands.length === 1) return visibleCands[0];
+	return null;
+}
+
+function findOverlappingImgDuplicates(el) {
+	if (!el || el.tagName !== "IMG" || !el.isConnected || getElData(el, _srckey)) return [];
+	const scope = getHoverZoomScope(el);
+	if (!scope) return [];
+	const imgs = scope.querySelectorAll("img");
+	if (imgs.length < 2) return [];
+	const baseUrl = getBaseMediaUrl(el);
+	const hasZoomOrigin = hasHoverZoomOrigin(el);
+	if (!baseUrl && !hasZoomOrigin) return [];
+
+	const elPic = el.closest("picture");
+	const out = [];
+	for (const cand of imgs) {
+		if (cand === el || isOwnElement(cand) || isOwnFloating(cand) || getElData(cand, _srckey)) continue;
+		const isOverlay =
+			cand.getAttribute("aria-hidden") === "true" ||
+			window.getComputedStyle(cand).position === "absolute" ||
+			cand.closest("picture") !== elPic;
+		if (!isOverlay) continue;
+		if ((baseUrl && getBaseMediaUrl(cand) === baseUrl) || (hasZoomOrigin && cand.getAttribute("aria-hidden") === "true")) {
+			out.push(cand);
+		}
+	}
+	return out;
+}
+
+function findStackedImgDuplicates(el) {
+	if (!el || el.tagName !== "IMG" || !el.isConnected || getElData(el, _srckey)) return [];
+	const baseRect = getBaseLayoutRect(el);
+	if (baseRect.width < 20 || baseRect.height < 20) return [];
+	const elGallery = findGalleryRoot(el);
+	const baseUrl = getBaseMediaUrl(el);
+	const rawBasePath = baseUrl ? normalizeMediaUrl(baseUrl, true) : "";
+	const basePath = /\.[a-z0-9]{2,5}$/i.test(rawBasePath) ? rawBasePath : "";
+	if (!baseUrl && !basePath) return [];
+
+	const cands = new Set(document.getElementsByTagName("img"));
+	const winW = window.innerWidth || document.documentElement.clientWidth;
+	const winH = window.innerHeight || document.documentElement.clientHeight;
+	if (baseRect.right > 0 && baseRect.left < winW && baseRect.bottom > 0 && baseRect.top < winH) {
+		const cx = Math.min(Math.max((Math.max(baseRect.left, 0) + Math.min(baseRect.right, winW)) / 2, 1), winW - 1);
+		const cy = Math.min(Math.max((Math.max(baseRect.top, 0) + Math.min(baseRect.bottom, winH)) / 2, 1), winH - 1);
+		for (const node of deepElementsFromPoint(cx, cy)) {
+			if (node && node.nodeType === 1) cands.add(node);
+		}
+	}
+
+	const maxW = Math.max(baseRect.width * 1.5, baseRect.width + 64);
+	const maxH = Math.max(baseRect.height * 1.5, baseRect.height + 64);
+	let root = el;
+	for (let p = composedParent(el); p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
+		if (p.nodeType !== 1) continue;
+		const r = p.getBoundingClientRect();
+		if (r.width < 20 || r.height < 20) continue;
+		if (r.width <= maxW && r.height <= maxH && rectsOverlap(r, baseRect)) {
+			root = p;
+		} else if (p.getRootNode?.() === document && (r.width > maxW * 2 || r.height > maxH * 2)) {
+			break;
+		}
+	}
+	if (root !== el) {
+		const seen = new Set();
+		const collectDeep = (node) => {
+			if (!node || seen.has(node)) return;
+			seen.add(node);
+			if (node.querySelectorAll) {
+				for (const n of node.querySelectorAll("*")) {
+					if (n.tagName === "IMG" || extractBgUrl(n)) cands.add(n);
+					const sr = getShadowRoot(n);
+					if (sr) collectDeep(sr);
+				}
+			}
+			const rootSr = getShadowRoot(node);
+			if (rootSr) collectDeep(rootSr);
+		};
+		collectDeep(root);
+	}
+
+	const out = [];
+	for (const cand of cands) {
+		if (
+			cand === el ||
+			isOwnElement(cand) ||
+			isOwnFloating(cand) ||
+			getElData(cand, _srckey) ||
+			cand.hasAttribute("data-zd-float-hidden") ||
+			isLockedOriginal(cand)
+		) {
+			continue;
+		}
+		if (elGallery && !composedContains(elGallery, cand)) continue;
+		const cRect = cand.getBoundingClientRect();
+		if (cRect.width < 20 || cRect.height < 20) continue;
+		const similarSize =
+			cRect.width >= baseRect.width * 0.5 &&
+			cRect.height >= baseRect.height * 0.5 &&
+			cRect.width <= baseRect.width * 2 &&
+			cRect.height <= baseRect.height * 2;
+		if (!(sameBounds(cRect, baseRect, 24) || (similarSize && rectsOverlap(cRect, baseRect)))) {
+			continue;
+		}
+		if (composedContains(cand, el) || composedContains(el, cand)) continue;
+		const candBase = getBaseMediaUrl(cand);
+		if ((baseUrl && candBase === baseUrl) || (basePath && getBaseMediaUrl(cand, true) === basePath)) {
+			out.push(cand);
+		}
+	}
+	const videoCands = getCandidateVideosForRect(baseRect, el);
+	if (root !== el) collectVideosDeep(root, videoCands, new Set(), true);
+	for (const v of videoCands) {
+		if (isOwnElement(v) || isFullscreenVideo(v) || isDecorativeVideo(v) || isVideoStarted(v) || out.includes(v)) {
+			continue;
+		}
+		if (sameBounds(v.getBoundingClientRect(), baseRect, 24)) {
+			out.push(v);
+		}
+	}
+	return out;
+}
+
+function isInlineHoverZoomTransform(el) {
+	if (!el || el.tagName !== "IMG" || getElData(el, _srckey) || el.classList.contains("fullscreen")) return false;
+	if (el.closest?.(".fullscreen, .swiper-slide-zoomed, .swiper-zoom-container, .zoomed-in, .zoomable-in")) return false;
+	const t = el.style?.transform || "";
+	if (!/\bscale/i.test(t)) return false;
+	const hasTranslate = /\btranslate/i.test(t);
+	const origin = (el.style.transformOrigin || "").trim();
+	const isOriginZero = /^0(?:px|%)?(?:\s+0(?:px|%)?){1,2}$/.test(origin);
+	if (hasTranslate && isOriginZero) return true;
+	const isZoomCursor =
+		el.style.cursor === "zoom-in" ||
+		(!el.hasAttribute("data-zd-zoom-neutral") && window.getComputedStyle(el).cursor === "zoom-in");
+	return isZoomCursor && (hasTranslate || Boolean(origin));
+}
+
+function getRestInlineTransform(el) {
+	const t = el?.style?.transform || "";
+	if (!t || !isInlineHoverZoomTransform(el)) return t;
+	return t
+		.replace(/\bscale(?:3d|X|Y)?\([^)]*\)/gi, "scale(1)")
+		.replace(/\btranslate(?:3d|X|Y)?\([^)]*\)/gi, "translate(0px)");
+}
+
+function isAbsCenteredTranslate(el, compStyle, m) {
+	if (compStyle.position !== "absolute" && compStyle.position !== "fixed") return false;
+	const w = el.offsetWidth;
+	const h = el.offsetHeight;
+	if (!(w > 0 && h > 0)) return false;
+	const rx = Math.abs(m.e / w);
+	const ry = Math.abs(m.f / h);
+	const sx = m.a || 1;
+	const sy = m.d || 1;
+	const nearHalf = (r, s) => Math.abs(r - 0.5) < 0.03 || Math.abs(r - 0.5 * s) < 0.03;
+	return nearHalf(rx, sx) || nearHalf(ry, sy);
+}
+
+function hasInPlaceHoverZoom(el) {
+	if (!el || el.tagName !== "IMG" || getElData(el, _srckey) || el.classList.contains("fullscreen")) return false;
+	if (el.closest?.(".fullscreen, .swiper-slide-zoomed, .swiper-zoom-container, .zoomed-in, .zoomable-in")) return false;
+	if (el.hasAttribute("data-zd-zoom-neutral")) return true;
+	if (isInlineHoverZoomTransform(el)) return true;
+	if (findOverlappingImgDuplicates(el).length > 0) return true;
+	if (hasHoverZoomOrigin(el)) return true;
+
+	if (hasRestWrapper(el)) {
+		const transform = window.getComputedStyle(el).transform;
+		if (transform && transform !== "none") {
+			try {
+				const m = new DOMMatrix(transform);
+				if (Math.hypot(m.a, m.b) >= 1.35 || Math.hypot(m.c, m.d) >= 1.35) return true;
+			} catch (e) {}
+		}
+	}
+	return false;
+}
+
+function hideImgDupTarget(target, owner, useCssAttr = true) {
+	if (!_imgDupSaved.has(target)) {
+		_imgDupSaved.set(target, {
+			trans: captureInlineTransition(target),
+			vis: target.style.getPropertyValue("visibility"),
+			visPri: target.style.getPropertyPriority("visibility"),
+			opac: target.style.getPropertyValue("opacity"),
+			opacPri: target.style.getPropertyPriority("opacity"),
+			pe: target.style.getPropertyValue("pointer-events"),
+			pePri: target.style.getPropertyPriority("pointer-events")
+		});
+	}
+	if (useCssAttr) target.setAttribute("data-zd-img-dup", "");
+	if (target.tagName === "VIDEO") {
+		const sr = target.getRootNode?.();
+		if (sr instanceof ShadowRoot) ensureVideoPlayWatch(sr);
+	}
+	_hiddenImgDups.add(target);
+	_imgDupOwners.set(target, owner);
+	target.style.setProperty("transition", "none", "important");
+	target.style.setProperty("visibility", "hidden", "important");
+	target.style.setProperty("opacity", "0", "important");
+	target.style.setProperty("pointer-events", "none", "important");
+}
+
+function hideOverlappingImgDuplicates(element, includeStacked = false) {
+	if (!element || element.tagName !== "IMG" || !element.isConnected || getElData(element, _srckey)) return;
+	const scope = getHoverZoomScope(element);
+	const dups = scope ? findOverlappingImgDuplicates(element) : [];
+	const hasOrigin = Boolean(scope) && dups.length === 0 && hasHoverZoomOrigin(element);
+	const elPic = element.closest("picture");
+	let lockHoverZoom = dups.length > 0;
+	if (hasOrigin) {
+		lockHoverZoom =
+			Array.from(scope.querySelectorAll("picture")).some((pic) => pic !== elPic && !pic.contains(element)) ||
+			Array.from(scope.querySelectorAll('img[aria-hidden="true"]')).some((img) => img !== element);
+	}
+
+	if (lockHoverZoom) {
+		ensureStylesLoaded();
+		_hzLockedScopes.add(scope);
+		_hzLockOwners.set(scope, element);
+		_hzMainEls.add(element);
+		element.setAttribute("data-zd-hz-main", "");
+		scope.setAttribute("data-zd-hz-lock", "");
+
+		for (const dup of dups) {
+			const targets = [dup];
+			const dupPic = dup.closest("picture");
+			if (dupPic && dupPic !== elPic && scope && scope.contains(dupPic)) targets.push(dupPic);
+			for (const target of targets) {
+				hideImgDupTarget(target, element, true);
+			}
+		}
+	}
+
+	if (includeStacked && !_stackedDupChecked.has(element)) {
+		_stackedDupChecked.add(element);
+		const stacked = findStackedImgDuplicates(element).filter((dup) => !dups.includes(dup));
+		let added = 0;
+		for (const dup of stacked) {
+			if (!_hiddenImgDups.has(dup)) added++;
+			hideImgDupTarget(dup, element, false);
+		}
+		if (added) d("Stacked img dups hidden", String(added));
+	}
+}
+
+function isImgDupOwnerActive(owner) {
+	return Boolean(
+		owner &&
+			owner.isConnected &&
+			(owner.hasAttribute("data-zd-float-hidden") || isLockedOriginal(owner) || isElementModified(owner))
+	);
+}
+
+function restoreImgDuplicates(owner, keepActive = false) {
+	if (owner) _stackedDupChecked.delete(owner);
+	else if (!keepActive) _stackedDupChecked = new WeakSet();
+	const scopes = Array.from(_hzLockedScopes);
+	scopes.forEach((scope) => {
+		const main = _hzLockOwners.get(scope);
+		if (owner && main !== owner) return;
+		if (!owner && keepActive && scope.isConnected && isImgDupOwnerActive(main)) return;
+		scope.removeAttribute("data-zd-hz-lock");
+		_hzLockedScopes.delete(scope);
+		_hzLockOwners.delete(scope);
+		if (main) {
+			_hzMainEls.delete(main);
+			main.removeAttribute("data-zd-hz-main");
+		}
+	});
+	if (owner) {
+		_hzMainEls.delete(owner);
+		owner.removeAttribute("data-zd-hz-main");
+	} else if (!keepActive) {
+		for (const el of Array.from(_hzMainEls)) {
+			_hzMainEls.delete(el);
+			el.removeAttribute("data-zd-hz-main");
+		}
+	}
+	const toRestore = [];
+	const dups = Array.from(_hiddenImgDups);
+	dups.forEach((dup) => {
+		const dupOwner = _imgDupOwners.get(dup);
+		if (owner && dupOwner !== owner) return;
+		if (!owner && keepActive && dup.isConnected && isImgDupOwnerActive(dupOwner)) return;
+		const saved = _imgDupSaved.get(dup);
+		dup.removeAttribute("data-zd-img-dup");
+		_hiddenImgDups.delete(dup);
+		_imgDupOwners.delete(dup);
+		_imgDupSaved.delete(dup);
+		if (dupOwner && !isImgDupOwnerActive(dupOwner)) _stackedDupChecked.delete(dupOwner);
+
+		const restoreProp = (prop, val, pri) => {
+			if (val) dup.style.setProperty(prop, val, pri);
+			else dup.style.removeProperty(prop);
+		};
+		restoreProp("visibility", saved?.vis || "", saved?.visPri || "");
+		restoreProp("opacity", saved?.opac || "", saved?.opacPri || "");
+		restoreProp("pointer-events", saved?.pe || "", saved?.pePri || "");
+		if (dup.isConnected) toRestore.push({ dup, trans: saved ? saved.trans : [] });
+		else restoreInlineTransition(dup, saved ? saved.trans : []);
+	});
+	if (!toRestore.length) return;
+	document.documentElement.getBoundingClientRect();
+	for (const { dup, trans } of toRestore) {
+		restoreInlineTransition(dup, trans);
+	}
+}
+
+function hideOriginalImmediate(el, isBg) {
+	if (!el) return;
+	if (!_selfFloatTrans.has(el)) {
+		_selfFloatTrans.set(el, captureInlineTransition(el));
+	}
+	el.style.setProperty("transition", "none", "important");
+	el.setAttribute("data-zd-float-hidden", isBg ? "bg" : "");
+	if (isBg) {
+		el.style.setProperty("background-image", "none", "important");
+		if (isSvgImageElement(el)) {
+			el.style.setProperty("visibility", "hidden", "important");
+		}
+	} else {
+		el.style.setProperty("visibility", "hidden", "important");
+	}
+}
 
 function restoreBgDuplicates(owner) {
-	document.querySelectorAll("[data-zd-orig-bg]").forEach((dup) => {
-		if (owner && _bgDupOwners.get(dup) !== owner) return;
+	for (const dup of Array.from(_hiddenOrigBgEls)) {
+		if (owner && _bgDupOwners.get(dup) !== owner) continue;
+		_hiddenOrigBgEls.delete(dup);
+		_bgDupOwners.delete(dup);
+		if (!dup.hasAttribute("data-zd-orig-bg")) continue;
 		const origBg = dup.getAttribute("data-zd-orig-bg");
 		dup.removeAttribute("data-zd-orig-bg");
-		_bgDupOwners.delete(dup);
 		if (origBg === "empty") dup.style.removeProperty("background-image");
 		else dup.style.backgroundImage = origBg;
-	});
+	}
 }
 
 function restoreSelfVisibility(el) {
@@ -2877,20 +4234,30 @@ function restoreSelfVisibility(el) {
 	el.removeAttribute("data-zd-float-hidden");
 	if (getElData(el, _bgsrckey)) {
 		const srcData = getElData(el, _firstkey);
-		el.style.removeProperty("background-image");
-		if (srcData?.origStyle?.backgroundImage !== undefined) {
-			el.style.backgroundImage = srcData.origStyle.backgroundImage;
+		if (el.style.getPropertyValue("background-image") === "none") {
+			el.style.removeProperty("background-image");
+			if (srcData?.origStyle?.backgroundImage !== undefined) {
+				el.style.backgroundImage = srcData.origStyle.backgroundImage;
+			}
 		}
 		restoreBgDuplicates(el);
+	} else {
+		restoreImgDuplicates(el);
 	}
 	const saved = el.getAttribute("data-zd-self-vis");
 	if (saved === null) {
 		el.style.removeProperty("visibility");
-		return;
+	} else {
+		el.removeAttribute("data-zd-self-vis");
+		if (saved === "empty") el.style.removeProperty("visibility");
+		else el.style.visibility = saved;
 	}
-	el.removeAttribute("data-zd-self-vis");
-	if (saved === "empty") el.style.removeProperty("visibility");
-	else el.style.visibility = saved;
+	if (_selfFloatTrans.has(el)) {
+		const savedTrans = _selfFloatTrans.get(el);
+		_selfFloatTrans.delete(el);
+		if (el.isConnected) el.getBoundingClientRect();
+		restoreInlineTransition(el, savedTrans);
+	}
 }
 
 function touchModified(el) {
@@ -2913,18 +4280,43 @@ function getBaseOpacity(el) {
 	return base > 0 ? base : 1;
 }
 
+function normalizeEffects(fx) {
+	const effects = { invert: Boolean(fx?.invert), gray: Boolean(fx?.gray) };
+	for (const key of _fxNumKeys) {
+		effects[key] = typeof fx?.[key] === "number" && Number.isFinite(fx[key]) ? fx[key] : _fxDefaults[key];
+	}
+	return effects;
+}
+
 function getFilterEffects(el) {
-	const fx = getElData(el, _fxkey);
-	return { invert: Boolean(fx?.invert), gray: Boolean(fx?.gray) };
+	return normalizeEffects(getElData(el, _fxkey));
+}
+
+function hasFxAdjustments(fx) {
+	return _fxNumKeys.some((key) => fx[key] !== _fxDefaults[key]);
+}
+
+function countActiveFilters(fx) {
+	return Number(fx.invert) + Number(fx.gray) + _fxNumKeys.filter((key) => fx[key] !== _fxDefaults[key]).length;
 }
 
 function isPixelMode(el) {
 	return Boolean(getElData(el, _pixelkey));
 }
 
+function getCrop(el) {
+	const crop = getElData(el, _cropkey);
+	return { l: crop?.l || 0, t: crop?.t || 0, r: crop?.r || 0, b: crop?.b || 0 };
+}
+
+function hasCrop(el) {
+	const crop = getCrop(el);
+	return crop.l > 0 || crop.t > 0 || crop.r > 0 || crop.b > 0;
+}
+
 function hasEffectMods(el) {
 	const fx = getFilterEffects(el);
-	return fx.invert || fx.gray || isPixelMode(el);
+	return fx.invert || fx.gray || hasFxAdjustments(fx) || isPixelMode(el) || hasCrop(el) || _cropModeImg === el;
 }
 
 function setPixelMode(el, on) {
@@ -2955,7 +4347,7 @@ function restoreBaseFilter(el) {
 	if (!el) return;
 	const isFloat = Boolean(getElData(el, _srckey));
 	const fx = getFilterEffects(el);
-	const hadOwn = getBrightnessPct(el) !== 100 || fx.invert || fx.gray;
+	const hadOwn = getBrightnessPct(el) !== 100 || fx.invert || fx.gray || hasFxAdjustments(fx);
 	clearElData(el, _brightkey);
 	clearElData(el, _fxkey);
 	if (!isFloat && !hadOwn) return;
@@ -3011,25 +4403,270 @@ function applyFilterAndOpacity(el, opac, bright, fx = getFilterEffects(el)) {
 		el.style.setProperty("opacity", String(val), "important");
 	}
 
-	const invert = Boolean(fx.invert);
-	const gray = Boolean(fx.gray);
+	const effects = normalizeEffects(fx);
 	const parts = [];
 	if (bright !== 100) parts.push(`brightness(${bright}%)`);
-	if (invert) parts.push("invert(1)");
-	if (gray) parts.push("grayscale(1)");
+	if (effects.contrast !== 100) parts.push(`contrast(${effects.contrast}%)`);
+	if (effects.saturate !== 100) parts.push(`saturate(${effects.saturate}%)`);
+	if (effects.sepia !== 0) parts.push(`sepia(${effects.sepia}%)`);
+	if (effects.hue !== 0) parts.push(`hue-rotate(${effects.hue}deg)`);
+	if (effects.invert) parts.push("invert(1)");
+	if (effects.gray) parts.push("grayscale(1)");
+	if (effects.blur > 0) parts.push(`blur(${effects.blur}px)`);
+	if (effects.sharpen > 0) parts.push(`url(#${ensureSharpenFilter(effects.sharpen)})`);
 
 	if (!parts.length) {
 		restoreBaseFilter(el);
 	} else {
 		setElData(el, _brightkey, bright);
-		setElData(el, _fxkey, { invert, gray });
+		setElData(el, _fxkey, effects);
 		el.style.setProperty("filter", `${getBaseFilter(el)} ${parts.join(" ")}`.trim(), "important");
 	}
 }
 
-function getExportEffectsFilter(el) {
+function removeFxFilterSvg() {
+	if (_fxFilterSvg) {
+		_fxFilterSvg.remove();
+		_fxFilterSvg = null;
+	}
+	_fxFilterIds.clear();
+}
+
+function buildSharpenFilter(svg, key, id) {
+	const k = key / 100;
+	const filter = document.createElementNS(_svgNs, "filter");
+	filter.id = id;
+	filter.setAttribute("color-interpolation-filters", "sRGB");
+	_ownNodes.add(filter);
+	const matrix = document.createElementNS(_svgNs, "feConvolveMatrix");
+	matrix.setAttribute("order", "3");
+	matrix.setAttribute("kernelMatrix", `0 ${-k} 0 ${-k} ${1 + 4 * k} ${-k} 0 ${-k} 0`);
+	matrix.setAttribute("divisor", "1");
+	matrix.setAttribute("preserveAlpha", "true");
+	matrix.setAttribute("edgeMode", "duplicate");
+	_ownNodes.add(matrix);
+	filter.appendChild(matrix);
+	svg.appendChild(filter);
+}
+
+function ensureSharpenFilter(amount) {
+	const key = Math.round(amount);
+	let svg = getFxFilterSvg();
+	if (!svg) {
+		svg = document.createElementNS(_svgNs, "svg");
+		svg.setAttribute("aria-hidden", "true");
+		svg.style.cssText =
+			"position: absolute !important; width: 0 !important; height: 0 !important; overflow: hidden !important; pointer-events: none !important;";
+		_ownNodes.add(svg);
+		_fxFilterSvg = svg;
+		for (const [k, existingId] of _fxFilterIds) buildSharpenFilter(svg, k, existingId);
+		document.body.appendChild(svg);
+	}
+	const existingId = _fxFilterIds.get(key);
+	if (existingId) return existingId;
+
+	const id = `f${_randHex(6)}`;
+	buildSharpenFilter(svg, key, id);
+	_fxFilterIds.set(key, id);
+	return id;
+}
+
+function applySharpenToCanvas(canvas, amount) {
+	const w = canvas.width;
+	const h = canvas.height;
+	if (w < 3 || h < 3 || w * h > _maxSharpenPixels) return;
+
+	const ctx = canvas.getContext("2d");
+	const src = ctx.getImageData(0, 0, w, h).data;
+	const out = new Uint8ClampedArray(src.length);
+	const k = amount / 100;
+	const center = 1 + 4 * k;
+
+	for (let y = 0; y < h; y++) {
+		const up = Math.max(0, y - 1) * w;
+		const row = y * w;
+		const down = Math.min(h - 1, y + 1) * w;
+		for (let x = 0; x < w; x++) {
+			const i = (row + x) * 4;
+			const u = (up + x) * 4;
+			const d = (down + x) * 4;
+			const l = (row + Math.max(0, x - 1)) * 4;
+			const r = (row + Math.min(w - 1, x + 1)) * 4;
+			out[i] = center * src[i] - k * (src[u] + src[d] + src[l] + src[r]);
+			out[i + 1] = center * src[i + 1] - k * (src[u + 1] + src[d + 1] + src[l + 1] + src[r + 1]);
+			out[i + 2] = center * src[i + 2] - k * (src[u + 2] + src[d + 2] + src[l + 2] + src[r + 2]);
+			out[i + 3] = src[i + 3];
+		}
+	}
+	ctx.putImageData(new ImageData(out, w, h), 0, 0);
+}
+
+function getExportEffectsFilter(el, scale = 1) {
 	const fx = getFilterEffects(el);
-	return [fx.invert ? "invert(1)" : "", fx.gray ? "grayscale(1)" : ""].filter(Boolean).join(" ");
+	return [
+		fx.contrast !== 100 ? `contrast(${fx.contrast}%)` : "",
+		fx.saturate !== 100 ? `saturate(${fx.saturate}%)` : "",
+		fx.sepia !== 0 ? `sepia(${fx.sepia}%)` : "",
+		fx.hue !== 0 ? `hue-rotate(${fx.hue}deg)` : "",
+		fx.invert ? "invert(1)" : "",
+		fx.gray ? "grayscale(1)" : "",
+		fx.blur > 0 ? `blur(${fx.blur * scale}px)` : ""
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+
+function getImageUrlInfo(el) {
+	if (!el) return { url: "", original: "", hiRes: "" };
+
+	const srcImg = getElData(el, _srckey) || el;
+	const bgUrl = getElData(srcImg, _bgsrckey);
+	const original = bgUrl || srcImg.currentSrc || srcImg.src || "";
+	const upgraded =
+		!bgUrl && _srcsetState.get(el)?.upgraded && el.currentSrc && el.currentSrc !== original ? el.currentSrc : "";
+	const hiRes = (el.getAttribute && el.getAttribute(_hiResAttr)) || upgraded;
+	return { url: hiRes || original, original, hiRes };
+}
+
+function getHiResCandidateUrl(el) {
+	if (!_zoom_hiResUpgrade || !el) return "";
+
+	const srcEl = getElData(el, _srckey) || el;
+	const bgUrl = getElData(srcEl, _bgsrckey);
+	if (!bgUrl && srcEl.tagName !== "IMG") return "";
+	return (bgUrl ? getPlatformHiResUrl(bgUrl) : findHiResUrl(srcEl)) || "";
+}
+
+function dataUrlToBlob(dataUrl) {
+	const comma = dataUrl.indexOf(",");
+	const meta = dataUrl.slice(5, comma);
+	const isBase64 = /;base64$/i.test(meta);
+	const mime = meta.replace(/;base64$/i, "").split(";")[0] || "application/octet-stream";
+	const payload = dataUrl.slice(comma + 1);
+	if (!isBase64) return new Blob([decodeURIComponent(payload)], { type: mime });
+
+	const binary = atob(payload);
+	const bytes = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+	return new Blob([bytes], { type: mime });
+}
+
+async function copyTextToClipboard(text) {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+	}
+
+	const area = document.createElement("textarea");
+	area.value = text;
+	area.setAttribute("readonly", "");
+	area.style.cssText = "position: fixed !important; top: -1000px !important; opacity: 0 !important;";
+	document.documentElement.appendChild(area);
+	area.select();
+	try {
+		return document.execCommand("copy");
+	} catch {
+		return false;
+	} finally {
+		area.remove();
+	}
+}
+
+function getFileNameFromUrl(url) {
+	if (!url || /^(?:data|blob):/i.test(url)) return { base: "", ext: "" };
+	try {
+		const last = new URL(url, location.href).pathname.split("/").filter(Boolean).pop() || "";
+		let name = last;
+		try {
+			name = decodeURIComponent(last);
+		} catch {
+		}
+		name = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").trim();
+		const dot = name.lastIndexOf(".");
+		const ext = dot > 0 && /^[a-z0-9]{2,5}$/i.test(name.slice(dot + 1)) ? name.slice(dot + 1).toLowerCase() : "";
+		const base = (ext ? name.slice(0, dot) : name).replace(/^\.+/, "").slice(0, 120);
+		return { base, ext };
+	} catch {
+		return { base: "", ext: "" };
+	}
+}
+
+function formatFileSize(bytes) {
+	if (!(bytes > 0)) return "";
+	const units = ["B", "KB", "MB", "GB"];
+	let value = bytes;
+	let unit = 0;
+	while (value >= 1024 && unit < units.length - 1) {
+		value /= 1024;
+		unit++;
+	}
+	const digits = unit === 0 || value >= 100 ? 0 : 1;
+	let text = value.toFixed(digits);
+	try {
+		text = new Intl.NumberFormat(browser.i18n.getUILanguage().replace(/_/g, "-"), {
+			maximumFractionDigits: digits,
+			minimumFractionDigits: digits
+		}).format(value);
+	} catch {
+	}
+	return `${text} ${units[unit]}`;
+}
+
+function formatImageType(mime, url) {
+	if (_imageTypeNames[mime]) return _imageTypeNames[mime];
+	const ext = getFileNameFromUrl(url).ext;
+	if (ext) return ext === "jpg" || ext === "jpeg" ? "JPEG" : ext === "webp" ? "WebP" : ext.toUpperCase();
+	const sub = (mime || "").split("/")[1];
+	return mime.startsWith("image/") && sub ? sub.replace(/^x-/, "").toUpperCase() : "";
+}
+
+function loadImageInfo(url) {
+	if (/^data:/i.test(url)) {
+		const comma = url.indexOf(",");
+		const meta = url.slice(5, comma);
+		const isBase64 = /;base64$/i.test(meta);
+		const payload = url.slice(comma + 1);
+		const size = isBase64
+			? Math.floor((payload.length * 3) / 4) - (payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0)
+			: payload.length;
+		return Promise.resolve({ type: meta.replace(/;base64$/i, "").split(";")[0].toLowerCase(), size });
+	}
+	if (/^blob:/i.test(url)) {
+		return fetch(url).then((response) => response.blob()).then((blob) => ({ type: blob.type, size: blob.size }));
+	}
+	return browser.runtime.sendMessage({ id: "image-info", url }).then((res) => {
+		if (!res?.ok) throw new Error(res?.error || "image-info failed");
+		return { type: res.type, size: res.size };
+	});
+}
+
+function getImageInfoText(url) {
+	if (!url) return "";
+	const cached = _imgInfoCache.get(url);
+	if (cached !== undefined) return cached;
+	if (_imgInfoPending.has(url)) return "";
+
+	_imgInfoPending.add(url);
+	const finish = (info) => {
+		const text = [formatImageType(info?.type || "", url), formatFileSize(info?.size)].filter(Boolean).join(" \u00B7 ");
+		if (!_imgInfoCache.has(url) && _imgInfoCache.size >= _imgInfoCacheLimit) {
+			_imgInfoCache.delete(_imgInfoCache.keys().next().value);
+		}
+		_imgInfoCache.set(url, text);
+		_imgInfoPending.delete(url);
+		const shadow = getPanelShadow();
+		if (shadow) updatePanelMeta(shadow);
+	};
+	loadImageInfo(url).then(finish, () => finish(null));
+	return "";
+}
+
+function getDisplayedImageUrl(el) {
+	if (!el) return "";
+	const src = getElData(el, _srckey) || el;
+	const bgUrl = getElData(el, _bgsrckey) || getElData(src, _bgsrckey);
+	return bgUrl || el.currentSrc || el.src || src.currentSrc || src.src || "";
 }
 
 function getExportFilter(filter, scale) {
@@ -3058,7 +4695,7 @@ function getCoverCropRect(fit, objPos, natW, natH, boxW, boxH) {
 
 function isElementModified(el) {
 	if (!el || !el.isConnected) return false;
-	if (getElData(el, _srckey) || isPinned(el) || el.classList.contains(_zdImgCls) || el.classList.contains(_draggedCls)) return true;
+	if (getElData(el, _srckey) || isPinned(el) || isOwnFloating(el) || el.classList.contains(_draggedCls)) return true;
 
 	const d = getElData(el, _firstkey);
 	const s = getElData(el, _sizekey);
@@ -3082,14 +4719,13 @@ function getRedirectedTarget(el) {
 		}
 	}
 	const swMain = getSwitcherMainImage(el);
-	if (swMain) {
-		registerSwitcherImage(swMain);
-		el = swMain;
-	}
+	if (swMain) el = swMain;
+	const hzMain = getHoverZoomMainImage(el);
+	if (hzMain) el = hzMain;
 	const hData = getElData(el, _firstkey);
 	if (hData && hData.id && !getElData(el, _srckey)) {
 		const floatingCopy = document.getElementById(hData.id);
-		if (floatingCopy && floatingCopy.classList.contains(_zdImgCls)) {
+		if (isOwnFloating(floatingCopy)) {
 			return floatingCopy;
 		}
 	}
@@ -3115,7 +4751,7 @@ function findNextModifiedImage(excludeImg) {
 		}
 	}
 
-	const exImgWrapper = document.getElementById(_zdExImgId);
+	const exImgWrapper = getExImgWrapper();
 	if (exImgWrapper) {
 		const floatImgs = Array.from(exImgWrapper.querySelectorAll(`img.${_zdImgCls}`));
 		for (let i = floatImgs.length - 1; i >= 0; i--) {
@@ -3131,8 +4767,8 @@ function findNextModifiedImage(excludeImg) {
 
 function getTargetForPanel() {
 	const next = findNextModifiedImage(null);
-	if (next) return next;
-	if (_lastResetElement && _lastResetElement.isConnected) return _lastResetElement;
+	if (next && !isBgTargetBlocked(next)) return next;
+	if (_lastResetElement && _lastResetElement.isConnected && !isBgTargetBlocked(_lastResetElement)) return _lastResetElement;
 	return null;
 }
 
@@ -3143,7 +4779,7 @@ function getElData(el, key) {
 
 function setElData(el, key, value) {
 	if (!el) return;
-	touchModified(el);
+	if (key !== _bgsrckey && key !== _bgsizekey) touchModified(el);
 	if (!elementDataMap.has(el)) {
 		elementDataMap.set(el, {});
 	}
@@ -3160,7 +4796,7 @@ function isLockedOriginal(el) {
 	const data = getElData(el, _firstkey);
 	if (data && data.id && !getElData(el, _srckey)) {
 		const floatingCopy = document.getElementById(data.id);
-		if (floatingCopy && floatingCopy.classList.contains(_zdImgCls)) return true;
+		if (isOwnFloating(floatingCopy)) return true;
 	}
 	return false;
 }
@@ -3209,10 +4845,11 @@ function startRotation(e, targetEl) {
 	const target = _img_element || el;
 	disableAnim(target);
 	syncBaseRect(target);
+	ensureStylesLoaded();
 	ensureElevatedZIndex(target);
 	target.classList.add("zdImgCls_actionActive");
 
-	const rect = target.getBoundingClientRect();
+	const rect = getSwitcherLayoutRect(target);
 	const cx = rect.left + rect.width / 2;
 	const cy = rect.top + rect.height / 2;
 	const startAngle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
@@ -3254,13 +4891,42 @@ function handleRotationMove(e) {
 	e.stopPropagation();
 }
 
+function removeBadgeImmediate() {
+	if (_badgeTimer) {
+		clearTimeout(_badgeTimer);
+		_badgeTimer = null;
+	}
+	if (_badgeRemoveTimer) {
+		clearTimeout(_badgeRemoveTimer);
+		_badgeRemoveTimer = null;
+	}
+	if (_badgeEl) {
+		_badgeEl.remove();
+		_badgeEl = null;
+	}
+}
+
+function fadeOutBadge() {
+	const b = getBadgeEl();
+	if (!b) return;
+	b.style.opacity = "0";
+	if (_badgeRemoveTimer) clearTimeout(_badgeRemoveTimer);
+	const delay = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? 20 : 220;
+	_badgeRemoveTimer = setTimeout(() => {
+		_badgeRemoveTimer = null;
+		if (_badgeEl === b && b.style.opacity === "0") {
+			b.remove();
+			_badgeEl = null;
+		}
+	}, delay);
+}
+
 function scheduleBadgeFadeOut() {
 	if (_rightBtnDown) return;
 	if (_badgeTimer) clearTimeout(_badgeTimer);
 	_badgeTimer = setTimeout(() => {
-		const b = document.getElementById("zdImg_zoomBadge");
-		if (b && !_rightBtnDown && !_rotParam && !_zoomParam) {
-			b.style.opacity = "0";
+		if (!_rightBtnDown && !_rotParam && !_zoomParam) {
+			fadeOutBadge();
 		}
 	}, 800);
 }
@@ -3273,6 +4939,7 @@ function stopRotation() {
 		_ctx_show = false;
 	}
 	_rotParam = null;
+	syncSwitcherPins();
 	detachGlobalPointerListeners();
 	d("Rotation End", "");
 
@@ -3307,7 +4974,7 @@ function startQuickZoom(e, targetEl) {
 	syncBaseRect(target);
 	const currentSize = getElData(target, _sizekey) || { w: target.offsetWidth, h: target.offsetHeight };
 	const src_elem = getElData(target, _srckey);
-	const isSinglePageImg = _singleImgPage && target.classList.contains(_imgSrcViewCls);
+	const isSinglePageImg = isOwnSrcView(target);
 
 	if (!src_elem && !isSinglePageImg) {
 		generateImgEx({ w: currentSize.w, h: currentSize.h });
@@ -3317,6 +4984,7 @@ function startQuickZoom(e, targetEl) {
 	const freshSize = getElData(target, _sizekey) || currentSize;
 
 	disableAnim(target);
+	ensureStylesLoaded();
 	ensureElevatedZIndex(target);
 	target.classList.add("zdImgCls_actionActive");
 
@@ -3454,11 +5122,11 @@ function updateHoverTarget(data) {
 		return;
 	}
 	if (isInactiveImageTarget(t, x, y)) {
-		_hoverTarget = findBgThumbUnderPoint(x, y);
+		_hoverTarget = findBgThumbUnderPoint(x, y, null, false);
 		return;
 	}
 
-	if (t.tagName === "IMG" || t.tagName === "CANVAS" || (t.classList && t.classList.contains(_zdImgCls))) {
+	if (t.tagName === "IMG" || t.tagName === "CANVAS" || isOwnFloating(t)) {
 		const rect = t.getBoundingClientRect();
 		if (rect.width > 0 && rect.height > 0) {
 			_hoverTarget = t;
@@ -3494,7 +5162,7 @@ function updateHoverTarget(data) {
 		}
 	}
 
-	if (extractBgUrlIfEnabled(t)) {
+	if (extractBgUrlIfEnabled(t, false)) {
 		const rect = t.getBoundingClientRect();
 		if (rect.width > 0 && rect.height > 0) {
 			_hoverTarget = t;
@@ -3502,7 +5170,7 @@ function updateHoverTarget(data) {
 		}
 	}
 
-	const bgThumb = findBgThumbUnderPoint(x, y);
+	const bgThumb = findBgThumbUnderPoint(x, y, null, false);
 	if (bgThumb) {
 		_hoverTarget = bgThumb;
 		return;
@@ -3530,7 +5198,14 @@ function ensureKeyboardFocus() {
 	} catch (err) {}
 }
 
-function flushHoverUpdate() {
+function syncHoverContextMenu() {
+	if (_isFirefox || !_zoom_enableCxt) return;
+	const hasTarget = Boolean(_hoverTarget && _hoverTarget.isConnected && !isLockedOriginal(_hoverTarget));
+	if (hasTarget === _hoverCxtState) return;
+	enableContextMenus(hasTarget);
+}
+
+function flushHoverUpdate(syncCxt = false) {
 	if (_hoverTimer) {
 		clearTimeout(_hoverTimer);
 		_hoverTimer = 0;
@@ -3540,6 +5215,7 @@ function flushHoverUpdate() {
 	if (!data || _isExcludedHost) return;
 	if ((_rightBtnDown && _img_element) || _rotParam || _zoomParam || _dragParam) return;
 	updateHoverTarget(data);
+	if (syncCxt) syncHoverContextMenu();
 	if (_hoverTarget && _hoverTarget.isConnected) ensureKeyboardFocus();
 }
 
@@ -3567,7 +5243,7 @@ function preloadBgNaturalSize(el, url) {
 }
 
 const _blurPosterBgSel = '[class*="blur-bg-image" i]';
-const _mediaThumbBgSel = `.vjs-poster, [class*="poster" i], ${_blurPosterBgSel}, [class*="thumbnail" i], [role="img"], image, [data-testid*="video" i] *`;
+const _mediaThumbBgSel = `.vjs-poster, [class*="poster" i], ${_blurPosterBgSel}, [class*="thumbnail" i], [class*="videowall-still-image" i], .ytp-ce-covering-image, [role="img"], image, [data-testid*="video" i] *`;
 const _blurBgCanvasSel = 'canvas[class*="blur" i]';
 const _svgNs = "http://www.w3.org/2000/svg";
 const _svgAlignPct = { Min: "0%", Mid: "50%", Max: "100%" };
@@ -3641,17 +5317,17 @@ function getSvgImageFit(el) {
 	};
 }
 
-function extractSvgImageUrl(el) {
+function extractSvgImageUrl(el, preload = true) {
 	const url = getSvgImageUrl(el);
 	if (!url) return false;
 	setElData(el, _bgsrckey, url);
-	preloadBgNaturalSize(el, url);
+	if (preload) preloadBgNaturalSize(el, url);
 	return true;
 }
 
-function extractBgUrlIfEnabled(el) {
+function extractBgUrlIfEnabled(el, preload = true) {
 	if (!el || el.tagName === "BODY" || el.tagName === "HTML") return false;
-	if (isSvgImageElement(el)) return extractSvgImageUrl(el);
+	if (isSvgImageElement(el)) return extractSvgImageUrl(el, preload);
 	const imgSibling = findHiddenImgSibling(el);
 	if (!_zoom_bgImg && !imgSibling && !(el.matches && el.matches(_mediaThumbBgSel))) return false;
 	const url = extractBgUrl(el);
@@ -3659,7 +5335,7 @@ function extractBgUrlIfEnabled(el) {
 		setElData(el, _bgsrckey, url);
 		if (imgSibling && !isSvgSource(imgSibling) && imgSibling.naturalWidth > 0 && imgSibling.naturalHeight > 0) {
 			setElData(el, _bgsizekey, { url, w: imgSibling.naturalWidth, h: imgSibling.naturalHeight });
-		} else {
+		} else if (preload) {
 			preloadBgNaturalSize(el, url);
 		}
 		return true;
@@ -3667,27 +5343,39 @@ function extractBgUrlIfEnabled(el) {
 	return false;
 }
 
+const _mediaTags = new Set(["IMG", "CANVAS", "VIDEO"]);
+
 function isBgTargetBlocked(el) {
 	if (_zoom_bgImg || !el || el.nodeType !== 1) return false;
-	if (["IMG", "CANVAS", "VIDEO"].includes(el.tagName) || isMediaThumbBgElement(el)) return false;
+	if (_mediaTags.has(el.tagName) || isSvgImageElement(el) || isMediaThumbBgElement(el)) return false;
+	if (getElData(el, _bgsrckey)) return true;
 	const bg = window.getComputedStyle(el).backgroundImage;
 	return bg !== "none" && bg.includes("url");
 }
 
 const _bgThumbCandSel = '[style*="background-image"], [class*="poster" i], [class*="thumbnail" i], [role="img"], image';
 
-function findBgThumbUnderPoint(x, y, stack) {
+function findBgThumbUnderPoint(x, y, stack, preload = true) {
 	if (typeof x !== "number" || typeof y !== "number") return null;
-	const pointStack = (stack || deepElementsFromPoint(x, y)).filter((o) => o && o.nodeType === 1 && !isOwnElement(o) && !isInsidePanel(o));
+	const pointStack = (stack || deepElementsFromPoint(x, y)).filter(
+		(o) => o && o.nodeType === 1 && !isOwnElement(o) && !isInsidePanel(o) && !isDecorativeLayer(o) && !isZoomLensOverlay(o)
+	);
 	const seen = new Set();
 
 	const pick = (list) => {
 		for (const cand of list) {
 			if (seen.has(cand)) continue;
 			seen.add(cand);
-			if (!isMediaThumbBgElement(cand) || isOwnElement(cand) || isInsidePanel(cand)) continue;
+			if (
+				_mediaTags.has(cand.tagName) ||
+				(!_zoom_bgImg && !isMediaThumbBgElement(cand)) ||
+				isOwnElement(cand) ||
+				isInsidePanel(cand)
+			) {
+				continue;
+			}
 			const rect = cand.getBoundingClientRect();
-			if (rect.width < 20 || rect.height < 20 || !extractBgUrlIfEnabled(cand) || !hitCheck(cand, x, y)) continue;
+			if (rect.width < 20 || rect.height < 20 || !hasEnabledBgUrl(cand) || !hitCheck(cand, x, y)) continue;
 
 			let idx = pointStack.indexOf(cand);
 			if (idx === -1) {
@@ -3706,7 +5394,10 @@ function findBgThumbUnderPoint(x, y, stack) {
 				if (o.tagName === "VIDEO") return !isPreviewVideoOverlay(o, cand);
 				return isOpaqueCover(o, rect);
 			});
-			if (!isCovered) return cand;
+			if (!isCovered) {
+				extractBgUrlIfEnabled(cand, preload);
+				return cand;
+			}
 		}
 		return null;
 	};
@@ -3736,6 +5427,31 @@ function findBgThumbUnderPoint(x, y, stack) {
 		return cands.length ? pick(cands) : null;
 	};
 
+	const overlay = top.closest ? top.closest(_clickHostSel) : null;
+	if (overlay && !isOwnElement(overlay) && overlay.parentElement) {
+		const children = overlay.parentElement.children;
+		for (let i = children.length - 1; i >= 0; i--) {
+			const sib = children[i];
+			if (sib === overlay || !sib.hasAttribute("inert") || !inRect(sib, x, y)) continue;
+			const inertBg = pick([sib, ...sib.querySelectorAll(_bgThumbCandSel)].reverse());
+			if (inertBg) return inertBg;
+			const inertImgs = sib.getElementsByTagName("img");
+			const cands = [];
+			for (let j = inertImgs.length - 1; j >= 0; j--) {
+				const img = inertImgs[j];
+				if (checkedImgs.has(img)) continue;
+				checkedImgs.add(img);
+				if (isOwnElement(img) || !img.parentElement || !inRect(img.parentElement, x, y)) continue;
+				const bg = findBgSiblingForHiddenImg(img);
+				if (bg) cands.push(bg);
+			}
+			if (cands.length) {
+				const foundBg = pick(cands);
+				if (foundBg) return foundBg;
+			}
+		}
+	}
+
 	const host = top.closest ? top.closest("a, button, picture, figure") : null;
 	const hostBg = findHiddenImgBg(host);
 	if (hostBg) return hostBg;
@@ -3762,7 +5478,7 @@ function getActiveImageTarget(isActivationKey = true, isReset = false) {
 	if (isReset) return getTargetForPanel();
 
 	if (isActivationKey) {
-		if (_hoverTarget && isInactiveImageTarget(_hoverTarget, _lastMouseX, _lastMouseY)) {
+		if (_hoverTarget && (isInactiveImageTarget(_hoverTarget, _lastMouseX, _lastMouseY) || isBgTargetBlocked(_hoverTarget))) {
 			_hoverTarget = null;
 		}
 
@@ -3813,13 +5529,13 @@ function getActiveImageTarget(isActivationKey = true, isReset = false) {
 		}
 	}
 
-	if (_hoverTarget && _hoverTarget.isConnected) return getRedirectedTarget(_hoverTarget);
-	if (_img_element && _img_element.isConnected) return getRedirectedTarget(_img_element);
+	if (_hoverTarget && _hoverTarget.isConnected && !isBgTargetBlocked(_hoverTarget)) return getRedirectedTarget(_hoverTarget);
+	if (_img_element && _img_element.isConnected && !isBgTargetBlocked(_img_element)) return getRedirectedTarget(_img_element);
 
 	const modArr = Array.from(_modifiedElements);
 	for (let i = modArr.length - 1; i >= 0; i--) {
 		const el = getRedirectedTarget(modArr[i]);
-		if (el && el.isConnected && isElementModified(el)) return el;
+		if (el && el.isConnected && isElementModified(el) && !isBgTargetBlocked(el)) return el;
 	}
 
 	if (_singleImgPage) {
@@ -3833,6 +5549,10 @@ function getActiveImageTarget(isActivationKey = true, isReset = false) {
 
 function ensureTargetReady(target, skipBadge = false) {
 	if (!target || _isExcludedHost) return null;
+	if (isBgTargetBlocked(target)) {
+		elementDataMap.delete(target);
+		return null;
+	}
 	if (!getElData(target, _firstkey)) attachEvent(target);
 	if (_img_element !== target) setZoom(target, null, skipBadge);
 	return _img_element;
@@ -3866,7 +5586,7 @@ function handleZoomKey(zoomIn, shiftPressed, isActKey) {
 
 function getActiveFloatingImage() {
 	if (_img_element && _img_element.isConnected) {
-		const isFloating = Boolean(getElData(_img_element, _srckey)) || (_singleImgPage && _img_element.classList.contains(_imgSrcViewCls));
+		const isFloating = Boolean(getElData(_img_element, _srckey)) || isOwnSrcView(_img_element);
 		if (isFloating) return _img_element;
 	}
 
@@ -3902,7 +5622,7 @@ function handleArrowKey(dx, dy) {
 	target.classList.add(_draggedCls);
 	if (isPinned(target)) keepPinnedVisible(target);
 
-	if (_singleImgPage && target.classList.contains(_imgSrcViewCls)) {
+	if (isOwnSrcView(target)) {
 		const size = getElData(target, _sizekey);
 		if (size) checkSingleImgActivation(target, size.w, size.h);
 	}
@@ -3952,7 +5672,7 @@ function handlePanelKey(isActKey) {
 	const validImg = getActiveImageTarget(isActKey);
 	if (!validImg) return false;
 
-	const rect = validImg.getBoundingClientRect();
+	const rect = getSwitcherLayoutRect(validImg);
 	if (rect.width === 0 || rect.height === 0) return false;
 
 	_current_element = validImg;
@@ -3965,35 +5685,46 @@ function handlePanelKey(isActKey) {
 
 function restoreSiblingVisibilities(container, owner) {
 	if (container) {
-		container.querySelectorAll("[data-zd-orig-vis]").forEach((sib) => {
-			const origVis = sib.getAttribute("data-zd-orig-vis");
-			if (origVis === "empty") sib.style.removeProperty("visibility");
-			else sib.style.setProperty("visibility", origVis);
-			sib.removeAttribute("data-zd-orig-vis");
-		});
+		for (const sib of Array.from(_hiddenSibVisEls)) {
+			if (!sib.isConnected || container === document || container.contains(sib)) {
+				_hiddenSibVisEls.delete(sib);
+				if (!sib.hasAttribute("data-zd-orig-vis")) continue;
+				const origVis = sib.getAttribute("data-zd-orig-vis");
+				if (origVis === "empty") sib.style.removeProperty("visibility");
+				else sib.style.setProperty("visibility", origVis);
+				sib.removeAttribute("data-zd-orig-vis");
+			}
+		}
 	}
-	if (container === document) restoreBgDuplicates(null);
-	else if (owner) restoreBgDuplicates(owner);
+	if (container === document) {
+		restoreBgDuplicates(null);
+		restoreImgDuplicates(null);
+	} else if (owner) {
+		restoreBgDuplicates(owner);
+		restoreImgDuplicates(owner);
+	}
 }
 
 function resetInlineElement(el) {
 	if (!el || el.nodeType !== 1) return;
 
 	const data = getElData(el, _firstkey);
+	setZoomNeutral(el, false);
 	unlockContainers(el);
 	resetInlineStyles(el, data ? data.origStyle : null, true);
 	restoreFilterAndOpacity(el);
 	clearBorderStyles(el);
 	restoreSelfVisibility(el);
-	restoreSiblingVisibilities(el.closest(".imgContainer, .mainContainer, .richImage"));
+	restoreSiblingVisibilities(el.closest(".imgContainer, .mainContainer, .richImage"), el);
 	el.classList.remove(_draggedCls, "zdImgCls_draggingCur");
 
 	_modifiedElements.delete(el);
 	elementDataMap.delete(el);
+	syncSwitcherPins();
 }
 
 function restoreOriginalDOM(withAnimation) {
-	const exWrapper = document.getElementById(_zdExImgId);
+	const exWrapper = getExImgWrapper();
 	if (exWrapper) {
 		exWrapper.querySelectorAll("img").forEach((img) => {
 			const orig = getElData(img, _srckey);
@@ -4004,9 +5735,11 @@ function restoreOriginalDOM(withAnimation) {
 		});
 		exWrapper.remove();
 	}
+	_exImgWrapper = null;
 
 	restoreSiblingVisibilities(document);
-	document.querySelectorAll("[data-zd-card-lock]").forEach(releaseLockedCard);
+	Array.from(_lockedCards).forEach(releaseLockedCard);
+	_lockedCards.clear();
 	restoreAllVideoPreviews();
 	stopExImgObserver();
 
@@ -4019,6 +5752,7 @@ function restoreOriginalDOM(withAnimation) {
 				if (withAnimation && wasModified) enableAnim(el);
 				unlockContainers(el);
 
+				setZoomNeutral(el, false);
 				if (wasModified) {
 					const data = getElData(el, _firstkey);
 					resetInlineStyles(el, data ? data.origStyle : null, true);
@@ -4028,12 +5762,13 @@ function restoreOriginalDOM(withAnimation) {
 				clearBorderStyles(el);
 				el.classList.remove(_draggedCls, "zdImgCls_draggingCur");
 
-				if (_singleImgPage && el.classList.contains(_imgSrcViewCls)) {
+				if (isOwnSrcView(el)) {
+					_floatingImgs.delete(el);
 					el.classList.remove(_zdImgCls);
 					el.style.setProperty("cursor", "zoom-in", "important");
 				}
 
-				if (_singleImgPage && !document.querySelector(`.${_imgSrcViewCls}`)) {
+				if (_singleImgPage && !getSrcViewImg()) {
 					document.documentElement.style.removeProperty("overflow");
 					document.body.style.removeProperty("overflow");
 					if (_savedScrollPos !== null) {
@@ -4048,7 +5783,13 @@ function restoreOriginalDOM(withAnimation) {
 		if (ownsBatch) flushResetBatch();
 	}
 	_modifiedElements.clear();
-	_zIndexCounter = 10;
+	_lockedPeImgs.clear();
+	_zoomNeutralEls.clear();
+	Array.from(_lockedPeEls).forEach(restorePointerEventsAttr);
+	Array.from(_lockedOvfEls).forEach(restorePointerEventsAttr);
+	Array.from(_lockedInertEls).forEach(restoreInertAttr);
+	removeFxFilterSvg();
+	syncSwitcherPins();
 }
 
 function hideBadgeImmediate() {
@@ -4056,8 +5797,12 @@ function hideBadgeImmediate() {
 		clearTimeout(_badgeHoldTimer);
 		_badgeHoldTimer = null;
 	}
-	const b = document.getElementById("zdImg_zoomBadge");
-	if (b) b.style.opacity = "0";
+	_badgeHoldTarget = null;
+	if (_badgeTimer) {
+		clearTimeout(_badgeTimer);
+		_badgeTimer = null;
+	}
+	fadeOutBadge();
 }
 
 function handleShiftEscapeKey() {
@@ -4087,14 +5832,14 @@ function handleShiftEscapeKey() {
 	}
 
 	if (_singleImgPage && _zoom_ivpDrag) {
-		const nimg = document.querySelector(`.${_imgSrcViewCls}`);
+		const nimg = getSrcViewImg();
 		if (isElementModified(nimg)) anyModified = true;
 	}
 
 	if (!anyModified && !didSomething) return false;
 
 	if (_singleImgPage && _zoom_ivpDrag) {
-		const nimg = document.querySelector(`.${_imgSrcViewCls}`);
+		const nimg = getSrcViewImg();
 		if (nimg) {
 			unpinImage(nimg);
 			nimg.classList.remove(_draggedCls);
@@ -4219,6 +5964,7 @@ function init() {
 
 	const captureShield = (e) => {
 		try {
+			if (_isExcludedHost || !e.isTrusted || !hasActiveExtensionState()) return;
 			if (e.type === "mousedown" || e.type === "pointerdown" || e.type === "touchstart") {
 				_cancelNextClick = false;
 			}
@@ -4265,7 +6011,7 @@ function init() {
 			].includes(e.type);
 
 			if (isClickEvent && (e.button === 0 || e.button === undefined)) {
-				if (e.target?.dataset?.zdIgnoreClick === "true") return;
+				if ((e.target && _ignoredClickLinks.has(e.target)) || (e.composedPath && _ignoredClickLinks.has(e.composedPath()[0]))) return;
 
 				if (_cancelNextClick && (e.type === "click" || e.type === "dblclick")) {
 					e.preventDefault();
@@ -4278,13 +6024,15 @@ function init() {
 				const clickTarget = getClickTarget(e);
 				if (isSliderNavControl(clickTarget)) return;
 
-				const isExtClass = e.target?.classList?.contains(_zdImgCls);
+				const isExtClass = isOwnFloating(e.target);
 				if (e.target && !(isPassThroughClick(e) && (e.type !== "click" || hasPassThroughHost(e))) && !isExtClass) {
 					let shouldBlock = false;
 
 					const checkInlineMod = (el) => {
 						if (!el || !el.isConnected) return false;
-						if (isLockedOriginal(el) || el.style?.getPropertyValue("cursor") === "default") return true;
+						if (isLockedOriginal(el)) return true;
+						if (!_modifiedElements.has(el) && !getElData(el, _firstkey)) return false;
+						if (el.style?.getPropertyValue("cursor") === "default") return true;
 						if (!getElData(el, _firstkey) || !getElData(el, _sizekey) || getElData(el, _srckey)) return false;
 						return isElementModified(el);
 					};
@@ -4308,7 +6056,7 @@ function init() {
 								const pathHost = clickPath.find((n) => n && n.nodeType === 1 && !isOwnElement(n) && n.matches(_clickHostSel));
 								if (
 									(pathHost && pathHost.contains(el)) ||
-									(el.hasAttribute("data-zd-pe-img") && e.target.contains(el) && inRect(el, e.clientX, e.clientY))
+									(_lockedPeImgs.has(el) && el.hasAttribute("data-zd-pe-img") && e.target.contains(el) && inRect(el, e.clientX, e.clientY))
 								) {
 									shouldBlock = true;
 									break;
@@ -4325,7 +6073,8 @@ function init() {
 							}
 
 							const sharedHosts = [
-								el.closest(".imgpt, .iusc, .isv-r, article, [data-sctrack], [data-zd-card-lock]"),
+								el.closest(".imgpt, .iusc, .isv-r, article, [data-sctrack]"),
+								findOwnedLockedCard(el),
 								el.closest("hmg-theme, app-image-gallery-lightbox, .lightbox-inner, swiper-container, .storyline-image")
 							];
 							for (let h = el.closest(_clickHostSel); h; h = h.parentElement ? h.parentElement.closest(_clickHostSel) : null) {
@@ -4357,7 +6106,7 @@ function init() {
 
 	const midChordShield = (e) => {
 		try {
-			if (_isExcludedHost || e.button !== 1) return;
+			if (!e.isTrusted || _isExcludedHost || e.button !== 1) return;
 
 			const panelHost = getPanelHost();
 			if (panelHost && e.composedPath && e.composedPath().includes(panelHost)) return;
@@ -4392,10 +6141,12 @@ function init() {
 	window.addEventListener("mousedown", onMiddleDownPassThrough, true);
 
 	const blockLockedCardHover = (e) => {
-		if (_isExcludedHost || !e.target || e.target.nodeType !== 1 || isOwnElement(e.target)) return;
-		const lockedCard = e.target.closest ? e.target.closest("[data-zd-card-lock]") : null;
+		if (!e.isTrusted || _isExcludedHost || !hasOwnedSetEntry(_lockedCards)) return;
+		if (!e.target || e.target.nodeType !== 1 || isOwnElement(e.target)) return;
+		const lockedCard = findOwnedLockedCard(e.target);
 		if (lockedCard) {
-			if (!lockedCard.querySelector("[data-zd-pe-img]")) {
+			if (!hasOwnedPeImgIn(lockedCard)) {
+				_lockedCards.delete(lockedCard);
 				lockedCard.removeAttribute("data-zd-card-lock");
 				return;
 			}
@@ -4408,11 +6159,25 @@ function init() {
 		window.addEventListener(type, blockLockedCardHover, true);
 	});
 
+	const blockLockedCardMove = (e) => {
+		if (!e.isTrusted || _isExcludedHost || _dragParam || _rotParam || _zoomParam || !hasOwnedSetEntry(_lockedCards)) return;
+		if (!e.target || e.target.nodeType !== 1 || isOwnElement(e.target)) return;
+		const lockedCard = findOwnedLockedCard(e.target);
+		if (lockedCard && hasOwnedHoverLockIn(lockedCard)) {
+			e.stopPropagation();
+			e.stopImmediatePropagation();
+		}
+	};
+
+	["mousemove", "pointermove"].forEach((type) => {
+		document.body.addEventListener(type, blockLockedCardMove, true);
+	});
+
 	window.addEventListener("play", onPlayerVideoStart, true);
 	window.addEventListener(
 		"pointerup",
 		(e) => {
-			if (_isExcludedHost || (e.pointerType === "mouse" && e.button !== 0)) return;
+			if (!e.isTrusted || _isExcludedHost || (e.pointerType === "mouse" && e.button !== 0)) return;
 			const panel = getPanelHost();
 			if (panel && e.composedPath?.().includes(panel)) return;
 			_lastVideoInteractionTime = performance.now();
@@ -4420,13 +6185,12 @@ function init() {
 		{ passive: true, capture: true }
 	);
 	document.addEventListener("fullscreenchange", onFullscreenChange);
-	window.addEventListener("message", onPlayerFrameMessage);
 
 	window.addEventListener(
 		"dragstart",
 		(e) => {
-			if (_isExcludedHost) return;
-			if (_img_element || _dragParam || _rightBtnDown || e.target?.classList?.contains(_zdImgCls)) {
+			if (!e.isTrusted || _isExcludedHost || !hasActiveExtensionState()) return;
+			if (_img_element || _dragParam || _rightBtnDown || isOwnFloating(e.target)) {
 				e.preventDefault();
 				e.stopPropagation();
 				e.stopImmediatePropagation();
@@ -4438,7 +6202,7 @@ function init() {
 	window.addEventListener(
 		"mousedown",
 		(e) => {
-			if (_isExcludedHost) return;
+			if (!e.isTrusted || _isExcludedHost) return;
 
 			const panel = getPanelHost();
 			if (panel && (e.target === panel || panel.contains(e.target) || (e.composedPath && e.composedPath().includes(panel)))) {
@@ -4448,6 +6212,7 @@ function init() {
 			const isAlt = e.altKey || _accKeyState.alt;
 
 			if (e.button === 2) {
+				flushHoverUpdate();
 				_rightBtnDown = true;
 				_ctx_show = true;
 				let t =
@@ -4460,15 +6225,25 @@ function init() {
 					t = visualImg;
 				}
 
-				checkTarget(t, e, true);
+				const hasTarget = checkTarget(t, e, true);
+				const badgeTarget = hasTarget ? (getPanelHost() ? _current_element : _img_element) : null;
+				_badgeHoldTarget = badgeTarget;
 
-				if (_badgeHoldTimer) clearTimeout(_badgeHoldTimer);
-				_badgeHoldTimer = setTimeout(() => {
+				if (_badgeHoldTimer) {
+					clearTimeout(_badgeHoldTimer);
 					_badgeHoldTimer = null;
-					if (_rightBtnDown && _img_element && !_rotParam && !_zoomParam && !_dragParam) {
-						showZoomBadge();
-					}
-				}, _zdBadgeHoldDelay);
+				}
+				if (badgeTarget) {
+					_badgeHoldTimer = setTimeout(() => {
+						_badgeHoldTimer = null;
+						const target =
+							_img_element && isSameImageGroup(_img_element, badgeTarget) ? _img_element : badgeTarget;
+						if (_rightBtnDown && target && target.isConnected && !_rotParam && !_zoomParam && !_dragParam) {
+							if (_zoom_showZoomBadge && !_zdSuppressBadge) _ctx_show = false;
+							showZoomBadge(target);
+						}
+					}, _zdBadgeHoldDelay);
+				}
 
 				const activeTarget = _current_element || _img_element;
 				if (isAlt && e.buttons & 1 && activeTarget) {
@@ -4508,6 +6283,7 @@ function init() {
 	window.addEventListener(
 		"mouseup",
 		(e) => {
+			if (!e.isTrusted) return;
 			if (_isExcludedHost) {
 				if (_rotParam || _img_element) resetAllChanges();
 				return;
@@ -4529,17 +6305,21 @@ function init() {
 					clearTimeout(_badgeHoldTimer);
 					_badgeHoldTimer = null;
 				}
+				const holdTarget = _badgeHoldTarget;
+				_badgeHoldTarget = null;
 				_rightBtnDown = false;
 
 				if (_img_element) {
 					const panelOpen = getPanelHost();
 					const willAutoReset = _zoom_autoRtn && isRcModified(_img_element);
+					const badgeTarget =
+						holdTarget && !isSameImageGroup(_img_element, holdTarget) ? holdTarget : _img_element;
 
-					const badgeEl = document.getElementById("zdImg_zoomBadge");
+					const badgeEl = getBadgeEl();
 					if (willAutoReset) {
-						if (badgeEl) badgeEl.style.opacity = "0";
+						if (badgeEl) fadeOutBadge();
 					} else if (!_blockWheelZoom && badgeEl && badgeEl.style.opacity === "1") {
-						showZoomBadge();
+						showZoomBadge(badgeTarget);
 					}
 
 					if (panelOpen) {
@@ -4549,9 +6329,9 @@ function init() {
 							syncPanelValues();
 						}
 						setTimeout(() => {
-							const b = document.getElementById("zdImg_zoomBadge");
+							const b = getBadgeEl();
 							if (b && !_rightBtnDown) {
-								b.style.opacity = "0";
+								fadeOutBadge();
 								_ctx_show = true;
 							}
 						}, 100);
@@ -4568,7 +6348,7 @@ function init() {
 	document.addEventListener(
 		"mousemove",
 		(e) => {
-			if (_isExcludedHost || (_rightBtnDown && _img_element) || _rotParam || _zoomParam || _dragParam) return;
+			if (!e.isTrusted || _isExcludedHost || (_rightBtnDown && _img_element) || _rotParam || _zoomParam || _dragParam) return;
 
 			_lastMouseX = e.clientX;
 			_lastMouseY = e.clientY;
@@ -4580,7 +6360,7 @@ function init() {
 				path: e.composedPath ? e.composedPath() : []
 			};
 			if (!_hoverTimer) {
-				_hoverTimer = setTimeout(flushHoverUpdate, _hoverThrottleMs);
+				_hoverTimer = setTimeout(() => flushHoverUpdate(true), _hoverThrottleMs);
 			}
 		},
 		{ passive: true, capture: true }
@@ -4589,6 +6369,7 @@ function init() {
 	window.addEventListener(
 		"keydown",
 		(e) => {
+			if (!e.isTrusted) return;
 			_accKeyState.ctrl = e.ctrlKey;
 			_accKeyState.alt = e.altKey;
 
@@ -4719,6 +6500,7 @@ function init() {
 	window.addEventListener(
 		"keyup",
 		(e) => {
+			if (!e.isTrusted) return;
 			_accKeyState.ctrl = e.ctrlKey;
 			_accKeyState.alt = e.altKey;
 
@@ -4757,6 +6539,7 @@ function init() {
 	window.addEventListener(
 		"contextmenu",
 		(e) => {
+			if (!e.isTrusted) return;
 			if (!_ctx_show) {
 				e.preventDefault();
 				e.stopPropagation();
@@ -4770,23 +6553,40 @@ function init() {
 	const releaseInputState = () => {
 		_accKeyState.ctrl = _accKeyState.alt = false;
 		_rightBtnDown = false;
+		_hoverCxtState = null;
 		if (_badgeHoldTimer) {
 			clearTimeout(_badgeHoldTimer);
 			_badgeHoldTimer = null;
 		}
+		_badgeHoldTarget = null;
 		if (_rotParam) stopRotation();
 		if (_zoomParam) stopQuickZoom();
 		cancelDrag();
 		if (_img_element) setZoom();
 	};
 
+	if (!_isFirefox) {
+		document.documentElement.addEventListener("mouseleave", () => {
+			_hoverCxtState = null;
+		});
+	}
+
 	window.addEventListener("blur", releaseInputState);
-	window.addEventListener("pagehide", releaseInputState);
-	window.addEventListener("pagehide", resetAllForNavigation);
+	window.addEventListener("pagehide", () => {
+		releaseInputState();
+		resetAllForNavigation();
+		if (window === window.top && _isPaused) {
+			browser.runtime.sendMessage({ id: "clear-paused" }).catch(() => {});
+		}
+	});
 	window.addEventListener("pageshow", (e) => {
 		if (!e.persisted) return;
 		releaseInputState();
 		resetAllForNavigation();
+		if (_isPaused) {
+			_isPaused = false;
+			updateExcludedState();
+		}
 	});
 	document.addEventListener("visibilitychange", () => {
 		if (document.visibilityState === "hidden") releaseInputState();
@@ -4808,17 +6608,25 @@ function updateClickFunctions() {
 	}
 }
 
+function detachSinglePageWheel() {
+	if (!_singlePageWheelHandler) return;
+	window.removeEventListener("wheel", _singlePageWheelHandler, { capture: true });
+	_singlePageWheelHandler = null;
+}
+
 function singlePageAltImg() {
-	if (!_zoom_ivpDrag || !document.body) return;
+	if (!_zoom_ivpDrag || _isExcludedHost || !document.body || getSrcViewImg()) return;
 
 	const img = document.querySelector(`img:not(.${_zdImgCls})`);
 	if (!img) return;
 
+	ensureStylesLoaded();
 	d("ImageView Source Page", "");
 	const modeFitCls = "zdImgCls_modeFit";
 	const imgSrc = img.src || img.currentSrc;
 
-	img.setAttribute("data-zd-orig-src", imgSrc);
+	_srcViewOrig = img;
+	_srcViewOrigSrc = imgSrc;
 	img.style.setProperty("display", "none", "important");
 	img.style.setProperty("opacity", "0", "important");
 	img.style.setProperty("pointer-events", "none", "important");
@@ -4830,14 +6638,17 @@ function singlePageAltImg() {
 	window.scrollTo(0, 0);
 
 	const nimg = document.createElement("img");
+	_srcViewImg = nimg;
 	nimg.className = _imgSrcViewCls;
 	nimg.src = imgSrc;
+	applyFrameVarsToElement(nimg);
 	_current_element = nimg;
 
 	document.body.appendChild(nimg);
 	attachEvent(nimg);
 
 	const onLoadSetup = () => {
+		if (_isExcludedHost || !_zoom_ivpDrag || nimg !== _srcViewImg || !nimg.isConnected) return;
 		const w = nimg.naturalWidth || 100;
 		const h = nimg.naturalHeight || 100;
 		const sw = window.innerWidth;
@@ -4868,12 +6679,13 @@ function singlePageAltImg() {
 	if (nimg.complete && nimg.naturalWidth > 0) {
 		onLoadSetup();
 	} else {
-		nimg.addEventListener("load", onLoadSetup);
+		nimg.addEventListener("load", onLoadSetup, { once: true });
 	}
 
 	nimg.addEventListener(
 		"click",
 		function (e) {
+			if (!e.isTrusted) return;
 			e.preventDefault();
 			e.stopPropagation();
 			e.stopImmediatePropagation();
@@ -4884,26 +6696,25 @@ function singlePageAltImg() {
 		true
 	);
 
-	window.addEventListener(
-		"wheel",
-		function singlePageWheel(e) {
-			if (!_zoom_ivpDrag || !nimg.isConnected) {
-				window.removeEventListener("wheel", singlePageWheel, { capture: true });
-				return;
-			}
+	detachSinglePageWheel();
+	_singlePageWheelHandler = function singlePageWheel(e) {
+		if (!e.isTrusted) return;
+		if (_isExcludedHost || !_zoom_ivpDrag || !nimg.isConnected) {
+			detachSinglePageWheel();
+			return;
+		}
 
-			const panel = getPanelHost();
-			if (panel && panel.contains(e.target)) return;
+		const panel = getPanelHost();
+		if (panel && panel.contains(e.target)) return;
 
-			if (!_img_element || _img_element !== nimg) {
-				setZoom(nimg, null, true);
-				zoomEvent(e);
-				e.preventDefault();
-				e.stopPropagation();
-			}
-		},
-		{ passive: false, capture: true }
-	);
+		if (!_img_element || _img_element !== nimg) {
+			setZoom(nimg, null, true);
+			zoomEvent(e);
+			e.preventDefault();
+			e.stopPropagation();
+		}
+	};
+	window.addEventListener("wheel", _singlePageWheelHandler, { passive: false, capture: true });
 }
 
 function resetAllChanges() {
@@ -4916,6 +6727,7 @@ function resetAllChanges() {
 	d("Reset All Changes for Excluded Domain", "Script disabled", "warn");
 
 	detachWheelListeners();
+	detachSinglePageWheel();
 	detachGlobalPointerListeners(true);
 
 	stopRotation();
@@ -4938,6 +6750,7 @@ function resetAllChanges() {
 		clearTimeout(_badgeHoldTimer);
 		_badgeHoldTimer = null;
 	}
+	_badgeHoldTarget = null;
 	if (_previewNavGuardTimer) {
 		clearInterval(_previewNavGuardTimer);
 		_previewNavGuardTimer = null;
@@ -4952,14 +6765,22 @@ function resetAllChanges() {
 	_rightBtnDown = false;
 	stopExImgObserver();
 	restoreOriginalDOM(false);
+	if (_previewNavGuardTimer) {
+		clearInterval(_previewNavGuardTimer);
+		_previewNavGuardTimer = null;
+	}
+	if (_swTimer) {
+		clearInterval(_swTimer);
+		_swTimer = null;
+	}
 
-	const nimg = document.querySelector(`.${_imgSrcViewCls}`);
+	const nimg = getSrcViewImg();
 	if (nimg) {
+		_floatingImgs.delete(nimg);
 		nimg.remove();
-		const origImg = document.querySelector("img[data-zd-orig-src]");
+		const origImg = _srcViewOrig?.isConnected ? _srcViewOrig : null;
 		if (origImg) {
-			origImg.setAttribute("src", origImg.getAttribute("data-zd-orig-src"));
-			origImg.removeAttribute("data-zd-orig-src");
+			if (_srcViewOrigSrc) origImg.setAttribute("src", _srcViewOrigSrc);
 			origImg.style.removeProperty("display");
 			origImg.style.removeProperty("opacity");
 			origImg.style.removeProperty("pointer-events");
@@ -4968,12 +6789,15 @@ function resetAllChanges() {
 		document.documentElement.style.removeProperty("overflow");
 		document.body.style.removeProperty("margin");
 	}
+	_srcViewImg = null;
+	_srcViewOrig = null;
+	_srcViewOrigSrc = "";
 
-	const b = document.getElementById("zdImg_zoomBadge");
-	if (b) b.remove();
+	removeBadgeImmediate();
 
 	_img_element = null;
 	_current_element = null;
+	_lastResetElement = null;
 	_ctx_show = true;
 	enableContextMenus(false);
 }
@@ -4995,6 +6819,7 @@ function settingData(setting) {
 	if (setting.ctrlRvs != null) _zoom_ctrlRvs = setting.ctrlRvs;
 	if (setting.enableCxt != null) {
 		_zoom_enableCxt = setting.enableCxt;
+		_hoverCxtState = null;
 	}
 
 	if (setting.ivpDrag != null) {
@@ -5002,8 +6827,8 @@ function settingData(setting) {
 		const isFirstApply = !_settingsLoaded;
 		_zoom_ivpDrag = setting.ivpDrag;
 		if (_zoom_ivpDrag && _singleImgPage && !_isExcludedHost) {
-			if (!document.querySelector(`.${_imgSrcViewCls}`)) {
-				if (!wasIvpDrag && (document.getElementById(_zdExImgId) || _modifiedElements.size > 0 || getPanelHost())) {
+			if (!getSrcViewImg()) {
+				if (!wasIvpDrag && (getExImgWrapper() || _modifiedElements.size > 0 || getPanelHost())) {
 					resetAllChanges();
 				}
 				singlePageAltImg();
@@ -5052,8 +6877,11 @@ function checkTarget(t, e, skipBadge = false) {
 		return false;
 	}
 
-	if (t && isInactiveImageTarget(t, _lastMouseX, _lastMouseY)) {
-		t = e ? findBgThumbUnderPoint(e.clientX, e.clientY) : null;
+	const px = typeof e?.clientX === "number" ? e.clientX : _lastMouseX;
+	const py = typeof e?.clientY === "number" ? e.clientY : _lastMouseY;
+
+	if (t && isInactiveImageTarget(t, px, py)) {
+		t = e ? findBgThumbUnderPoint(px, py) : null;
 	}
 
 	if (t) {
@@ -5061,9 +6889,13 @@ function checkTarget(t, e, skipBadge = false) {
 			let target = imgObj || o;
 			const swMain = getSwitcherMainImage(target);
 			if (swMain) {
-				registerSwitcherImage(swMain);
 				o = swMain;
 				target = swMain;
+			}
+			const hzMain = getHoverZoomMainImage(target);
+			if (hzMain) {
+				o = hzMain;
+				target = hzMain;
 			}
 
 			if (isLockedOriginal(target)) {
@@ -5101,13 +6933,18 @@ function checkTarget(t, e, skipBadge = false) {
 				return attach(t);
 			}
 
-			const bgThumb = e ? findBgThumbUnderPoint(e.clientX, e.clientY) : null;
+			const bgThumb = e ? findBgThumbUnderPoint(px, py) : null;
 			if (bgThumb) {
 				d("Image Type", "BG-Under-Overlay");
 				return attach(bgThumb);
 			}
 
-			if (_hoverTarget && _hoverTarget.isConnected && !isInactiveImageTarget(_hoverTarget, _lastMouseX, _lastMouseY)) {
+			if (
+				_hoverTarget &&
+				_hoverTarget.isConnected &&
+				!isInactiveImageTarget(_hoverTarget, px, py) &&
+				!isBgTargetBlocked(_hoverTarget)
+			) {
 				d("Image Type", "HoverTarget-Fallback");
 				return attach(_hoverTarget);
 			}
@@ -5118,11 +6955,21 @@ function checkTarget(t, e, skipBadge = false) {
 				_current_element = null;
 				setZoom();
 			}
+			return false;
 		} else {
 			const imgObj = t.tagName.toUpperCase() === "IMG" ? t : t.getElementsByTagName("img")[0] || t;
-			if (isLockedOriginal(imgObj)) {
+			const bgBlocked = isBgTargetBlocked(imgObj);
+			if (isLockedOriginal(imgObj) || bgBlocked) {
+				if (bgBlocked) {
+					elementDataMap.delete(imgObj);
+					if (t !== imgObj) elementDataMap.delete(t);
+				}
 				enableContextMenus(false);
 				_blockWheelZoom = true;
+				if (!getPanelHost()) {
+					_current_element = null;
+					setZoom();
+				}
 				return false;
 			}
 
@@ -5130,6 +6977,7 @@ function checkTarget(t, e, skipBadge = false) {
 			if (getPanelHost()) _current_element = imgObj;
 			else setZoom(imgObj, null, skipBadge);
 			_blockWheelZoom = false;
+			return true;
 		}
 	} else {
 		enableContextMenus(false);
@@ -5138,6 +6986,7 @@ function checkTarget(t, e, skipBadge = false) {
 			_current_element = null;
 			setZoom();
 		}
+		return false;
 	}
 }
 
@@ -5162,22 +7011,28 @@ function applyFrameColors(frameColor, pinColor, frameOff, pinFrameOff) {
 	_floatFrameVisuals = noFrame ? _noFrameVisuals : buildFrameVisuals(frame, _floatIdleShadow);
 	_pinFrameVisuals = noPinFrame ? _noFrameVisuals : buildFrameVisuals(pin, `0px 0px 4px 0px ${pin}`);
 
-	const frameVar = frame === _frameColorDefault ? "" : frame;
-	const pinVar = pin === _pinColorDefault ? "" : pin;
-	const rootStyle = document.documentElement.style;
-	const setVar = (name, value) => (value ? rootStyle.setProperty(name, value) : rootStyle.removeProperty(name));
-	setVar("--zd-frame-color", noFrame ? "transparent" : frameVar);
-	setVar("--zd-frame-idle", noFrame ? "transparent" : "");
-	setVar("--zd-pin-color", noPinFrame ? "transparent" : pinVar);
+	applyFrameVarsToElement(getExImgWrapper());
+	applyFrameVarsToElement(getSrcViewImg());
 
-	document.querySelectorAll(`img.${_zdImgCls}`).forEach((img) => {
-		if (_floatFrames.has(img)) refreshFloatFrameVisual(img);
-	});
+	for (const img of _floatFrames.keys()) {
+		if (img && img.isConnected) refreshFloatFrameVisual(img);
+	}
 	if (_img_element && getPanelHost()) {
 		applyPanelBorder();
 		const panelShadow = getPanelShadow();
 		if (panelShadow) updateEffectButtons(panelShadow);
 	}
+}
+
+function applyFrameVarsToElement(el) {
+	if (!el) return;
+	const frameVar = _zoom_frameColor === _frameColorDefault ? "" : _zoom_frameColor;
+	const pinVar = _zoom_pinColor === _pinColorDefault ? "" : _zoom_pinColor;
+	const style = el.style;
+	const setVar = (name, value) => (value ? style.setProperty(name, value) : style.removeProperty(name));
+	setVar("--zd-frame-color", _zoom_frameOff ? "transparent" : frameVar);
+	setVar("--zd-frame-idle", _zoom_frameOff ? "transparent" : "");
+	setVar("--zd-pin-color", _zoom_pinFrameOff ? "transparent" : pinVar);
 }
 
 function isPinned(el) {
@@ -5232,6 +7087,7 @@ function keepPinnedVisible(img) {
 }
 
 function keepAllPinnedVisible() {
+	if (!getExImgWrapper() && !_modifiedElements.size) return;
 	if (_pinResizeRaf) return;
 	_pinResizeRaf = requestAnimationFrame(() => {
 		_pinResizeRaf = 0;
@@ -5245,7 +7101,7 @@ function refreshPinVisuals(img) {
 }
 
 function pinImage(img) {
-	const isSinglePageImg = _singleImgPage && img?.classList.contains(_imgSrcViewCls);
+	const isSinglePageImg = isOwnSrcView(img);
 	if (!img || isPinned(img) || (!getElData(img, _srckey) && !isSinglePageImg)) return false;
 
 	const data = getElData(img, _firstkey);
@@ -5315,7 +7171,7 @@ function togglePinned(target) {
 		let el = ensureTargetReady(target);
 		if (!el) return false;
 
-		const isSinglePageImg = _singleImgPage && el.classList.contains(_imgSrcViewCls);
+		const isSinglePageImg = isOwnSrcView(el);
 		if (!getElData(el, _srckey) && !isSinglePageImg) {
 			if (el.tagName.toUpperCase() === "CANVAS") {
 				return false;
@@ -5362,7 +7218,7 @@ function handleShiftPinKey() {
 		const prevActiveSlot = prevActive ? getElData(prevActive, _swapSlotkey) : null;
 		pinnedImgs.forEach((img) => {
 			unpinImage(img);
-			if (_singleImgPage && img.classList.contains(_imgSrcViewCls)) {
+			if (isOwnSrcView(img)) {
 				const size = getElData(img, _sizekey);
 				if (size) checkSingleImgActivation(img, size.w, size.h);
 				return;
@@ -5418,7 +7274,7 @@ function handlePinKey(isActKey) {
 }
 
 function getShadowRoot(el) {
-	if (!el || el.nodeType !== 1 || el.id === _zdPanelId) return null;
+	if (!el || el.nodeType !== 1 || el === _panelHost) return null;
 	if (el.shadowRoot) return el.shadowRoot;
 	if (el.openOrClosedShadowRoot) return el.openOrClosedShadowRoot;
 	if (el instanceof HTMLElement && typeof browser.dom?.openOrClosedShadowRoot === "function") {
@@ -5443,12 +7299,64 @@ function deepElementFromPoint(x, y) {
 	return el;
 }
 
+function isVerticalSlider(root) {
+	if (!root || root.nodeType !== 1) return false;
+	return (
+		root.classList.contains("swiper-vertical") ||
+		root.classList.contains("slick-vertical") ||
+		root.getAttribute("direction") === "vertical" ||
+		Boolean(getShadowRoot(root)?.querySelector(".swiper-vertical"))
+	);
+}
+
+function isInactiveSwiperSlide(slide) {
+	if (!slide || slide.classList.contains("swiper-slide-active")) return false;
+	const swiper = slide.closest(".swiper, swiper-container");
+	if (!swiper) return true;
+
+	const cRect = swiper.getBoundingClientRect();
+	const sRect = slide.getBoundingClientRect();
+	if (cRect.width < 20 || cRect.height < 20 || sRect.width < 20 || sRect.height < 20) return true;
+
+	const isVertical = isVerticalSlider(swiper);
+	const isMultiSlide = isVertical ? sRect.height < cRect.height * 0.85 : sRect.width < cRect.width * 0.85;
+	if (!isMultiSlide && !slide.classList.contains("swiper-slide-visible")) return true;
+
+	const visW = Math.min(sRect.right, cRect.right) - Math.max(sRect.left, cRect.left);
+	const visH = Math.min(sRect.bottom, cRect.bottom) - Math.max(sRect.top, cRect.top);
+	if (visW < 20 || visH < 20) return true;
+
+	const wrapper = slide.parentElement;
+	const activeSlide = wrapper
+		? Array.from(wrapper.children).find((ch) => ch !== slide && ch.classList.contains("swiper-slide-active"))
+		: null;
+	if (activeSlide && rectsOverlap(sRect, activeSlide.getBoundingClientRect())) return true;
+
+	return false;
+}
+
+function isMultiSlideCarousel(el, galleryRoot) {
+	const slide = el?.closest?.(".swiper-slide, .slick-slide");
+	if (!slide) return false;
+	const root = slide.closest(".swiper, swiper-container, .slick-slider") || galleryRoot;
+	if (!root) return false;
+	if (slide.classList.contains("slick-slide") && root.querySelectorAll(".slick-slide.slick-active").length > 1) return true;
+
+	const cRect = root.getBoundingClientRect();
+	const sRect = slide.getBoundingClientRect();
+	const isVertical = isVerticalSlider(root);
+	const slideDim = isVertical ? sRect.height : sRect.width;
+	const rootDim = isVertical ? cRect.height : cRect.width;
+	return slideDim > 0 && rootDim > 0 && slideDim < rootDim * 0.85;
+}
+
 function isActiveGallerySlide(el) {
 	if (!el || !el.closest) return false;
 	if (
 		el.closest(
-			'.slick-slide:not(.slick-active), .swiper-slide:not(.swiper-slide-active), [aria-roledescription="slide"][aria-current="false"], [aria-roledescription="slide"][aria-hidden="true"], [inert]'
-		)
+			'.slick-slide:not(.slick-active), .a-slider .slider-item:not(.active), [aria-roledescription="slide"][aria-current="false"], [aria-roledescription="slide"][aria-hidden="true"], [inert]'
+		) ||
+		isInactiveSwiperSlide(el.closest(".swiper-slide"))
 	) {
 		return false;
 	}
@@ -5460,24 +7368,27 @@ function isActiveGallerySlide(el) {
 	}
 	return Boolean(
 		el.closest(
-			'.slide.current, .mainImage.current, .curimgonview, .slick-current, .swiper-slide-active, [aria-roledescription="slide"][aria-current="true"], [aria-roledescription="slide"][aria-hidden="false"]'
+			'.slide.current, .mainImage.current, .curimgonview, .slick-current, .swiper-slide-active, .a-slider .slider-item.active, [aria-roledescription="slide"][aria-current="true"], [aria-roledescription="slide"][aria-hidden="false"]'
 		)
 	);
 }
 
 function isInactiveImageTarget(el, x, y) {
 	if (!el || !el.closest) return false;
-	if (el.classList && el.classList.contains(_zdImgCls)) return false;
+	if (isOwnFloating(el)) return false;
 	if (isBlurBgCanvas(el)) return true;
 	if (
 		el.closest(".slick-slide:not(.slick-active)") ||
-		el.closest(".swiper-slide:not(.swiper-slide-active)") ||
+		isInactiveSwiperSlide(el.closest(".swiper-slide")) ||
+		el.closest(".a-slider .slider-item:not(.active)") ||
 		el.closest('[aria-roledescription="slide"][aria-current="false"]') ||
-		el.closest('[aria-roledescription="slide"][aria-hidden="true"]') ||
-		el.closest("[inert]")
+		el.closest('[aria-roledescription="slide"][aria-hidden="true"]')
 	) {
 		return true;
 	}
+	const inertRoot = el.closest("[inert]");
+	const inertUnderOverlay = Boolean(inertRoot) && isInertTargetUnderClickOverlay(el, x, y);
+	if (inertRoot && !inertUnderOverlay) return true;
 
 	const activeIdxContainer = el.closest("[data-active-index]");
 	if (activeIdxContainer) {
@@ -5488,7 +7399,7 @@ function isInactiveImageTarget(el, x, y) {
 		}
 	}
 
-	if (!el.hasAttribute?.("data-zd-float-hidden") && !el.closest("[data-zd-card-lock]")) {
+	if (!((_lockedPeImgs.has(el) || _modifiedElements.has(el)) && el.hasAttribute?.("data-zd-float-hidden")) && !findOwnedLockedCard(el)) {
 		for (let p = el; p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
 			if (p.nodeType !== 1) continue;
 			const pcs = window.getComputedStyle(p);
@@ -5499,8 +7410,13 @@ function isInactiveImageTarget(el, x, y) {
 	}
 
 	const hasPoint = typeof x === "number" && typeof y === "number";
-	const isVacatedFloatSlot = (node) =>
-		Boolean(node && node.nodeType === 1 && node.querySelector && node.querySelector("[data-zd-float-hidden]"));
+	const isVacatedFloatSlot = (node) => {
+		if (!node || node.nodeType !== 1 || !node.contains) return false;
+		for (const mod of _modifiedElements) {
+			if (mod.isConnected && mod.hasAttribute("data-zd-float-hidden") && node.contains(mod)) return true;
+		}
+		return false;
+	};
 	const findHiddenAncestor = (start) => {
 		for (let p = start; p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
 			if (p.nodeType === 1 && p.getAttribute("aria-hidden") === "true") return p;
@@ -5508,7 +7424,10 @@ function isInactiveImageTarget(el, x, y) {
 		return null;
 	};
 	const hiddenRoot = findHiddenAncestor(el.tagName === "IMG" || el.tagName === "CANVAS" ? composedParent(el) : el);
-	if (hiddenRoot) {
+	const ignoreHiddenRoot = Boolean(
+		hiddenRoot && ((inertUnderOverlay && hiddenRoot === inertRoot) || _lockedInertEls.has(hiddenRoot))
+	);
+	if (hiddenRoot && !ignoreHiddenRoot) {
 		const isLinkThumb = hiddenRoot.matches(_clickHostSel) || Boolean(el.closest && el.closest(_clickHostSel));
 		const isSlideHidden = hiddenRoot.classList.contains("slide") || hiddenRoot.matches('[aria-roledescription="slide"]');
 		const isCurrentlyActive = el === _img_element || isElementModified(el);
@@ -5531,7 +7450,12 @@ function isInactiveImageTarget(el, x, y) {
 
 	if (hasPoint && (el.tagName === "IMG" || el.tagName === "CANVAS")) {
 		const stack = deepElementsFromPoint(x, y).filter(
-			(o) => !isOwnElement(o) && !isInsidePanel(o) && !(o.hasAttribute && o.hasAttribute("data-zd-float-hidden"))
+			(o) =>
+				!isOwnElement(o) &&
+				!isInsidePanel(o) &&
+				!isDecorativeLayer(o) &&
+				!isZoomLensOverlay(o) &&
+				!(o.hasAttribute && o.hasAttribute("data-zd-float-hidden"))
 		);
 		if (stack.length > 0) {
 			const previewVideos = findPreviewVideos(x, y, stack).filter((v) => isPreviewVideoOverlay(v, el));
@@ -5545,7 +7469,7 @@ function isInactiveImageTarget(el, x, y) {
 			const hasPreviewVideo = previewVideos.length > 0 || animOverlays.length > 0;
 			const idx = stack.indexOf(el);
 			const cs = window.getComputedStyle(el);
-			const isPeNone = cs.pointerEvents === "none";
+			const isPeNone = cs.pointerEvents === "none" || Boolean(inertRoot);
 			const underVacatedSlot = isVacatedFloatSlot(stack[0]) && inRect(el, x, y);
 			const noPointerEvents =
 				isPeNone || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05 || hasPreviewVideo || underVacatedSlot;
@@ -5562,7 +7486,8 @@ function isInactiveImageTarget(el, x, y) {
 				if (previewVideos.some((v) => o.contains(v) || findPreviewRoot(v).contains(o))) continue;
 				if (
 					(o.tagName === "IMG" || o.tagName === "CANVAS") &&
-					o.closest('[aria-hidden="true"], [aria-roledescription="slide"][aria-current="false"], .slick-slide:not(.slick-active)')
+					(o.closest('[aria-hidden="true"], [aria-roledescription="slide"][aria-current="false"], .slick-slide:not(.slick-active)') ||
+						isInactiveSwiperSlide(o.closest(".swiper-slide")))
 				) {
 					continue;
 				}
@@ -5583,14 +7508,14 @@ function isInactiveImageTarget(el, x, y) {
 			}
 
 			if (!hasPreviewVideo && !underVacatedSlot && stack[0]) {
-				if (hiddenRoot && !composedContains(hiddenRoot, stack[0])) {
+				if (hiddenRoot && !ignoreHiddenRoot && !composedContains(hiddenRoot, stack[0])) {
 					return true;
 				}
 				const gRoot = findGalleryRoot(el);
 				if (gRoot && !composedContains(gRoot, stack[0]) && !composedContains(stack[0], gRoot)) {
 					return true;
 				}
-				if (!isNearRelated(el, stack[0])) return true;
+				if (!inertUnderOverlay && !isNearRelated(el, stack[0])) return true;
 			}
 		}
 	}
@@ -5652,10 +7577,7 @@ function isInsidePanel(n) {
 }
 
 function isOwnElement(o) {
-	if (o.classList && (o.classList.contains(_zdImgCls) || o.classList.contains(_imgSrcViewCls))) return false;
-	if (o.id && (o.id.startsWith("zdImg_") || o.id.startsWith("zd-"))) return true;
-	if (!o.className || typeof o.className !== "string") return false;
-	return o.className.split(/\s+/).some((c) => c.includes("zdImg") && !_zdStateCls.has(c));
+	return Boolean(o && _ownNodes.has(o));
 }
 
 function isTransparentLayer(o) {
@@ -5664,6 +7586,178 @@ function isTransparentLayer(o) {
 		if (pcs.display === "none" || pcs.visibility === "hidden" || parseFloat(pcs.opacity) < 0.05) return true;
 	}
 	return false;
+}
+
+function hasTransparentBgColor(cs) {
+	const nums = (cs.backgroundColor.match(/[\d.]+%?/g) || []).map((n) =>
+		n.endsWith("%") ? parseFloat(n) / 100 : parseFloat(n)
+	);
+	return nums.length >= 4 && nums[3] < 0.05;
+}
+
+function isDecorativeFade(o) {
+	if (!o || o.nodeType !== 1 || o.childElementCount > 0 || o.getAttribute("aria-hidden") !== "true") return false;
+	if ((o.textContent || "").trim()) return false;
+	const cs = window.getComputedStyle(o);
+	return cs.backgroundImage.includes("gradient") && hasTransparentBgColor(cs);
+}
+
+function isDecorativeLayer(o) {
+	if (!o || o.nodeType !== 1 || isOwnElement(o)) return false;
+	if (isDecorativeFade(o)) return true;
+	if (!Array.prototype.some.call(o.children, isDecorativeFade)) return false;
+	const cs = window.getComputedStyle(o);
+	return cs.position === "fixed" && hasTransparentBgColor(cs);
+}
+
+const _zoomLensSel =
+	".zoomLens, .zoomPup, .mousetrap, .cloud-zoom-lens, .cloudzoom-lens, .cloudzoom-blank, .drift-bounding-box, .js-image-zoom__zoomed-area";
+const _zoomOverlayHostSel = ".ZoomContainer, .zoomContainer";
+const _zoomOverlayAnySel = `${_zoomLensSel}, ${_zoomOverlayHostSel}, .zoomWindow, .zoomWindowContainer`;
+
+function isZoomOverlayHost(el) {
+	if (!el || el.nodeType !== 1 || isOwnElement(el) || !el.matches(_zoomOverlayHostSel)) return false;
+	if (el.querySelector("img, canvas, video")) return false;
+	return Boolean(el.querySelector(".zoomLens, .zoomWindow, .zoomWindowContainer"));
+}
+
+function isZoomLensOverlay(o) {
+	if (!o || o.nodeType !== 1 || !o.closest?.(_zoomOverlayAnySel) || isOwnElement(o)) return false;
+	const lens = o.closest?.(_zoomLensSel);
+	if (lens && !isOwnElement(lens) && !lens.querySelector("img, canvas, video")) return true;
+	if (isZoomOverlayHost(o)) return true;
+	const win = o.closest?.(".zoomWindow, .zoomWindowContainer");
+	if (win && !isOwnElement(win)) {
+		const host = win.closest(_zoomOverlayHostSel);
+		if (isZoomOverlayHost(host) && sameBounds(win.getBoundingClientRect(), host.getBoundingClientRect())) return true;
+	}
+	return false;
+}
+
+function getZoomOverlayViewportRect(el) {
+	const r = el.getBoundingClientRect();
+	if (r.width > 0 && r.height > 0) return r;
+	const w = parseFloat(el.style.width);
+	const h = parseFloat(el.style.height);
+	const left = parseFloat(el.style.left);
+	const top = parseFloat(el.style.top);
+	if (!Number.isFinite(w) || !Number.isFinite(h) || w < 20 || h < 20 || !Number.isFinite(left) || !Number.isFinite(top)) {
+		return r;
+	}
+	const vl = left - window.scrollX;
+	const vt = top - window.scrollY;
+	return { left: vl, top: vt, right: vl + w, bottom: vt + h, width: w, height: h };
+}
+
+function doesZoomOverlayMatchImage(zc, img) {
+	if (!zc || !img || !img.isConnected) return false;
+	const zRect = getZoomOverlayViewportRect(zc);
+	if (zRect.width < 20 || zRect.height < 20) return false;
+	const iRect = getBaseLayoutRect(img);
+	return sameBounds(zRect, iRect) || rectsOverlap(zRect, iRect);
+}
+
+function restoreHiddenZoomOverlay(zc) {
+	if (!zc || !_hiddenZoomOverlays.has(zc)) return;
+	_hiddenZoomOverlays.delete(zc);
+	if (!zc.hasAttribute("data-zd-zoom-hide")) return;
+	const parts = (zc.getAttribute("data-zd-zoom-hide") || "empty|empty").split("|");
+	if (parts[0] === "empty") zc.style.removeProperty("visibility");
+	else zc.style.visibility = parts[0];
+	if (!parts[1] || parts[1] === "empty") zc.style.removeProperty("pointer-events");
+	else zc.style.pointerEvents = parts[1];
+	zc.removeAttribute("data-zd-zoom-hide");
+}
+
+function syncZoomOverlays(activeHoverImg = null) {
+	const overlays = document.querySelectorAll(_zoomOverlayHostSel);
+	if (!overlays.length) return;
+
+	const targets = Array.from(_lockedPeImgs).filter((el) => el.isConnected);
+	if (activeHoverImg && activeHoverImg.isConnected && !targets.includes(activeHoverImg)) {
+		targets.push(activeHoverImg);
+	}
+
+	overlays.forEach((zc) => {
+		if (!isZoomOverlayHost(zc)) return;
+		const shouldHide = targets.some((img) => doesZoomOverlayMatchImage(zc, img));
+		if (shouldHide) {
+			if (!_hiddenZoomOverlays.has(zc)) {
+				_hiddenZoomOverlays.add(zc);
+				zc.setAttribute(
+					"data-zd-zoom-hide",
+					`${zc.style.visibility || "empty"}|${zc.style.pointerEvents || "empty"}`
+				);
+				[zc, zc.querySelector(".zoomLens")].filter(Boolean).forEach((t) => {
+					t.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, cancelable: true, relatedTarget: document.body }));
+					t.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false, cancelable: false, relatedTarget: document.body }));
+					t.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, cancelable: true, relatedTarget: document.body }));
+					t.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false, cancelable: false, relatedTarget: document.body }));
+				});
+			}
+			zc.style.setProperty("visibility", "hidden", "important");
+			zc.style.setProperty("pointer-events", "none", "important");
+		} else if (_hiddenZoomOverlays.has(zc)) {
+			restoreHiddenZoomOverlay(zc);
+		}
+	});
+}
+
+const _inertSlideSel = '.slick-slide, .swiper-slide, .a-slider .slider-item, [aria-roledescription="slide"], .slide';
+
+function findInertClickOverlay(inertRoot) {
+	const host = inertRoot.parentElement;
+	if (!host) return null;
+	const ir = inertRoot.getBoundingClientRect();
+	if (ir.width === 0 || ir.height === 0) return null;
+
+	for (const sib of host.children) {
+		if (sib === inertRoot || sib.hasAttribute("inert") || !sib.matches(_clickHostSel)) continue;
+		if (sib.querySelector("img, canvas, video")) continue;
+		const cs = window.getComputedStyle(sib);
+		if (cs.display === "none" || cs.visibility === "hidden") continue;
+		if (cs.pointerEvents === "none" && !sib.hasAttribute("data-zd-pe")) continue;
+		if (cs.position !== "absolute" && cs.position !== "fixed") continue;
+		if (isOpaqueCover(sib, ir)) continue;
+		const r = sib.getBoundingClientRect();
+		if (r.left <= ir.left + 4 && r.top <= ir.top + 4 && r.right >= ir.right - 4 && r.bottom >= ir.bottom - 4) return sib;
+	}
+	return null;
+}
+
+function isInertTargetUnderClickOverlay(el, x, y) {
+	if (!el || !el.closest || el.closest(_inertSlideSel)) return false;
+	const inertRoot = el.closest("[inert]");
+	const overlay = inertRoot && findInertClickOverlay(inertRoot);
+	if (!overlay) return false;
+	if (typeof x !== "number" || typeof y !== "number") return true;
+	if (!inRect(el, x, y)) return false;
+
+	const top = deepElementsFromPoint(x, y).find(
+		(o) => !isOwnElement(o) && !isInsidePanel(o) && !isDecorativeLayer(o) && !isZoomLensOverlay(o)
+	);
+	return Boolean(top && composedContains(overlay, top));
+}
+
+function findInertImgUnderOverlay(x, y, stack) {
+	const top = stack.find((o) => !isOwnElement(o) && !isInsidePanel(o) && !isDecorativeLayer(o) && !isZoomLensOverlay(o));
+	const overlay = top?.closest?.(_clickHostSel);
+	const host = overlay && !isOwnElement(overlay) ? overlay.parentElement : null;
+	if (!host) return null;
+
+	const children = host.children;
+	for (let i = children.length - 1; i >= 0; i--) {
+		const sib = children[i];
+		if (sib === overlay || !sib.hasAttribute("inert")) continue;
+		const cands = sib.querySelectorAll("img, canvas");
+		for (let j = cands.length - 1; j >= 0; j--) {
+			const cand = cands[j];
+			if (!isOwnElement(cand) && !cand.hasAttribute("data-zd-float-hidden") && hitCheck(cand, x, y)) {
+				return cand;
+			}
+		}
+	}
+	return null;
 }
 
 function isOpaqueCover(o, refRect) {
@@ -5729,7 +7823,7 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 	}
 
 	const stack = deepElementsFromPoint(x, y);
-	const deepEl = stack[0] || null;
+	const deepEl = stack.find((o) => !isDecorativeLayer(o) && !isZoomLensOverlay(o)) || stack[0] || null;
 
 	if (deepEl && deepEl.closest) {
 		const host = deepEl.closest(".imgContainer, .richImage");
@@ -5749,6 +7843,9 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 			return el;
 		}
 	}
+
+	const inertImg = findInertImgUnderOverlay(x, y, stack);
+	if (inertImg) return inertImg;
 
 	const deepRoot = deepEl?.getRootNode?.();
 	const searchRoot =
@@ -5800,7 +7897,7 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 				if (pStyle.position === "fixed") score += 100000;
 				parent = parent.parentElement;
 			}
-			if (window.getComputedStyle(img).pointerEvents === "none") score += 500000;
+			if (window.getComputedStyle(img).pointerEvents === "none" || img.closest("[inert]")) score += 500000;
 
 			if (score > highestScore) {
 				highestScore = score;
@@ -5811,30 +7908,37 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 	return bestImg || fallback;
 }
 
-function showZoomBadge() {
-	if (_zdSuppressBadge || !_zoom_showZoomBadge || !_img_element) return;
+function showZoomBadge(targetEl) {
+	const target = targetEl || _img_element;
+	if (_zdSuppressBadge || !_zoom_showZoomBadge || !target) return;
 
-	let b = document.getElementById("zdImg_zoomBadge");
+	if (_badgeRemoveTimer) {
+		clearTimeout(_badgeRemoveTimer);
+		_badgeRemoveTimer = null;
+	}
+	let b = getBadgeEl();
 	if (!b) {
 		b = document.createElement("div");
-		b.id = "zdImg_zoomBadge";
-		b.className = "zdImg_zoomBadge";
+		const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+		b.style.cssText = `display: block !important; visibility: visible !important; position: fixed !important; z-index: 2147483647 !important; background: rgba(0, 0, 0, 0.15) !important; color: #fff !important; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8) !important; padding: 5px 14px !important; border-radius: 20px !important; font-size: 13px !important; font-family: system-ui, sans-serif !important; font-weight: 500 !important; pointer-events: none !important; transition: opacity ${reducedMotion ? "0.01ms" : "0.2s"} !important; transform: translate(-50%, -50%) !important; text-align: center !important; line-height: 1.2 !important; letter-spacing: normal !important; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15) !important; backdrop-filter: blur(12px) !important; -webkit-backdrop-filter: blur(12px) !important; width: auto !important; height: auto !important; margin: 0 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; white-space: nowrap !important; opacity: 0; user-select: none !important;`;
+		_ownNodes.add(b);
+		_badgeEl = b;
 		document.body.appendChild(b);
 	}
 
-	const data = getElData(_img_element, _firstkey);
-	if (!data) return;
+	const data = getElData(target, _firstkey);
+	if (!data && !targetEl) return;
 
-	const sizeData = getElData(_img_element, _sizekey);
-	const curW = sizeData ? sizeData.w : _img_element.offsetWidth;
-	const ratio = getZoomPct(curW, data.sw);
-	const rot = normalizeRot(getElData(_img_element, _rotkey) || 0);
+	const sizeData = getElData(target, _sizekey);
+	const curW = sizeData ? sizeData.w : target.offsetWidth;
+	const ratio = data ? getZoomPct(curW, data.sw) : 100;
+	const rot = data ? normalizeRot(getElData(target, _rotkey) || 0) : 0;
 
 	b.textContent = rot !== 0 ? `${ratio}% \u2022 ${rot}\u00B0` : `${ratio}%`;
 
-	const rect = _img_element.getBoundingClientRect();
-	if (!_img_element.isConnected || (rect.width === 0 && rect.height === 0)) {
-		b.style.opacity = "0";
+	const rect = getSwitcherLayoutRect(target);
+	if (!target.isConnected || (rect.width === 0 && rect.height === 0)) {
+		fadeOutBadge();
 		return;
 	}
 
@@ -5843,10 +7947,10 @@ function showZoomBadge() {
 	let boxW = rect.width;
 
 	const isFloating =
-		Boolean(getElData(_img_element, _srckey)) || (_singleImgPage && _img_element.classList.contains(_imgSrcViewCls));
+		Boolean(getElData(target, _srckey)) || isOwnSrcView(target);
 	if (isFloating && sizeData) {
-		const rawLeft = parseFloat(_img_element.style.left);
-		const rawTop = parseFloat(_img_element.style.top);
+		const rawLeft = parseFloat(target.style.left);
+		const rawTop = parseFloat(target.style.top);
 		if (!isNaN(rawLeft) && !isNaN(rawTop)) {
 			const rad = (rot * Math.PI) / 180;
 			const cosA = Math.abs(Math.cos(rad));
@@ -5857,7 +7961,7 @@ function showZoomBadge() {
 			const centerDocX = rawLeft + sizeData.w / 2;
 			const centerDocY = rawTop + sizeData.h / 2;
 
-			const scrollOfs = getScrollOffset(_img_element);
+			const scrollOfs = getScrollOffset(target);
 			boxLeft = centerDocX - visW / 2 - scrollOfs.x;
 			boxTop = centerDocY - visH / 2 - scrollOfs.y;
 			boxW = visW;
@@ -5909,7 +8013,7 @@ function getNaturalSize(el) {
 						if (getPanelHost() && (_img_element === el || getElData(_img_element, _srckey) === el)) {
 							syncBaseRect(_img_element);
 							syncPanelValues();
-							if (document.getElementById("zd-panel-frame")) applyPanelBorder();
+							if (getPanelFrame()) applyPanelBorder();
 						}
 					},
 					{ once: true }
@@ -5935,7 +8039,7 @@ function needsImgFileSize(el) {
 	return Boolean(
 		el &&
 			el.tagName === "IMG" &&
-			!el.classList.contains(_zdImgCls) &&
+			!isOwnFloating(el) &&
 			!getElData(el, _srckey) &&
 			(el.srcset || el.parentElement?.tagName === "PICTURE")
 	);
@@ -6020,6 +8124,9 @@ function updatePanelMeta(shadow) {
 		getResolvedNaturalSize(getElData(_img_element, _srckey), null, true);
 	const size = getElData(_img_element, _sizekey);
 	metaEl.textContent = nat && size ? `${nat.w} \u00D7 ${nat.h} px \u00B7 ${Math.round((size.w / nat.w) * 100)} %` : "";
+
+	const fileEl = shadow.getElementById("zd-panel-meta-file");
+	if (fileEl) fileEl.textContent = getImageInfoText(getDisplayedImageUrl(_img_element));
 }
 
 function updateEffectButtons(shadow) {
@@ -6028,6 +8135,8 @@ function updateEffectButtons(shadow) {
 		"zd-btn-invert": fx.invert,
 		"zd-btn-gray": fx.gray,
 		"zd-btn-pixel": isPixelMode(_img_element),
+		"zd-btn-crop": Boolean(_cropModeImg) && _cropModeImg === _img_element,
+		"zd-btn-compare": Boolean(_compareState),
 		"zd-btn-pin": isPinned(_img_element)
 	};
 
@@ -6043,6 +8152,58 @@ function updateEffectButtons(shadow) {
 				: "var(--text-btn-flip-active)"
 			: "var(--text-btn-neutral)";
 	}
+
+	const resetCrop = shadow.getElementById("zd-btn-reset-crop");
+	if (resetCrop) resetCrop.hidden = !hasCrop(_img_element);
+
+	const count =
+		countActiveFilters(fx) + Number(getBrightnessPct(_img_element) !== 100) + Number(getOpacityPct(_img_element) !== 100);
+	updateFilterCountBadge(shadow, count);
+}
+
+const _filterCountGlyphs = {
+	0: [4.4, "M2.2 0 C3.7 0 4.4 1.3 4.4 3.7 C4.4 6.1 3.7 7.4 2.2 7.4 C0.7 7.4 0 6.1 0 3.7 C0 1.3 0.7 0 2.2 0 Z"],
+	1: [2.8, "M0.1 1.7 L1.4 0 L1.4 7.4 M0 7.4 L2.8 7.4"],
+	2: [4.4, "M0.2 1.7 C0.3 0.6 1.1 0 2.2 0 C3.4 0 4.2 0.7 4.2 1.8 C4.2 2.9 3.4 3.7 2.0 5.0 L0 7.4 L4.4 7.4"],
+	3: [4.4, "M0.3 1.3 C0.6 0.4 1.3 0 2.2 0 C3.4 0 4.2 0.7 4.2 1.7 C4.2 2.7 3.4 3.4 2.1 3.5 C3.5 3.6 4.4 4.4 4.4 5.5 C4.4 6.7 3.5 7.4 2.2 7.4 C1.1 7.4 0.3 6.9 0 6.1"],
+	4: [4.6, "M3.4 7.4 L3.4 0 L0 5.2 L4.6 5.2"],
+	5: [4.4, "M4.1 0 L0.6 0 L0.3 3.4 C0.8 2.9 1.5 2.7 2.2 2.7 C3.5 2.7 4.4 3.6 4.4 5.0 C4.4 6.5 3.4 7.4 2.1 7.4 C1.1 7.4 0.3 6.9 0 6.1"],
+	6: [4.4, "M3.9 1.1 C3.6 0.4 2.9 0 2.1 0 C0.8 0 0 1.3 0 3.9 C0 6.2 0.9 7.4 2.3 7.4 C3.5 7.4 4.4 6.5 4.4 5.1 C4.4 3.8 3.5 2.9 2.3 2.9 C1.2 2.9 0.3 3.6 0.1 4.6"],
+	7: [4.4, "M0 0 L4.4 0 L1.5 7.4"],
+	8: [4.4, "M2.2 3.4 C1.1 3.4 0.4 2.7 0.4 1.7 C0.4 0.7 1.2 0 2.2 0 C3.2 0 4.0 0.7 4.0 1.7 C4.0 2.7 3.3 3.4 2.2 3.4 C0.9 3.4 0 4.2 0 5.4 C0 6.6 0.9 7.4 2.2 7.4 C3.5 7.4 4.4 6.6 4.4 5.4 C4.4 4.2 3.5 3.4 2.2 3.4 Z"],
+	9: [4.4, "M0.5 6.3 C0.8 7.0 1.5 7.4 2.3 7.4 C3.6 7.4 4.4 6.1 4.4 3.5 C4.4 1.2 3.5 0 2.1 0 C0.9 0 0 0.9 0 2.3 C0 3.6 0.9 4.5 2.1 4.5 C3.2 4.5 4.1 3.8 4.3 2.8"]
+};
+
+function updateFilterCountBadge(shadow, count) {
+	const badge = shadow.getElementById("zd-filter-count");
+	if (!badge) return;
+
+	badge.hidden = count === 0;
+	if (count === 0) return;
+
+	const text = String(count);
+	if (badge.getAttribute("aria-label") === text) return;
+	badge.setAttribute("aria-label", text);
+
+	const group = shadow.getElementById("zd-filter-count-glyph");
+	if (!group) return;
+
+	const digits = [...text].map((ch) => _filterCountGlyphs[ch]).filter(Boolean);
+	const gap = 2.2;
+	const totalW = digits.reduce((sum, [w]) => sum + w, 0) + gap * Math.max(0, digits.length - 1);
+	const scale = totalW > 12 ? 12 / totalW : 1;
+	const frag = document.createDocumentFragment();
+	let x = 9 - (totalW * scale) / 2;
+	const y = 9 - (7.4 * scale) / 2;
+
+	for (const [w, d] of digits) {
+		const path = document.createElementNS(_svgNs, "path");
+		path.setAttribute("d", d);
+		path.setAttribute("transform", scale === 1 ? `translate(${x} ${y})` : `translate(${x} ${y}) scale(${scale})`);
+		frag.appendChild(path);
+		x += (w + gap) * scale;
+	}
+	group.replaceChildren(frag);
 }
 
 function syncPanelValues() {
@@ -6050,9 +8211,16 @@ function syncPanelValues() {
 	const shadow = getPanelShadow();
 	if (!panel || !_img_element || !shadow) return;
 
-	document.querySelectorAll(`.${_zdImgCls}, .${_imgSrcViewCls}`).forEach((img) => {
-		if (img !== _img_element) clearBorderStyles(img);
-	});
+	if (_cropModeImg && (_cropModeImg !== _img_element || !_cropModeImg.isConnected)) exitCropMode();
+
+	const exWrapper = getExImgWrapper();
+	if (exWrapper) {
+		exWrapper.querySelectorAll("img").forEach((img) => {
+			if (img !== _img_element && isOwnFloating(img)) clearBorderStyles(img);
+		});
+	}
+	const srcViewImg = getSrcViewImg();
+	if (srcViewImg && srcViewImg !== _img_element) clearBorderStyles(srcViewImg);
 
 	const data = getElData(_img_element, _firstkey);
 	const size = getElData(_img_element, _sizekey);
@@ -6092,6 +8260,7 @@ function syncPanelValues() {
 
 	const curOpac = getOpacityPct(_img_element);
 	const curBright = getBrightnessPct(_img_element);
+	const curFx = getFilterEffects(_img_element);
 
 	const active = shadow.activeElement;
 	const isTypingNum = active && active.tagName === "INPUT" && active.type === "number" && active.matches(":focus-visible");
@@ -6118,7 +8287,17 @@ function syncPanelValues() {
 		bSl.value = bNum.value = curBright;
 	}
 
-	[zSl, wSl, rSl, oSl, bSl].forEach((slider) => {
+	const fxSliders = [];
+	for (const row of _fxRows) {
+		const sl = shadow.getElementById(`zd-sl-${row.key}`);
+		const num = shadow.getElementById(`zd-num-${row.key}`);
+		if (!sl || !num) continue;
+		fxSliders.push(sl);
+		const isRowActive = isInputBusy && (active === sl || active === num);
+		if (!isRowActive && parseFloat(sl.value) !== curFx[row.fx]) sl.value = num.value = curFx[row.fx];
+	}
+
+	[zSl, wSl, rSl, oSl, bSl, ...fxSliders].forEach((slider) => {
 		if (slider) updateSliderFill(slider);
 	});
 }
@@ -6265,6 +8444,7 @@ function extractTransformMatrixData(img) {
 	let txPct = 0;
 	let tyPct = 0;
 	let origMatrix = "";
+	if (hasInPlaceHoverZoom(img)) return { txPct, tyPct, origMatrix };
 	const compStyle = window.getComputedStyle(img);
 	if (compStyle.transform && compStyle.transform !== "none" && !img.classList.contains("fullscreen")) {
 		origMatrix = compStyle.transform;
@@ -6323,7 +8503,7 @@ function syncBaseRect(img, lightweight = false) {
 		if (!img.isConnected || isInactiveImageTarget(img)) return;
 
 		if (lightweight && data.sw > 0 && data.sh > 0) {
-			const liveRect = img.getBoundingClientRect();
+			const liveRect = img.classList.contains("fullscreen") ? img.getBoundingClientRect() : getRestRect(img);
 			if (liveRect.width === 0 || liveRect.height === 0) return;
 			const isBg = Boolean(getElData(img, _bgsrckey));
 			const boxW = img.offsetWidth || liveRect.width;
@@ -6369,7 +8549,7 @@ function syncBaseRect(img, lightweight = false) {
 		data.boxW = img.offsetWidth || uw;
 		data.boxH = img.offsetHeight || uh;
 
-		if (!img.matches(":hover")) {
+		if (!img.matches(":hover") && !isSwitcherHoverActive(img)) {
 			const baseStyle = window.getComputedStyle(img);
 			data.baseFilter = img.style.filter || (baseStyle.filter !== "none" ? baseStyle.filter : "");
 			data.baseOpacity = img.style.opacity ? parseFloat(img.style.opacity) : parseFloat(baseStyle.opacity) || 1;
@@ -6388,7 +8568,7 @@ function syncBaseRect(img, lightweight = false) {
 			data.origStyle.marginRight = img.style.marginRight;
 			data.origStyle.marginBottom = img.style.marginBottom;
 			data.origStyle.marginLeft = img.style.marginLeft;
-			data.origStyle.transform = img.style.transform;
+			data.origStyle.transform = getRestInlineTransform(img);
 			data.origStyle.transformOrigin = img.style.transformOrigin;
 			if (!img.matches(":hover")) {
 				data.origStyle.filter = img.style.filter;
@@ -6448,8 +8628,10 @@ function solveRestRect(imgRect, levels) {
 	for (let j = n - 1; j >= 0; j--) r = invertRestLevel(r, levels[j]);
 	for (const lv of levels) {
 		if (lv.inChain) {
-			r.left += lv.tx;
-			r.top += lv.ty;
+			if (!lv.dropTranslate) {
+				r.left += lv.tx;
+				r.top += lv.ty;
+			}
 		} else {
 			r = applyRestLevel(r, lv);
 		}
@@ -6481,8 +8663,13 @@ function readRestRectLevel(el, inChain) {
 		}
 
 		const vis = el.getBoundingClientRect();
+		const dropTranslate =
+			inChain &&
+			(isInlineHoverZoomTransform(el) ||
+				((m.a >= 1.35 || m.d >= 1.35) && !isAbsCenteredTranslate(el, compStyle, m)));
 		return {
 			inChain,
+			dropTranslate,
 			sx: m.a,
 			sy: m.d,
 			tx: m.e,
@@ -6542,6 +8729,7 @@ function getRestRect(img) {
 
 	let totalScaleX = 1;
 	let totalScaleY = 1;
+	let hasHoverPan = false;
 	let p = img;
 
 	while (p && p !== hoverWrapper.parentElement) {
@@ -6553,12 +8741,15 @@ function getRestRect(img) {
 				const sy = Math.hypot(matrix.c, matrix.d);
 				if (sx > 0 && Math.abs(sx - 1) > 0.001) totalScaleX *= sx;
 				if (sy > 0 && Math.abs(sy - 1) > 0.001) totalScaleY *= sy;
+				if (isInlineHoverZoomTransform(p) && (Math.abs(matrix.e) > 0.5 || Math.abs(matrix.f) > 0.5)) {
+					hasHoverPan = true;
+				}
 			} catch (e) {}
 		}
 		p = p.parentElement;
 	}
 
-	if (Math.abs(totalScaleX - 1) <= 0.001 && Math.abs(totalScaleY - 1) <= 0.001) {
+	if (!hasHoverPan && Math.abs(totalScaleX - 1) <= 0.001 && Math.abs(totalScaleY - 1) <= 0.001) {
 		return rect;
 	}
 
@@ -6566,6 +8757,7 @@ function getRestRect(img) {
 }
 
 function wheelGuard(e) {
+	if (!e.isTrusted) return;
 	const panel = getPanelHost();
 	if (panel && (panel.contains(e.target) || (e.composedPath && e.composedPath().includes(panel)))) return;
 	if (_rightBtnDown && _img_element) {
@@ -6603,7 +8795,9 @@ function setZoom(img, def, skipBadge = false, keepBadge = false) {
 	}
 
 	if (img) {
-		if (_isExcludedHost) {
+		const bgBlocked = isBgTargetBlocked(img);
+		if (_isExcludedHost || bgBlocked) {
+			if (bgBlocked) elementDataMap.delete(img);
 			_img_element = null;
 			return;
 		}
@@ -6619,7 +8813,7 @@ function setZoom(img, def, skipBadge = false, keepBadge = false) {
 		_img_element = img;
 		_current_element = img;
 
-		if (!def && !getElData(img, _srckey)) {
+		if (!def && !getElData(img, _srckey) && isElementModified(img)) {
 			registerSwitcherImage(img);
 		}
 		watchPlayerVideos(getElData(img, _srckey) || img);
@@ -6631,7 +8825,8 @@ function setZoom(img, def, skipBadge = false, keepBadge = false) {
 		const isBg = Boolean(getElData(img, _bgsrckey));
 
 		if (!data) {
-			const rect = def || img.classList.contains("fullscreen") ? img.getBoundingClientRect() : getRestRect(img);
+			let rect = def || img.classList.contains("fullscreen") ? img.getBoundingClientRect() : getRestRect(img);
+			if (!def && (rect.width === 0 || rect.height === 0)) rect = getSwitcherLayoutRect(img);
 			let uw = def ? def.sw : rect.width || img.offsetWidth || img.naturalWidth || 100;
 			let uh = def ? def.sh : rect.height || img.offsetHeight || img.naturalHeight || 100;
 			let cx = rect.left + window.scrollX + rect.width / 2;
@@ -6647,6 +8842,7 @@ function setZoom(img, def, skipBadge = false, keepBadge = false) {
 
 			const { txPct, tyPct, origMatrix } = extractTransformMatrixData(img);
 			const baseStyle = window.getComputedStyle(img);
+			const swHovered = !def && isSwitcherHoverActive(img);
 
 			const obj = {
 				id: `zdImg_${Date.now().toString(16)}`,
@@ -6663,8 +8859,8 @@ function setZoom(img, def, skipBadge = false, keepBadge = false) {
 				txPct,
 				tyPct,
 				origMatrix,
-				baseFilter: img.style.filter || (baseStyle.filter !== "none" ? baseStyle.filter : ""),
-				baseOpacity: img.style.opacity ? parseFloat(img.style.opacity) : parseFloat(baseStyle.opacity) || 1,
+				baseFilter: img.style.filter || (!swHovered && baseStyle.filter !== "none" ? baseStyle.filter : ""),
+				baseOpacity: img.style.opacity ? parseFloat(img.style.opacity) : swHovered ? 1 : parseFloat(baseStyle.opacity) || 1,
 				origStyle: {
 					left: img.style.left,
 					top: img.style.top,
@@ -6681,7 +8877,7 @@ function setZoom(img, def, skipBadge = false, keepBadge = false) {
 					justifySelf: img.style.justifySelf,
 					alignSelf: img.style.alignSelf,
 					transformOrigin: img.style.transformOrigin,
-					transform: img.style.transform,
+					transform: getRestInlineTransform(img),
 					zIndex: img.style.zIndex,
 					objectFit: img.style.objectFit,
 					filter: img.style.filter,
@@ -6727,8 +8923,7 @@ function setZoom(img, def, skipBadge = false, keepBadge = false) {
 		}
 
 		if (!keepBadge) {
-			const b = document.getElementById("zdImg_zoomBadge");
-			if (b) b.style.opacity = "0";
+			fadeOutBadge();
 		}
 
 		if (_img_element) {
@@ -6740,6 +8935,7 @@ function setZoom(img, def, skipBadge = false, keepBadge = false) {
 		}
 
 		_img_element = null;
+		syncSwitcherPins();
 		if (!_rightBtnDown) _ctx_show = true;
 	}
 }
@@ -6912,12 +9108,15 @@ function calcLimit(w, h, sw, sh, rot) {
 function hideHostSiblingOverlays(element) {
 	if (getElData(element, _bgsrckey)) {
 		hideOverlappingBgDuplicates(element);
+	} else {
+		hideOverlappingImgDuplicates(getElData(element, _srckey) || element, true);
 	}
 	const host = element.closest(".imgContainer, .mainContainer, .richImage");
 	if (!host) return;
 	host.querySelectorAll(`.overlayContainer, img:not(.${_zdImgCls})`).forEach((sib) => {
 		if (sib !== element && !element.contains(sib) && sib.style.visibility !== "hidden") {
-			if (!sib.hasAttribute("data-zd-orig-vis")) {
+			if (!_hiddenSibVisEls.has(sib)) {
+				_hiddenSibVisEls.add(sib);
 				sib.setAttribute("data-zd-orig-vis", sib.style.visibility || "empty");
 			}
 			sib.style.setProperty("visibility", "hidden", "important");
@@ -6953,7 +9152,7 @@ function hideOverlappingBgDuplicates(element) {
 
 	scope.querySelectorAll("*").forEach((cand) => {
 		if (cand === element || cand.contains(element) || element.contains(cand) || isOwnElement(cand)) return;
-		if (cand.hasAttribute("data-zd-orig-bg")) return;
+		if (_hiddenOrigBgEls.has(cand)) return;
 
 		const cRect = cand.getBoundingClientRect();
 		if (cRect.width === 0 || cRect.height === 0) return;
@@ -6969,6 +9168,7 @@ function hideOverlappingBgDuplicates(element) {
 
 		const bg = window.getComputedStyle(cand).backgroundImage;
 		if (bg && bg !== "none" && bg.includes(bgUrl)) {
+			_hiddenOrigBgEls.add(cand);
 			cand.setAttribute("data-zd-orig-bg", cand.style.backgroundImage || "empty");
 			_bgDupOwners.set(cand, element);
 			cand.style.setProperty("background-image", "none", "important");
@@ -7011,7 +9211,9 @@ function raiseAboveHost(target, el) {
 }
 
 function getExUiAnchor() {
-	return document.body.querySelector(`:scope > #zdImg_zoomBadge, :scope > #${_zdPanelId}, :scope > #zd-panel-frame`);
+	const uiNodes = [getBadgeEl(), getPanelHost(), getPanelFrame()].filter((el) => el && el.parentNode === document.body);
+	if (uiNodes.length <= 1) return uiNodes[0] || null;
+	return uiNodes.reduce((first, el) => (first.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING ? el : first));
 }
 
 function getEffectiveObjectFit(el, compStyle = window.getComputedStyle(el), svgFit = null) {
@@ -7027,17 +9229,26 @@ function getEffectiveObjectFit(el, compStyle = window.getComputedStyle(el), svgF
 }
 
 function generateImgEx(size, keepCenter) {
+	ensureStylesLoaded();
 	d("Create FloatImage", "");
 	const prevScrollX = window.scrollX;
 	const prevScrollY = window.scrollY;
-	let exImgWrapper = document.getElementById(_zdExImgId);
+	let exImgWrapper = getExImgWrapper();
 
 	if (!exImgWrapper) {
 		exImgWrapper = document.createElement("div");
-		exImgWrapper.id = _zdExImgId;
 		exImgWrapper.style.cssText =
-			"display: block !important; visibility: visible !important; opacity: 1 !important; position: absolute !important; top: 0 !important; left: 0 !important; width: 0 !important; height: 0 !important; margin: 0 !important; padding: 0 !important; border: none !important; z-index: 2147483640 !important; overflow: visible !important; overflow-anchor: none !important;";
+			"display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: none !important; position: absolute !important; top: 0 !important; left: 0 !important; width: 0 !important; height: 0 !important; margin: 0 !important; padding: 0 !important; border: none !important; z-index: 2147483640 !important; overflow: visible !important; overflow-anchor: none !important;";
+		applyFrameVarsToElement(exImgWrapper);
+		_ownNodes.add(exImgWrapper);
+		_exImgWrapper = exImgWrapper;
+		const stopExProp = (e) => e.stopPropagation();
+		_ownUiShieldEvts.forEach((evt) => exImgWrapper.addEventListener(evt, stopExProp));
 		document.body.insertBefore(exImgWrapper, getExUiAnchor());
+		if (_exImgInertObserver) _exImgInertObserver.disconnect();
+		_exImgInertObserver = protectOwnUiFromInert(exImgWrapper);
+	} else if (exImgWrapper.hasAttribute("inert")) {
+		exImgWrapper.removeAttribute("inert");
 	}
 	raiseAboveHost(exImgWrapper, _img_element);
 
@@ -7068,8 +9279,14 @@ function generateImgEx(size, keepCenter) {
 		}
 	}
 
+	if (!getElData(_img_element, _srckey)) {
+		registerSwitcherImage(_img_element);
+	}
+
 	if (!keepCenter && !getElData(_img_element, _srckey) && _img_element.isConnected) {
-		const curRect = _img_element.getBoundingClientRect();
+		const curRect = _img_element.classList.contains("fullscreen")
+			? _img_element.getBoundingClientRect()
+			: getRestRect(_img_element);
 		if (curRect.width > 0 && curRect.height > 0) {
 			const boxW = _img_element.offsetWidth || curRect.width;
 			const boxH = _img_element.offsetHeight || curRect.height;
@@ -7086,6 +9303,7 @@ function generateImgEx(size, keepCenter) {
 	const curFlipX = getElData(_img_element, _flipXkey) || 1;
 	const curFlipY = getElData(_img_element, _flipYkey) || 1;
 
+	setZoomNeutral(_img_element, false);
 	if (isBg) {
 		if (data?.origStyle && data.origStyle.backgroundImage === undefined) {
 			data.origStyle.backgroundImage = _img_element.style.backgroundImage;
@@ -7093,18 +9311,13 @@ function generateImgEx(size, keepCenter) {
 		hideOverlappingBgDuplicates(_img_element);
 		resetInlineStyles(_img_element, data ? data.origStyle : null, true);
 		restoreFilterAndOpacity(_img_element);
-		_img_element.setAttribute("data-zd-float-hidden", "");
-		_img_element.style.setProperty("background-image", "none", "important");
-		if (isSvgImageElement(_img_element)) {
-			_img_element.style.setProperty("visibility", "hidden", "important");
-		}
+		hideOriginalImmediate(_img_element, true);
 		lockContainers(getElData(_img_element, _srckey) || _img_element);
 	} else {
 		hideHostSiblingOverlays(_img_element);
 		resetInlineStyles(_img_element, data ? data.origStyle : null, true);
 		restoreFilterAndOpacity(_img_element);
-		_img_element.setAttribute("data-zd-float-hidden", "");
-		_img_element.style.setProperty("visibility", "hidden", "important");
+		hideOriginalImmediate(_img_element, false);
 		lockContainers(getElData(_img_element, _srckey) || _img_element);
 	}
 
@@ -7117,6 +9330,7 @@ function generateImgEx(size, keepCenter) {
 	if (!img) {
 		img = document.createElement("img");
 		img.id = data.id;
+		_floatingImgs.add(img);
 		img.className = _zdImgCls;
 		img.src = getStaticPreviewSrc(
 			_img_element.currentSrc || getElData(_img_element, _bgsrckey) || _img_element.getAttribute("src")
@@ -7141,6 +9355,7 @@ function generateImgEx(size, keepCenter) {
 		img.style.setProperty("padding", "0", "important");
 		img.style.setProperty("border", "none", "important");
 		img.style.setProperty("transition", "none", "important");
+		img.style.setProperty("pointer-events", "auto", "important");
 
 		["mouseover", "drag", "dragstart", "dragend"].forEach((evt) => {
 			img.addEventListener(evt, (e) => e.preventDefault());
@@ -7154,18 +9369,18 @@ function generateImgEx(size, keepCenter) {
 		if (al) {
 			const pt = document.createElement("a");
 			pt.style.cssText =
-				"position: static !important; display: inline !important; margin: 0 !important; padding: 0 !important; border: none !important; transform: none !important;";
+				"position: static !important; display: inline !important; pointer-events: none !important; margin: 0 !important; padding: 0 !important; border: none !important; transform: none !important;";
 			pt.addEventListener("dragstart", (e) => e.preventDefault());
-			img.classList.add(_imgLinkCls);
 			pt.appendChild(img);
 			exImgWrapper.appendChild(pt);
 		} else {
-			img.classList.add(_imgNoLinkCls);
 			exImgWrapper.appendChild(img);
 		}
 
 		const galleryRoot = findGalleryRoot(_img_element);
 		if (galleryRoot) setElData(img, _galleryRootkey, galleryRoot);
+		const outerGalleryRoot = findOuterGalleryRoot(_img_element);
+		if (outerGalleryRoot) setElData(img, _outerGalleryRootkey, outerGalleryRoot);
 		const swapSlot = findSwapSlotContainer(_img_element);
 		if (swapSlot) setElData(img, _swapSlotkey, swapSlot);
 		setElData(img, _origRectkey, getDocRect(_img_element));
@@ -7208,10 +9423,10 @@ function clearImgEx(src_elem, size) {
 		unlockContainers(src_elem);
 	} else {
 		restoreSelfVisibility(src_elem);
-		restoreSiblingVisibilities(src_elem.closest(".imgContainer, .mainContainer, .richImage"));
+		restoreSiblingVisibilities(src_elem.closest(".imgContainer, .mainContainer, .richImage"), src_elem);
 		unlockContainers(src_elem);
 
-		if (_singleImgPage && !document.querySelector(`.${_imgSrcViewCls}`)) {
+		if (_singleImgPage && !getSrcViewImg()) {
 			document.documentElement.style.removeProperty("overflow");
 			document.body.style.removeProperty("overflow");
 			if (_savedScrollPos !== null) {
@@ -7229,7 +9444,7 @@ function clearImgEx(src_elem, size) {
 	const floatImg = _img_element;
 	destroyFloatFrame(floatImg);
 	const pnt = floatImg.closest("a");
-	if (pnt && pnt.parentNode === document.getElementById(_zdExImgId)) {
+	if (pnt && pnt.parentNode === getExImgWrapper()) {
 		pnt.remove();
 	} else {
 		floatImg.remove();
@@ -7267,15 +9482,19 @@ function clearImgEx(src_elem, size) {
 		if (size) showZoomBadge();
 	}
 
-	const exWrapper = document.getElementById(_zdExImgId);
+	const exWrapper = getExImgWrapper();
 	if (!exWrapper || exWrapper.children.length === 0) {
+		if (exWrapper) {
+			exWrapper.remove();
+			_exImgWrapper = null;
+		}
 		stopExImgObserver();
 	}
 	return sourceFullyReset;
 }
 
 function checkSingleImgActivation(element, curW, curH) {
-	if (!_singleImgPage || !element || !element.classList.contains(_imgSrcViewCls)) return;
+	if (!isOwnSrcView(element)) return;
 
 	const data = getElData(element, _firstkey);
 	if (!data) return;
@@ -7284,9 +9503,11 @@ function checkSingleImgActivation(element, curW, curH) {
 
 	if (!isElementModified(element) && Math.abs(curW - data.sw) < 2 && Math.abs(curH - data.sh) < 2) {
 		element.style.setProperty("cursor", "zoom-in", "important");
+		_floatingImgs.delete(element);
 		element.classList.remove(_zdImgCls);
 	} else {
 		element.style.setProperty("cursor", "grab", "important");
+		_floatingImgs.add(element);
 		element.classList.add(_zdImgCls);
 		if (_img_element !== element) {
 			setZoom(element, null, true);
@@ -7298,7 +9519,7 @@ function ensureElevatedZIndex(el) {
 	if (!el) return;
 	touchModified(el);
 
-	const isFloating = Boolean(getElData(el, _srckey)) || (_singleImgPage && el.classList.contains(_imgSrcViewCls));
+	const isFloating = Boolean(getElData(el, _srckey)) || isOwnSrcView(el);
 
 	if (isFloating) {
 		bringFloatingToFront(el);
@@ -7306,7 +9527,13 @@ function ensureElevatedZIndex(el) {
 	}
 
 	const inlineImages = Array.from(_modifiedElements).filter((item) => {
-		return item && item.isConnected && !getElData(item, _srckey) && (!(_singleImgPage && item.classList.contains(_imgSrcViewCls)));
+		return (
+			item &&
+			item.isConnected &&
+			!getElData(item, _srckey) &&
+			!isOwnSrcView(item) &&
+			!isInsideVideoPlayer(item)
+		);
 	});
 
 	const maxZ = 5;
@@ -7318,7 +9545,7 @@ function ensureElevatedZIndex(el) {
 }
 
 function bringFloatingToFront(el) {
-	const exImgWrapper = document.getElementById(_zdExImgId);
+	const exImgWrapper = getExImgWrapper();
 	if (exImgWrapper && exImgWrapper.contains(el)) {
 		const aWrap = el.closest("a");
 		const targetNode = aWrap && aWrap.parentElement === exImgWrapper ? aWrap : el;
@@ -7340,9 +9567,20 @@ function toHiResUrl(raw) {
 	return url && ZDShared.hasImageExtension(url) ? url.href : null;
 }
 
+function applyHiResUrlRules(u) {
+	for (const rule of _hiResUrlRules) {
+		if (rule.hosts.includes(u.hostname) && rule.path.test(u.pathname)) return u.pathname.replace(rule.path, rule.to);
+	}
+	return null;
+}
+
 function getPlatformHiResUrl(raw) {
 	const u = ZDShared.parseSafeHttpUrl(raw, document.baseURI, location.href);
-	if (!u || u.hostname !== "pbs.twimg.com") return null;
+	if (!u) return null;
+
+	const ruled = applyHiResUrlRules(u);
+	if (ruled) return ruled;
+	if (u.hostname !== "pbs.twimg.com") return null;
 	if (u.pathname.startsWith("/media/")) {
 		if (u.searchParams.get("name") === "orig") return null;
 		u.searchParams.set("name", "orig");
@@ -7593,13 +9831,36 @@ function getLiveCenterAnchor(element, data) {
 
 function setImageRect(size, element = _img_element) {
 	if (!element) return;
+	if (size) ensureStylesLoaded();
 	const data = getElData(element, _firstkey);
 
 	if (size && !getElData(element, _srckey) && !element.classList.contains("zdImgCls_animated")) suspendPageTransition(element);
 
 	if (!size && !getElData(element, _srckey)) {
+		const noRotOrFlip =
+			(getElData(element, _rotkey) || 0) === 0 &&
+			(getElData(element, _flipXkey) || 1) === 1 &&
+			(getElData(element, _flipYkey) || 1) === 1;
+		const hadZoomNeutral = element.hasAttribute("data-zd-zoom-neutral");
+		if (noRotOrFlip) {
+			setZoomNeutral(element, false);
+			element.style.removeProperty("--zd-neutral-transform");
+		}
 		unlockContainers(element);
-		resetInlineStyles(element, data ? data.origStyle : null, false);
+		if (hadZoomNeutral && noRotOrFlip) {
+			const oldTrans = captureInlineTransition(element);
+			element.style.setProperty("transition", "none", "important");
+			element.style.removeProperty("transform");
+			if (data?.origStyle?.transform) element.style.transform = data.origStyle.transform;
+			resetInlineStyles(element, data ? data.origStyle : null, false);
+			if (element.isConnected) element.getBoundingClientRect();
+			restoreInlineTransition(element, oldTrans);
+		} else {
+			resetInlineStyles(element, data ? data.origStyle : null, false);
+		}
+		if (noRotOrFlip) {
+			restoreSiblingVisibilities(element.closest(".imgContainer, .mainContainer, .richImage"), element);
+		}
 		if (!data) return;
 
 		if (data.origSx !== undefined) {
@@ -7619,7 +9880,7 @@ function setImageRect(size, element = _img_element) {
 			}
 		}
 
-		if (_singleImgPage && element.classList.contains(_imgSrcViewCls)) {
+		if (isOwnSrcView(element)) {
 			const winW = window.innerWidth;
 			const winH = window.innerHeight;
 			const newFit = calcLimit(element.naturalWidth || data.sw, element.naturalHeight || data.sh, winW, winH);
@@ -7640,6 +9901,7 @@ function setImageRect(size, element = _img_element) {
 			data.sy = nTop;
 
 			element.style.setProperty("cursor", "zoom-in", "important");
+			_floatingImgs.delete(element);
 			element.classList.remove(_zdImgCls);
 			clearBorderStyles(element);
 		}
@@ -7653,19 +9915,20 @@ function setImageRect(size, element = _img_element) {
 
 	if (!data) return;
 
+	const isPageHoverZoom = Boolean(size && !getElData(element, _srckey) && hasInPlaceHoverZoom(element));
 	const liveAnchor = size && !getElData(element, _srckey) ? getLiveCenterAnchor(element, data) : null;
 	const rect = size ? calcPos({ w: size.w, h: size.h }) : { x: data.sx, y: data.sy, w: data.sw, h: data.sh };
 
 	if (size) {
-		lockContainers(getElData(element, _srckey) || element);
 		hideHostSiblingOverlays(element);
+		lockContainers(getElData(element, _srckey) || element);
 	} else if (!getElData(element, _srckey)) {
 		restoreSiblingVisibilities(element.closest(".imgContainer, .mainContainer, .richImage"), element);
 	}
 
 	ensureElevatedZIndex(element);
 
-	const isSinglePageImg = _singleImgPage && element.classList.contains(_imgSrcViewCls);
+	const isSinglePageImg = isOwnSrcView(element);
 	const isFloating = Boolean(getElData(element, _srckey));
 	if (isFloating || isSinglePageImg) {
 		element.style.setProperty("left", `${rect.x}px`, "important");
@@ -7729,6 +9992,19 @@ function setImageRect(size, element = _img_element) {
 			}
 		}
 
+		if (isPageHoverZoom) {
+			setZoomNeutral(element, true);
+			if (
+				(getElData(element, _rotkey) || 0) === 0 &&
+				(getElData(element, _flipXkey) || 1) === 1 &&
+				(getElData(element, _flipYkey) || 1) === 1
+			) {
+				element.style.removeProperty("--zd-neutral-transform");
+				element.style.setProperty("transform", "none", "important");
+				element.style.setProperty("scale", "none", "important");
+			}
+		}
+
 		if (isElementModified(element)) {
 			element.style.setProperty("cursor", "default", "important");
 		} else {
@@ -7751,7 +10027,7 @@ function setImageRect(size, element = _img_element) {
 }
 
 function canComposeTransform(element, data) {
-	if (!data || getElData(element, _srckey) || !hasRestWrapper(element)) return false;
+	if (!data || getElData(element, _srckey) || !hasRestWrapper(element) || hasInPlaceHoverZoom(element)) return false;
 	if (data.origStyle?.transform && data.origStyle.transform !== "none") return false;
 	if (data.txPct !== 0 || data.tyPct !== 0) return false;
 	if (data.origMatrix && data.origMatrix !== "none") {
@@ -7768,9 +10044,10 @@ function canComposeTransform(element, data) {
 
 function imgRotate(rot, element = _img_element) {
 	if (!element) return;
+	if (rot !== 0) ensureStylesLoaded();
 	const isFullscreen = element.classList.contains("fullscreen");
 	if (
-		((_singleImgPage && !element.classList.contains(_imgSrcViewCls)) || isFullscreen || isSvgImageElement(element)) &&
+		((_singleImgPage && !isOwnSrcView(element)) || isFullscreen || isSvgImageElement(element)) &&
 		!getElData(element, _srckey) &&
 		rot !== 0
 	) {
@@ -7786,8 +10063,9 @@ function imgRotate(rot, element = _img_element) {
 	const prevRot = getElData(element, _rotkey) || 0;
 	const transformActive = rot !== 0 || prevRot !== 0 || flipX !== 1 || flipY !== 1;
 	const isInline = !getElData(element, _srckey);
+	const pageZoom = isInline && hasInPlaceHoverZoom(element);
 	const composeData = isInline ? getElData(element, _firstkey) : null;
-	const isComposable = canComposeTransform(element, composeData);
+	const isComposable = !pageZoom && canComposeTransform(element, composeData);
 	const rotState = `${rot}|${flipX}|${flipY}|${isComposable}`;
 	const rotChanged = isInline && _rotApplied.get(element) !== rotState;
 	if (isInline) _rotApplied.set(element, rotState);
@@ -7796,9 +10074,9 @@ function imgRotate(rot, element = _img_element) {
 	setElData(element, _rotkey, rot);
 
 	if (rot !== 0 || flipX !== 1 || flipY !== 1 || getElData(element, _srckey)) {
+		hideHostSiblingOverlays(element);
 		lockContainers(getElData(element, _srckey) || element);
 		ensureElevatedZIndex(element);
-		hideHostSiblingOverlays(element);
 	} else {
 		const data = getElData(element, _firstkey);
 		const size = getElData(element, _sizekey);
@@ -7822,9 +10100,19 @@ function imgRotate(rot, element = _img_element) {
 		element.style.removeProperty("scale");
 		if (!getElData(element, _srckey)) {
 			const data = getElData(element, _firstkey);
-			element.style.removeProperty("transform");
-			if (data?.origStyle?.transform) {
-				element.style.transform = data.origStyle.transform;
+			const size = getElData(element, _sizekey);
+			const isSizeZoomed = Boolean(data && size && (Math.abs(size.w - data.sw) > 2 || Math.abs(size.h - data.sh) > 2));
+			if (element.hasAttribute("data-zd-zoom-neutral") && isSizeZoomed) {
+				element.style.removeProperty("--zd-neutral-transform");
+				element.style.setProperty("transform", "none", "important");
+				element.style.setProperty("scale", "none", "important");
+			} else {
+				setZoomNeutral(element, false);
+				element.style.removeProperty("--zd-neutral-transform");
+				element.style.removeProperty("transform");
+				if (data?.origStyle?.transform) {
+					element.style.transform = data.origStyle.transform;
+				}
 			}
 		} else {
 			element.style.setProperty("transform", "none", "important");
@@ -7836,6 +10124,7 @@ function imgRotate(rot, element = _img_element) {
 		const data = getElData(element, _firstkey);
 
 		if (data && !getElData(element, _srckey)) {
+			if (pageZoom) setZoomNeutral(element, true);
 			if (isElementModified(element)) {
 				element.style.setProperty("cursor", "default", "important");
 			} else {
@@ -7843,18 +10132,23 @@ function imgRotate(rot, element = _img_element) {
 			}
 
 			let baseTransform = "";
-			if (data.origStyle?.transform && data.origStyle.transform !== "none") {
-				baseTransform = data.origStyle.transform;
-			} else if (data.txPct !== 0 || data.tyPct !== 0) {
-				baseTransform = `translate(${data.txPct}%, ${data.tyPct}%)`;
-			} else if (data.origMatrix && data.origMatrix !== "none") {
-				baseTransform = data.origMatrix;
+			if (!pageZoom) {
+				if (data.origStyle?.transform && data.origStyle.transform !== "none") {
+					baseTransform = data.origStyle.transform;
+				} else if (data.txPct !== 0 || data.tyPct !== 0) {
+					baseTransform = `translate(${data.txPct}%, ${data.tyPct}%)`;
+				} else if (data.origMatrix && data.origMatrix !== "none") {
+					baseTransform = data.origMatrix;
+				}
 			}
 
 			if (baseTransform) {
 				transformStr = `${baseTransform} ${transformStr}`;
 			}
 			element.style.setProperty("transform-origin", "50% 50%", "important");
+			if (pageZoom) {
+				element.style.setProperty("--zd-neutral-transform", transformStr);
+			}
 		}
 
 		element.style.setProperty("transform", transformStr, "important");
@@ -7864,7 +10158,7 @@ function imgRotate(rot, element = _img_element) {
 
 	if (isPinned(element)) keepPinnedVisible(element);
 
-	if (_singleImgPage && element.classList.contains(_imgSrcViewCls)) {
+	if (isOwnSrcView(element)) {
 		const size = getElData(element, _sizekey);
 		if (size) checkSingleImgActivation(element, size.w, size.h);
 	}
@@ -8042,7 +10336,7 @@ function collectGalleryImagesDeep(root, out = [], seen = new Set()) {
 
 	if (root.querySelectorAll) {
 		for (const el of root.querySelectorAll("*")) {
-			if (el.tagName === "IMG" && !el.classList.contains(_zdImgCls) && !isOwnElement(el)) {
+			if (el.tagName === "IMG" && !isOwnFloating(el) && !isOwnElement(el)) {
 				out.push(findBgSiblingForHiddenImg(el) || el);
 			}
 			const sr = getShadowRoot(el);
@@ -8057,11 +10351,12 @@ function collectGalleryImagesDeep(root, out = [], seen = new Set()) {
 
 function isInlineImageSlidAway(el) {
 	if (!el || !el.isConnected || !findGalleryRoot(el)) return false;
-	if (el.classList.contains(_zdImgCls) || el.hasAttribute("data-zd-float-hidden") || getElData(el, _srckey)) return false;
+	if (isOwnFloating(el) || el.hasAttribute("data-zd-float-hidden") || getElData(el, _srckey)) return false;
 	if (
 		el.closest(
-			'.slick-slide:not(.slick-active), [aria-roledescription="slide"][aria-current="false"], [aria-roledescription="slide"][aria-hidden="true"], [inert]'
-		)
+			'.slick-slide:not(.slick-active), .a-slider .slider-item:not(.active), [aria-roledescription="slide"][aria-current="false"], [aria-roledescription="slide"][aria-hidden="true"], [inert]'
+		) ||
+		isInactiveSwiperSlide(el.closest(".swiper-slide"))
 	) {
 		return true;
 	}
@@ -8103,6 +10398,8 @@ function isInlineImageSlidAway(el) {
 
 function isInlineImageSupersededInGallery(el, galleryRoot) {
 	if (!el || !el.isConnected || !el.parentElement || !galleryRoot || !galleryRoot.isConnected) return false;
+	if (isMultiSlideCarousel(el, galleryRoot)) return false;
+	if (galleryRoot.querySelector?.(_galleryPrimarySel) && !el.closest?.(_galleryPrimarySel)) return false;
 
 	const r = galleryRoot.getBoundingClientRect();
 	if (r.width < 40 || r.height < 40) return false;
@@ -8113,14 +10410,14 @@ function isInlineImageSupersededInGallery(el, galleryRoot) {
 	if (inRect(el.parentElement, cx, cy)) return false;
 
 	const top = deepElementsFromPoint(cx, cy).find(
-		(o) => o.tagName === "IMG" && !isOwnElement(o) && !o.classList.contains(_zdImgCls) && composedContains(galleryRoot, o)
+		(o) => o.tagName === "IMG" && !isOwnElement(o) && !isOwnFloating(o) && composedContains(galleryRoot, o)
 	);
 	return Boolean(top) && !isSameImageGroup(top, el);
 }
 
 function isInlineImageSwapped(el) {
 	if (!el || !el.isConnected || !_lockedSrcMap.has(el) || !findGalleryRoot(el)) return false;
-	if (el.classList.contains(_zdImgCls) || el.hasAttribute("data-zd-float-hidden") || getElData(el, _srckey)) return false;
+	if (isOwnFloating(el) || el.hasAttribute("data-zd-float-hidden") || getElData(el, _srckey)) return false;
 
 	const lockedSrc = _lockedSrcMap.get(el);
 	const curSrc = el.getAttribute("src") || el.getAttribute("srcset") || "";
@@ -8144,7 +10441,7 @@ function isGalleryRootShown(galleryRoot) {
 }
 
 function findSwapSlotContainer(el) {
-	if (!el || !el.isConnected || el.classList?.contains(_zdImgCls)) return null;
+	if (!el || !el.isConnected || isOwnFloating(el)) return null;
 	const data = getElData(el, _firstkey);
 	const rect =
 		data && !getElData(el, _srckey) && isElementModified(el) && data.sw > 0 && data.sh > 0
@@ -8226,7 +10523,7 @@ function isSwapSlotAlive(slot) {
 function findSlotReplacementImage(slot, excludeEl) {
 	if (!slot || !slot.isConnected || !isGalleryRootShown(slot)) return null;
 
-	const exWrapper = document.getElementById(_zdExImgId);
+	const exWrapper = getExImgWrapper();
 	const prevDisplay = exWrapper ? exWrapper.style.getPropertyValue("display") : "";
 	const prevPriority = exWrapper ? exWrapper.style.getPropertyPriority("display") : "";
 	if (exWrapper) exWrapper.style.setProperty("display", "none", "important");
@@ -8322,17 +10619,15 @@ function findActiveGalleryImage(galleryRoot, prevImg) {
 		return getRedirectedTarget(prevImg);
 	}
 
-	const mainSel = '#mainImageWindow, #mainImageViewer, #mainImageRegion, [data-testid="selectedMedia"]';
 	const scope =
-		(prevImg && prevImg.isConnected && prevImg.closest(mainSel)) ||
-		galleryRoot.querySelector?.(mainSel) ||
+		(prevImg && prevImg.isConnected && prevImg.closest(_galleryPrimarySel)) ||
+		galleryRoot.querySelector?.(_galleryPrimarySel) ||
 		galleryRoot;
-	const galleryMainSel = '.swiper, [aria-roledescription="carousel"], [data-testid="swipe-to-dismiss"]';
 	const isGalleryThumb = (el) =>
 		Boolean(
-			el.closest?.('[data-testid="mediaItems"], [data-testid="Tweet-User-Avatar"]') ||
+			el.closest?.('[data-testid="mediaItems"], [data-testid="Tweet-User-Avatar"], .a-slider .m-avatar') ||
 				el.getAttribute?.("data-testid") === "cdp-medias-preview-print-image" ||
-				(scope.querySelector?.(galleryMainSel) && !el.closest?.(galleryMainSel))
+				(scope.querySelector?.(_galleryMainSel) && !el.closest?.(_galleryMainSel))
 		);
 
 	const isReadySlideMedia = (cand) => {
@@ -8364,7 +10659,7 @@ function findActiveGalleryImage(galleryRoot, prevImg) {
 
 	const priorityImgs = scope.querySelectorAll
 		? scope.querySelectorAll(
-				`.slide.current img:not(.${_zdImgCls}), .mainImage.current img:not(.${_zdImgCls}), .curimgonview img:not(.${_zdImgCls}), .slick-current :is(img, canvas):not(.${_zdImgCls}), .swiper-slide-active :is(img, canvas):not(.${_zdImgCls}), [aria-roledescription="slide"][aria-current="true"] :is(img, canvas):not(.${_zdImgCls}), [aria-roledescription="slide"][aria-hidden="false"] :is(img, canvas):not(.${_zdImgCls})`
+				`.slide.current img:not(.${_zdImgCls}), .mainImage.current img:not(.${_zdImgCls}), .curimgonview img:not(.${_zdImgCls}), .slick-current :is(img, canvas):not(.${_zdImgCls}), .swiper-slide-active :is(img, canvas):not(.${_zdImgCls}), .a-slider .slider-item.active :is(img, canvas):not(.${_zdImgCls}), [aria-roledescription="slide"][aria-current="true"] :is(img, canvas):not(.${_zdImgCls}), [aria-roledescription="slide"][aria-hidden="false"] :is(img, canvas):not(.${_zdImgCls})`
 			)
 		: [];
 	for (const cand of priorityImgs) {
@@ -8387,7 +10682,7 @@ function findActiveGalleryImage(galleryRoot, prevImg) {
 			if (
 				el.tagName === "IMG" &&
 				!(prevSlidAway && el === prevImg) &&
-				!el.classList.contains(_zdImgCls) &&
+				!isOwnFloating(el) &&
 				!isOwnElement(el) &&
 				!isPlaceholderImg(el) &&
 				!isGalleryThumb(el) &&
@@ -8426,16 +10721,26 @@ function findActiveGalleryImage(galleryRoot, prevImg) {
 	return best ? getRedirectedTarget(best) : null;
 }
 
-function rebindPanelImage(img) {
+function canRebindPanelImage(img) {
 	if (!getPanelHost() || !img || !img.isConnected) return false;
-	const r = img.getBoundingClientRect();
+	const swHover = isSwitcherHoverActive(img);
+	const r = swHover ? getSwitcherLayoutRect(img) : img.getBoundingClientRect();
 	if (r.width < 20 || r.height < 20) return false;
-	if (!isActiveGallerySlide(img) && !isImageShownInViewport(img, true)) return false;
+	if (swHover) {
+		const host = getSwitcherHost(img);
+		return !(host && isBlockedBySiteOverlay(host));
+	}
+	if (isImageShownInViewport(img, true)) return true;
+	if (!isActiveGallerySlide(img)) return false;
 	const winW = window.innerWidth || document.documentElement.clientWidth;
 	const winH = window.innerHeight || document.documentElement.clientHeight;
 	const cx = Math.min(Math.max((Math.max(r.left, 0) + Math.min(r.right, winW)) / 2, 1), winW - 1);
 	const cy = Math.min(Math.max((Math.max(r.top, 0) + Math.min(r.bottom, winH)) / 2, 1), winH - 1);
-	if (isInactiveImageTarget(img, cx, cy)) return false;
+	return !isInactiveImageTarget(img, cx, cy);
+}
+
+function rebindPanelImage(img) {
+	if (!canRebindPanelImage(img)) return false;
 
 	_modifiedElements.delete(img);
 	elementDataMap.delete(img);
@@ -8450,7 +10755,7 @@ function rebindPanelImage(img) {
 function keepPanelBoundToImage(img) {
 	if (!getPanelHost() || !img || !img.isConnected) return false;
 
-	const rect = img.getBoundingClientRect();
+	const rect = getSwitcherLayoutRect(img);
 	if (rect.width === 0 || rect.height === 0) return false;
 
 	_modifiedElements.delete(img);
@@ -8647,7 +10952,7 @@ function sizeFit() {
 		if (origTarget) {
 			unlockContainers(origTarget);
 			_modifiedElements.delete(origTarget);
-			if (!getPanelHost() || !origTarget.isConnected || isInactiveImageTarget(origTarget)) {
+			if ((!getPanelHost() && !_rightBtnDown) || !origTarget.isConnected || isInactiveImageTarget(origTarget)) {
 				elementDataMap.delete(origTarget);
 			}
 		}
@@ -8685,12 +10990,87 @@ function windowFitting(fromCtxMenu) {
 		disableAnim(_img_element);
 		syncBaseRect(_img_element);
 		d("Window Fit", "");
-		_img_element.classList.remove(_draggedCls);
-		enableAnim(_img_element);
 
 		const winW = _singleImgPage ? window.innerWidth : document.documentElement.clientWidth;
 		const winH = _singleImgPage ? window.innerHeight : document.documentElement.clientHeight;
 		const data = getElData(_img_element, _firstkey);
+		const src_elem = getElData(_img_element, _srckey);
+		const origElem = src_elem || _img_element;
+		const rot = getElData(_img_element, _rotkey) || 0;
+
+		if (data && !_singleImgPage) {
+			const floating = shouldUseFloating(_img_element);
+			const nat = getNaturalSize(_img_element) || getNaturalSize(origElem);
+			const objFit = getEffectiveObjectFit(_img_element);
+			const useNatRatio = Boolean(nat) && (!floating || (objFit !== "cover" && objFit !== "fill"));
+			const baseW = data.sw;
+			const baseH = useNatRatio ? baseW / (nat.w / nat.h) : data.sh;
+			const maxSiz = clampMaxSide(baseW * 10000, baseH * 10000);
+			const fitSiz = calcLimit(maxSiz.w, maxSiz.h, winW, winH, rot);
+			const sameAsBase = Math.abs(fitSiz.w - data.sw) < 2 && Math.abs(fitSiz.h - data.sh) < 2;
+			const origRect = origElem.isConnected ? origElem.getBoundingClientRect() : null;
+			const origInView = Boolean(
+				origRect &&
+					origRect.width > 0 &&
+					origRect.height > 0 &&
+					origRect.left >= -2 &&
+					origRect.top >= -2 &&
+					origRect.right <= winW + 2 &&
+					origRect.bottom <= winH + 2
+			);
+
+			if (sameAsBase && origInView && !isPinned(_img_element)) {
+				const hasNonSizeMods =
+					rot !== 0 ||
+					(getElData(_img_element, _flipXkey) || 1) !== 1 ||
+					(getElData(_img_element, _flipYkey) || 1) !== 1 ||
+					getOpacityPct(_img_element) !== 100 ||
+					getBrightnessPct(_img_element) !== 100 ||
+					hasEffectMods(_img_element);
+
+				if (!hasNonSizeMods) {
+					if (!src_elem && !isElementModified(_img_element)) {
+						showZoomBadge();
+						_ctx_show = false;
+						return false;
+					}
+					_img_element.classList.remove(_draggedCls);
+					enableAnim(_img_element);
+					if (src_elem) {
+						_zdSuppressBadge = true;
+						clearImgEx(src_elem);
+						_zdSuppressBadge = false;
+					} else {
+						setImageRect();
+						imgRotate(0);
+						restoreElementZIndex(_img_element);
+					}
+					unlockContainers(origElem);
+					_modifiedElements.delete(origElem);
+					if ((!getPanelHost() && !_rightBtnDown) || !origElem.isConnected || isInactiveImageTarget(origElem)) {
+						elementDataMap.delete(origElem);
+					}
+					hideBadgeImmediate();
+					markRcModified();
+					_ctx_show = false;
+					return false;
+				}
+
+				if (data.origSx !== undefined) {
+					_img_element.classList.remove(_draggedCls);
+					enableAnim(_img_element);
+					data.sx = data.origSx;
+					data.sy = data.origSy;
+					zoom(10000, true);
+					markRcModified();
+					_ctx_show = false;
+					return false;
+				}
+			}
+		}
+
+		_img_element.classList.remove(_draggedCls);
+		enableAnim(_img_element);
 
 		if (data) {
 			const scrollOfs = getScrollOffset(_img_element);
@@ -8715,6 +11095,7 @@ function windowFitting(fromCtxMenu) {
 }
 
 function zoomEvent(e) {
+	if (!e.isTrusted) return;
 	if (_isExcludedHost) {
 		detachWheelListeners();
 		return;
@@ -8762,7 +11143,7 @@ function zoomEvent(e) {
 	} else {
 		const origElem = getElData(_img_element, _srckey) || _img_element;
 		const isBg = Boolean(getElData(origElem, _bgsrckey));
-		const isSinglePageImg = _singleImgPage && _img_element.classList.contains(_imgSrcViewCls);
+		const isSinglePageImg = isOwnSrcView(_img_element);
 		const floating = shouldUseFloating(_img_element);
 
 		if ((floating || isSinglePageImg) && _zoom_trackCursor) {
@@ -8902,7 +11283,7 @@ function needsFloatFrame(img) {
 		Boolean(img) &&
 		img.tagName === "IMG" &&
 		Boolean(getElData(img, _srckey)) &&
-		img.style.getPropertyValue("filter") !== ""
+		(img.style.getPropertyValue("filter") !== "" || hasCrop(img) || _cropModeImg === img)
 	);
 }
 
@@ -8913,13 +11294,259 @@ function refreshFloatFrameVisual(img) {
 	const isActive = rec.hover || img.classList.contains("zdImgCls_actionActive");
 	const visuals = isPinned(img) ? _pinFrameVisuals : _floatFrameVisuals;
 	const visual = visuals[rec.panel ? "panel" : isActive ? "hover" : "idle"];
-	rec.frame.style.setProperty("outline", visual.outline, "important");
-	rec.frame.style.setProperty("outline-offset", "0px", "important");
-	rec.frame.style.setProperty("box-shadow", visual.shadow, "important");
+	const host = rec.cropBox || rec.frame;
+	if (host !== rec.frame) {
+		rec.frame.style.setProperty("outline", "none", "important");
+		rec.frame.style.setProperty("box-shadow", "none", "important");
+	}
+	host.style.setProperty("outline", visual.outline, "important");
+	host.style.setProperty("outline-offset", "0px", "important");
+	host.style.setProperty("box-shadow", visual.shadow, "important");
+}
+
+const _cropHandleDirs = ["tl", "t", "tr", "l", "r", "bl", "b", "br"];
+const _cropHandleVecs = {
+	l: [-1, 0],
+	r: [1, 0],
+	t: [0, -1],
+	b: [0, 1],
+	tl: [-1, -1],
+	tr: [1, -1],
+	bl: [-1, 1],
+	br: [1, 1]
+};
+const _cropCursors = ["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"];
+
+function applyCropClip(img) {
+	if (!img) return;
+	if (hasCrop(img) && _cropModeImg !== img) {
+		const c = getCrop(img);
+		const pct = (v) => `${(v * 100).toFixed(3)}%`;
+		img.style.setProperty("clip-path", `inset(${pct(c.t)} ${pct(c.r)} ${pct(c.b)} ${pct(c.l)})`, "important");
+	} else {
+		img.style.removeProperty("clip-path");
+	}
+}
+
+function setCrop(img, crop) {
+	if (!img) return;
+	const next = crop ? { l: crop.l, t: crop.t, r: crop.r, b: crop.b } : null;
+	if (!next || (next.l <= 0 && next.t <= 0 && next.r <= 0 && next.b <= 0)) clearElData(img, _cropkey);
+	else setElData(img, _cropkey, next);
+	applyCropClip(img);
+	syncFloatFrame(img);
+}
+
+function removeCropControls(rec) {
+	if (rec.cropDim) rec.cropDim.forEach((strip) => strip.remove());
+	rec.cropDim = null;
+	if (rec.cropBox) rec.cropBox.querySelectorAll(".zdImgCls_cropHandle, .zdImgCls_cropMove").forEach((el) => el.remove());
+}
+
+function getCropCursor(img, dir) {
+	const [dx, dy] = _cropHandleVecs[dir];
+	const sx = dx * (getElData(img, _flipXkey) || 1);
+	const sy = dy * (getElData(img, _flipYkey) || 1);
+	const rad = ((getElData(img, _rotkey) || 0) * Math.PI) / 180;
+	const vx = sx * Math.cos(rad) - sy * Math.sin(rad);
+	const vy = sx * Math.sin(rad) + sy * Math.cos(rad);
+	const angle = ((Math.atan2(vy, vx) * 180) / Math.PI + 360) % 180;
+	return _cropCursors[Math.round(angle / 45) % 4];
+}
+
+function layoutCropUi(img, rec) {
+	const c = getCrop(img);
+	const pct = (v) => `${(v * 100).toFixed(3)}%`;
+	rec.cropBox.style.setProperty("inset", `${pct(c.t)} ${pct(c.r)} ${pct(c.b)} ${pct(c.l)}`, "important");
+	if (!rec.cropDim) return;
+
+	const mid = pct(1 - c.t - c.b);
+	const layouts = {
+		t: { left: "0", top: "0", width: "100%", height: pct(c.t) },
+		b: { left: "0", top: pct(1 - c.b), width: "100%", height: pct(c.b) },
+		l: { left: "0", top: pct(c.t), width: pct(c.l), height: mid },
+		r: { left: pct(1 - c.r), top: pct(c.t), width: pct(c.r), height: mid }
+	};
+	for (const strip of rec.cropDim) {
+		for (const [prop, value] of Object.entries(layouts[strip.dataset.side])) strip.style.setProperty(prop, value, "important");
+	}
+	rec.cropBox.querySelectorAll(".zdImgCls_cropHandle").forEach((handle) => {
+		handle.style.setProperty("cursor", getCropCursor(img, handle.dataset.h), "important");
+	});
+	const mover = rec.cropBox.querySelector(".zdImgCls_cropMove");
+	if (mover) mover.style.setProperty("pointer-events", hasCrop(img) ? "auto" : "none", "important");
+}
+
+function ensureCropControls(img, rec) {
+	if (!rec.cropDim) {
+		rec.cropDim = ["t", "b", "l", "r"].map((side) => {
+			const strip = document.createElement("div");
+			strip.className = "zdImgCls_cropDim";
+			strip.dataset.side = side;
+			_ownNodes.add(strip);
+			rec.frame.insertBefore(strip, rec.cropBox);
+			return strip;
+		});
+	}
+	if (!rec.cropBox.querySelector(".zdImgCls_cropHandle")) {
+		const mover = document.createElement("div");
+		mover.className = "zdImgCls_cropMove";
+		_ownNodes.add(mover);
+		mover.addEventListener("pointerdown", (e) => startCropDrag(e, img, "m"));
+		rec.cropBox.appendChild(mover);
+		for (const dir of _cropHandleDirs) {
+			const handle = document.createElement("div");
+			handle.className = "zdImgCls_cropHandle";
+			handle.dataset.h = dir;
+			_ownNodes.add(handle);
+			handle.addEventListener("pointerdown", (e) => startCropDrag(e, img, dir));
+			rec.cropBox.appendChild(handle);
+		}
+	}
+}
+
+function syncCropUi(img) {
+	const rec = _floatFrames.get(img);
+	if (!rec) return;
+
+	const active = _cropModeImg === img;
+	if (!active && !hasCrop(img)) {
+		removeCropControls(rec);
+		if (rec.cropBox) rec.cropBox.remove();
+		rec.cropBox = null;
+		return;
+	}
+
+	if (!rec.cropBox) {
+		rec.cropBox = document.createElement("div");
+		rec.cropBox.className = "zdImgCls_cropBox";
+		_ownNodes.add(rec.cropBox);
+		rec.cropBox.style.cssText =
+			"position: absolute !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box !important; pointer-events: none !important; background: transparent !important;";
+		rec.frame.appendChild(rec.cropBox);
+	}
+
+	if (active) ensureCropControls(img, rec);
+	else removeCropControls(rec);
+	layoutCropUi(img, rec);
+}
+
+function startCropDrag(e, img, dir) {
+	if (e.button !== 0 || !img.isConnected) return;
+	e.preventDefault();
+	e.stopPropagation();
+
+	const handle = e.currentTarget;
+	if (handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
+
+	const rect = img.getBoundingClientRect();
+	const cx = rect.left + rect.width / 2;
+	const cy = rect.top + rect.height / 2;
+	const rad = (-(getElData(img, _rotkey) || 0) * Math.PI) / 180;
+	const flipX = getElData(img, _flipXkey) || 1;
+	const flipY = getElData(img, _flipYkey) || 1;
+	const w = img.offsetWidth || 1;
+	const h = img.offsetHeight || 1;
+	const toLocal = (px, py) => {
+		const vx = px - cx;
+		const vy = py - cy;
+		return {
+			x: (vx * Math.cos(rad) - vy * Math.sin(rad)) / flipX / w,
+			y: (vx * Math.sin(rad) + vy * Math.cos(rad)) / flipY / h
+		};
+	};
+
+	const start = getCrop(img);
+	const origin = toLocal(e.clientX, e.clientY);
+	const minX = Math.min(0.5, _cropMinPx / w);
+	const minY = Math.min(0.5, _cropMinPx / h);
+	const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+	const onMove = (ev) => {
+		const p = toLocal(ev.clientX, ev.clientY);
+		const dx = p.x - origin.x;
+		const dy = p.y - origin.y;
+		const next = { ...start };
+		if (dir === "m") {
+			const shiftX = clamp(dx, -start.l, start.r);
+			const shiftY = clamp(dy, -start.t, start.b);
+			next.l = start.l + shiftX;
+			next.r = start.r - shiftX;
+			next.t = start.t + shiftY;
+			next.b = start.b - shiftY;
+		} else {
+			if (dir.includes("l")) next.l = clamp(start.l + dx, 0, 1 - start.r - minX);
+			if (dir.includes("r")) next.r = clamp(start.r - dx, 0, 1 - start.l - minX);
+			if (dir.includes("t")) next.t = clamp(start.t + dy, 0, 1 - start.b - minY);
+			if (dir.includes("b")) next.b = clamp(start.b - dy, 0, 1 - start.t - minY);
+		}
+
+		const isEmpty = next.l <= 0 && next.t <= 0 && next.r <= 0 && next.b <= 0;
+		if (isEmpty) clearElData(img, _cropkey);
+		else setElData(img, _cropkey, next);
+		const rec = _floatFrames.get(img);
+		if (rec && rec.cropBox) layoutCropUi(img, rec);
+	};
+
+	const onEnd = () => {
+		handle.removeEventListener("pointermove", onMove);
+		handle.removeEventListener("pointerup", onEnd);
+		handle.removeEventListener("pointercancel", onEnd);
+		if (handle.releasePointerCapture && handle.hasPointerCapture && handle.hasPointerCapture(e.pointerId)) {
+			handle.releasePointerCapture(e.pointerId);
+		}
+		const shadow = getPanelShadow();
+		if (shadow) updateEffectButtons(shadow);
+	};
+
+	handle.addEventListener("pointermove", onMove);
+	handle.addEventListener("pointerup", onEnd);
+	handle.addEventListener("pointercancel", onEnd);
+}
+
+function startCompare(img) {
+	if (!img || _compareState) return;
+
+	const props = ["filter", "opacity", "image-rendering"];
+	const saved = props.map((name) => [name, img.style.getPropertyValue(name), img.style.getPropertyPriority(name)]);
+	_compareState = { img, saved };
+	img.style.setProperty("filter", "none", "important");
+	img.style.setProperty("opacity", "1", "important");
+	img.style.setProperty("image-rendering", "auto", "important");
+}
+
+function endCompare() {
+	if (!_compareState) return;
+
+	const { img, saved } = _compareState;
+	_compareState = null;
+	for (const [name, value, priority] of saved) {
+		if (value) img.style.setProperty(name, value, priority);
+		else img.style.removeProperty(name);
+	}
+}
+
+function enterCropMode(img) {
+	if (!img || !getElData(img, _srckey) || img.tagName !== "IMG") return false;
+	_cropModeImg = img;
+	applyCropClip(img);
+	ensureFloatFrameObserver();
+	syncFloatFrame(img);
+	return true;
+}
+
+function exitCropMode() {
+	const img = _cropModeImg;
+	if (!img) return;
+	_cropModeImg = null;
+	if (img.isConnected) {
+		applyCropClip(img);
+		syncFloatFrame(img);
+	}
 }
 
 function placeFloatFrame(img, frame) {
-	const wrapper = document.getElementById(_zdExImgId);
+	const wrapper = getExImgWrapper();
 	let host = img;
 	while (host.parentNode && host.parentNode !== wrapper) host = host.parentNode;
 	if (host.parentNode === wrapper && host.nextSibling !== frame) host.after(frame);
@@ -8944,12 +11571,13 @@ function syncFloatFrameGeometry(img) {
 }
 
 function createFloatFrame(img) {
-	const wrapper = document.getElementById(_zdExImgId);
+	const wrapper = getExImgWrapper();
 	if (!wrapper || !wrapper.contains(img)) return;
 
 	const frame = document.createElement("div");
 	frame.className = _floatFrameCls;
 	frame.setAttribute("aria-hidden", "true");
+	_ownNodes.add(frame);
 	frame.style.cssText =
 		"position: absolute !important; margin: 0 !important; padding: 0 !important; border: none !important; box-sizing: border-box !important; background: transparent !important; pointer-events: none !important; overflow: visible !important;";
 
@@ -9007,6 +11635,7 @@ function syncFloatFrame(img) {
 
 	placeFloatFrame(img, rec.frame);
 	syncFloatFrameGeometry(img);
+	syncCropUi(img);
 	refreshFloatFrameVisual(img);
 }
 
@@ -9031,7 +11660,7 @@ function onFloatFrameMutations(records) {
 
 function ensureFloatFrameObserver() {
 	if (!_useFloatFrameOverlay) return;
-	const wrapper = document.getElementById(_zdExImgId);
+	const wrapper = getExImgWrapper();
 	if (!wrapper || wrapper === _floatFrameObserved) return;
 
 	if (_floatFrameObserver) _floatFrameObserver.disconnect();
@@ -9048,7 +11677,7 @@ function ensureFloatFrameObserver() {
 function applyPanelBorder() {
 	if (!getPanelHost() || !_img_element) return;
 
-	if (!getElData(_img_element, _srckey) && isInactiveImageTarget(_img_element)) {
+	if (!getElData(_img_element, _srckey) && !isSwitcherHoverActive(_img_element) && isInactiveImageTarget(_img_element)) {
 		const gRoot = findGalleryRoot(_img_element);
 		if (gRoot) {
 			const nextImg = findActiveGalleryImage(gRoot, _img_element);
@@ -9065,7 +11694,7 @@ function applyPanelBorder() {
 	if (!data || !size) return;
 
 	const isFloating = Boolean(getElData(_img_element, _srckey));
-	const isSingleImgView = _singleImgPage && _img_element.classList.contains(_imgSrcViewCls);
+	const isSingleImgView = isOwnSrcView(_img_element);
 	const isDragged = _img_element.classList.contains(_draggedCls);
 
 	if (isSingleImgView) return;
@@ -9092,11 +11721,15 @@ function applyPanelBorder() {
 		}
 		suppressActivePreviewsForCard(origTarget, card);
 		suppressAnimatedPreviewsForCard(origTarget, card);
+		syncZoomOverlays(origTarget);
+		hideOverlappingImgDuplicates(origTarget);
+		if (!origTarget.hasAttribute("data-zd-sw-active")) registerSwitcherImage(origTarget);
 	} else {
 		restoreIdleVideoPreviews();
+		syncSwitcherPins();
 	}
 
-	let frame = document.getElementById("zd-panel-frame");
+	let frame = getPanelFrame();
 
 	if (isFloating || isDragged) {
 		if (frame) frame.style.setProperty("display", "none", "important");
@@ -9118,9 +11751,10 @@ function applyPanelBorder() {
 
 	if (!frame) {
 		frame = document.createElement("div");
-		frame.id = "zd-panel-frame";
 		frame.style.cssText =
 			"visibility: visible !important; opacity: 1 !important; pointer-events: none !important; position: fixed !important; z-index: 2147483646 !important; box-sizing: border-box !important; margin: 0 !important; padding: 0 !important; background: transparent !important;";
+		_ownNodes.add(frame);
+		_panelFrame = frame;
 		document.body.insertBefore(frame, getExUiAnchor());
 	}
 	raiseAboveHost(frame, _img_element);
@@ -9130,7 +11764,7 @@ function applyPanelBorder() {
 	const isZoomed = Math.abs(size.w - data.sw) > 2 || Math.abs(size.h - data.sh) > 2;
 	const rot = getElData(_img_element, _rotkey) || 0;
 
-	const rect = _img_element.getBoundingClientRect();
+	const rect = getSwitcherLayoutRect(_img_element);
 	const cx = rect.left + rect.width / 2;
 	const cy = rect.top + rect.height / 2;
 
@@ -9258,8 +11892,11 @@ function applyPanelBorder() {
 
 function removePanelBorder() {
 	_previewLeaveTarget = null;
-	const frame = document.getElementById("zd-panel-frame");
-	if (frame) frame.remove();
+	const frame = _panelFrame;
+	if (frame) {
+		frame.remove();
+		_panelFrame = null;
+	}
 
 	if (!_img_element) return;
 
@@ -9268,6 +11905,7 @@ function removePanelBorder() {
 	if (!src_elem && !isElementModified(targetEl)) {
 		clearBorderStyles(targetEl);
 		restoreIdleVideoPreviews();
+		syncSwitcherPins();
 		return;
 	}
 
@@ -9275,7 +11913,7 @@ function removePanelBorder() {
 	targetEl.style.setProperty("transition", "none", "important");
 	clearBorderStyles(targetEl);
 
-	const isSingleImgView = _singleImgPage && targetEl.classList.contains(_imgSrcViewCls);
+	const isSingleImgView = isOwnSrcView(targetEl);
 
 	if (src_elem) {
 		const data = getElData(targetEl, _firstkey);
@@ -9369,7 +12007,7 @@ function removePanelBorder() {
 function ensureFloating() {
 	if (!_img_element || _img_element.tagName.toUpperCase() === "CANVAS") return;
 
-	if (_singleImgPage && _img_element.classList.contains(_imgSrcViewCls)) {
+	if (isOwnSrcView(_img_element)) {
 		applyPanelBorder();
 		return;
 	}
@@ -9380,7 +12018,9 @@ function ensureFloating() {
 		if (!bData) return;
 
 		if (_img_element.isConnected) {
-			const curRect = _img_element.getBoundingClientRect();
+			const curRect = _img_element.classList.contains("fullscreen")
+				? _img_element.getBoundingClientRect()
+				: getRestRect(_img_element);
 			if (curRect.width > 0 && curRect.height > 0) {
 				const isBg = Boolean(getElData(_img_element, _bgsrckey));
 				const boxW = _img_element.offsetWidth || curRect.width;
@@ -9433,9 +12073,9 @@ async function ctxZoomCustom() {
 
 	const panel = document.createElement("div");
 	_panelHover = false;
-	panel.id = _zdPanelId;
+	_ownNodes.add(panel);
 	panel.style.cssText =
-		"display: block !important; visibility: visible !important; opacity: 1 !important; position: fixed !important; top: 20px; right: 20px; z-index: 2147483647 !important;";
+		"display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; position: fixed !important; top: 20px; right: 20px; z-index: 2147483647 !important;";
 
 	const shadowRoot = panel.attachShadow({ mode: "closed" });
 	_panelShadow = shadowRoot;
@@ -9489,7 +12129,7 @@ async function ctxZoomCustom() {
 		shadowRoot.querySelectorAll(".zd-panel-label").forEach((label) => {
 			const row = label.parentElement;
 			if (!row) return;
-			row.querySelectorAll("input").forEach((input) => input.setAttribute("aria-label", label.textContent));
+			row.querySelectorAll("input:not(.zd-rot-ghost)").forEach((input) => input.setAttribute("aria-label", label.textContent));
 		});
 
 		shadowRoot.querySelector("#zd-sl-zoom").value = curZoom;
@@ -9504,18 +12144,16 @@ async function ctxZoomCustom() {
 		shadowRoot.querySelector("#zd-num-opac").value = curOpac;
 		shadowRoot.querySelector("#zd-sl-bright").value = curBright;
 		shadowRoot.querySelector("#zd-num-bright").value = curBright;
+		const initFx = getFilterEffects(_img_element);
+		for (const row of _fxRows) {
+			shadowRoot.querySelector(`#zd-sl-${row.key}`).value = initFx[row.fx];
+			shadowRoot.querySelector(`#zd-num-${row.key}`).value = initFx[row.fx];
+		}
 		updateEffectButtons(shadowRoot);
 		updatePanelMeta(shadowRoot);
 
+		_panelHost = panel;
 		document.body.appendChild(panel);
-
-		requestAnimationFrame(() => {
-			if (panel.isConnected) {
-				const rect = panel.getBoundingClientRect();
-				panel.style.left = `${rect.left}px`;
-				panel.style.right = "auto";
-			}
-		});
 	} catch (error) {
 		console.error("[Zoom & Drag] Error loading panel.html:", error);
 		_panelShadow = null;
@@ -9525,12 +12163,76 @@ async function ctxZoomCustom() {
 
 	ctxZoomCustom.isBuilding = false;
 
-	shadowRoot.querySelectorAll(".zd-panel-label").forEach((label) => {
-		if (label.scrollWidth > label.clientWidth) {
-			label.title = label.textContent;
-			label.style.cursor = "help";
+	const snapPx = (v) => {
+		const dpr = window.devicePixelRatio || 1;
+		return Math.round(v * dpr) / dpr;
+	};
+
+	const snapPanelPos = () => {
+		if (!panel.isConnected) return;
+		const rect = panel.getBoundingClientRect();
+		panel.style.left = `${snapPx(rect.left)}px`;
+		panel.style.top = `${snapPx(rect.top)}px`;
+		panel.style.right = "auto";
+	};
+
+	const panelHeader = shadowRoot.getElementById("zd-panel-header");
+	let panelBaseWidth = 0;
+	let lastPanelSb = -1;
+	const syncPanelScrollbar = () => {
+		if (!panel.isConnected) return;
+		const hasScroll = panel.scrollHeight > panel.clientHeight;
+		const cs = getComputedStyle(panel);
+		const borderW = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) || 0;
+		const panelW = panel.getBoundingClientRect().width;
+		const headerW = panelHeader ? panelHeader.getBoundingClientRect().width : 0;
+		const innerW = headerW > 0 ? headerW : panel.clientWidth;
+		const rawSb = hasScroll ? Math.max(0, panelW - innerW - borderW) : 0;
+		const sb = rawSb >= 1 ? Math.round(rawSb * 100) / 100 : 0;
+		if (Math.abs(sb - lastPanelSb) < 0.05) return;
+		lastPanelSb = sb;
+
+		if (!sb) {
+			panel.style.setProperty("--zd-pad-r", "20px");
+			panel.style.removeProperty("min-width");
+			panelBaseWidth = panelW;
+			return;
+		}
+
+		const base = panelBaseWidth || Math.max(420, panelW - sb);
+		const absorbed = Math.min(sb, 14);
+		const extra = sb - absorbed;
+		panel.style.setProperty("--zd-pad-r", `${20 - absorbed}px`);
+		if (extra > 0) panel.style.setProperty("min-width", `${base + extra}px`, "important");
+		else panel.style.removeProperty("min-width");
+	};
+
+	const panelInertObserver = protectOwnUiFromInert(panel);
+	const panelScrollbarObserver = new ResizeObserver(syncPanelScrollbar);
+	panelScrollbarObserver.observe(panel);
+
+	requestAnimationFrame(() => {
+		if (panel.isConnected) {
+			syncPanelScrollbar();
+			snapPanelPos();
 		}
 	});
+
+	const markTruncatedLabels = () => {
+		shadowRoot.querySelectorAll(".zd-panel-label").forEach((label) => {
+			if (label.scrollWidth > label.clientWidth) {
+				label.title = label.textContent;
+				label.style.cursor = "help";
+			}
+		});
+		shadowRoot.querySelectorAll(".zd-fx-btn").forEach((btn) => {
+			const span = btn.querySelector("span");
+			if (!span) return;
+			if (span.scrollWidth > span.clientWidth) btn.title = span.textContent;
+			else btn.removeAttribute("title");
+		});
+	};
+	markTruncatedLabels();
 
 	panel.addEventListener("mouseleave", () => {
 		_panelHover = false;
@@ -9543,6 +12245,27 @@ async function ctxZoomCustom() {
 		applyPanelBorder();
 		triggerFrameTransitionSync(500);
 	});
+
+	const isEmptyPanelArea = (target, e) => {
+		const panelRect = panel.getBoundingClientRect();
+		if (e.clientX >= panelRect.left + panel.clientLeft + panel.clientWidth) return false;
+		if (target.closest(".zd-panel-row, .zd-filter-head, .zd-menu, #zd-toast")) return false;
+		if (
+			target.classList.contains("zd-panel-body") ||
+			target.id === "zd-filter-body" ||
+			target.classList.contains("zd-panel-footer")
+		) {
+			const r = target.getBoundingClientRect();
+			const cs = getComputedStyle(target);
+			const inInner =
+				e.clientX >= r.left + parseFloat(cs.paddingLeft) &&
+				e.clientX <= r.right - parseFloat(cs.paddingRight) &&
+				e.clientY >= r.top + parseFloat(cs.paddingTop) &&
+				e.clientY <= r.bottom - parseFloat(cs.paddingBottom);
+			return !inInner;
+		}
+		return true;
+	};
 
 	shadowRoot.addEventListener("mousedown", (e) => {
 		if (_img_element && !getElData(_img_element, _srckey) && !isElementModified(_img_element)) {
@@ -9557,8 +12280,12 @@ async function ctxZoomCustom() {
 		if (target.tagName.toUpperCase() === "INPUT" || (target.id && (target.id.includes("opac") || target.id.includes("bright")))) {
 			return;
 		}
+		if (target.closest(".zd-menu")) return;
 		if (target.id === "zd-panel-header" || target.closest("#zd-panel-header")) return;
-		ensureFloating();
+		if (e.button === 0 && isEmptyPanelArea(target, e)) {
+			e.preventDefault();
+			startPanelDrag(e);
+		}
 	});
 
 	const onOutsideAction = (e) => {
@@ -9575,10 +12302,11 @@ async function ctxZoomCustom() {
 
 	const stopProp = (e) => e.stopPropagation();
 	[
-		"mousedown", "mouseup", "pointerdown", "pointerup", "wheel",
-		"click", "dblclick", "contextmenu", "keydown", "keyup", "keypress",
+		..._ownUiShieldEvts, "touchmove", "wheel",
+		"keydown", "keyup", "keypress",
 		"beforeinput", "input", "compositionstart", "compositionupdate", "compositionend"
 	].forEach((evt) => shadowRoot.addEventListener(evt, stopProp));
+	[..._ownUiShieldEvts, "touchmove", "wheel"].forEach((evt) => panel.addEventListener(evt, stopProp));
 
 	const focusEvts = ["focusin", "focusout", "focus", "blur"];
 	const shieldFocus = (e) => {
@@ -9594,6 +12322,7 @@ async function ctxZoomCustom() {
 	focusEvts.forEach((evt) => window.addEventListener(evt, shieldFocus, true));
 
 	const getInputStep = (id, shift) => {
+		if (id.includes("blur")) return shift ? 0.1 : 0.02;
 		if (!shift) return 1;
 		if (id.includes("rot")) return 15;
 		if (id.includes("width")) return 100;
@@ -9607,7 +12336,7 @@ async function ctxZoomCustom() {
 		const minStr = target === els.zSl ? els.zNum.min : target.min;
 		const min = minStr !== "" ? Number(minStr) : -Infinity;
 		const max = target.max !== "" ? Number(target.max) : Infinity;
-		const next = Math.min(max, Math.max(min, val + dir * getInputStep(target.id, shift)));
+		const next = Math.round(Math.min(max, Math.max(min, val + dir * getInputStep(target.id, shift))) * 1000) / 1000;
 		if (next === val) return;
 		target.value = next;
 		target.dispatchEvent(new Event("input"));
@@ -9648,11 +12377,10 @@ async function ctxZoomCustom() {
 	shadowRoot.addEventListener(
 		"wheel",
 		(e) => {
-			e.preventDefault();
 			const target = e.target;
-			if (target.tagName === "INPUT" && (target.type === "range" || target.type === "number")) {
-				stepInput(target, e.deltaY < 0 ? 1 : -1, e.shiftKey);
-			}
+			const isStepInput = target.tagName === "INPUT" && (target.type === "range" || target.type === "number");
+			if (isStepInput || panel.scrollHeight <= panel.clientHeight) e.preventDefault();
+			if (isStepInput) stepInput(target, e.deltaY < 0 ? 1 : -1, e.shiftKey);
 		},
 		{ passive: false }
 	);
@@ -9710,7 +12438,12 @@ async function ctxZoomCustom() {
 		oSl: shadowRoot.getElementById("zd-sl-opac"),
 		oNum: shadowRoot.getElementById("zd-num-opac"),
 		bSl: shadowRoot.getElementById("zd-sl-bright"),
-		bNum: shadowRoot.getElementById("zd-num-bright")
+		bNum: shadowRoot.getElementById("zd-num-bright"),
+		fxRows: _fxRows.map((row) => ({
+			...row,
+			sl: shadowRoot.getElementById(`zd-sl-${row.key}`),
+			num: shadowRoot.getElementById(`zd-num-${row.key}`)
+		}))
 	};
 
 	const header = shadowRoot.getElementById("zd-panel-header");
@@ -9719,13 +12452,18 @@ async function ctxZoomCustom() {
 	let dragOffsetX = 0;
 	let dragOffsetY = 0;
 
-	header.addEventListener("mousedown", (e) => {
-		if (e.target === btnX) return;
+	const startPanelDrag = (e) => {
 		isDraggingPanel = true;
 		header.style.cursor = "grabbing";
+		panel.style.setProperty("cursor", "grabbing", "important");
 		const rect = panel.getBoundingClientRect();
 		dragOffsetX = e.clientX - rect.left;
 		dragOffsetY = e.clientY - rect.top;
+	};
+
+	header.addEventListener("mousedown", (e) => {
+		if (e.target === btnX) return;
+		startPanelDrag(e);
 	});
 
 	const onPanelMove = (e) => {
@@ -9734,8 +12472,8 @@ async function ctxZoomCustom() {
 			return;
 		}
 		if (!isDraggingPanel) return;
-		panel.style.left = `${e.clientX - dragOffsetX}px`;
-		panel.style.top = `${e.clientY - dragOffsetY}px`;
+		panel.style.left = `${snapPx(e.clientX - dragOffsetX)}px`;
+		panel.style.top = `${snapPx(e.clientY - dragOffsetY)}px`;
 		panel.style.right = "auto";
 	};
 
@@ -9747,11 +12485,22 @@ async function ctxZoomCustom() {
 		if (isDraggingPanel) {
 			isDraggingPanel = false;
 			header.style.cursor = "grab";
+			panel.style.removeProperty("cursor");
 		}
+	};
+
+	const onPanelResize = () => {
+		if (!getPanelHost()) {
+			window.removeEventListener("resize", onPanelResize);
+			return;
+		}
+		syncPanelScrollbar();
+		if (!isDraggingPanel) snapPanelPos();
 	};
 
 	window.addEventListener("mousemove", onPanelMove, true);
 	window.addEventListener("mouseup", onPanelUp, true);
+	window.addEventListener("resize", onPanelResize);
 
 	let rafId = null;
 
@@ -9836,14 +12585,29 @@ async function ctxZoomCustom() {
 
 		const opac = parseInt(els.oNum.value, 10) || 100;
 		const bright = parseInt(els.bNum.value, 10) || 100;
+		const fx = getFilterEffects(_img_element);
+		for (const row of els.fxRows) {
+			const val = parseFloat(row.num.value);
+			fx[row.fx] = Number.isFinite(val) ? Math.round(Math.min(row.max, Math.max(row.min, val)) * 100) / 100 : row.def;
+		}
 
-		if (opac !== 100 || bright !== 100 || getElData(_img_element, _srckey)) {
+		if (opac !== 100 || bright !== 100 || hasFxAdjustments(fx) || getElData(_img_element, _srckey)) {
 			ensureFloating();
 		}
 
 		ensureElevatedZIndex(_img_element);
 
-		applyFilterAndOpacity(_img_element, opac, bright);
+		applyFilterAndOpacity(_img_element, opac, bright, fx);
+
+		const reflect = (sl, num, val) => {
+			if (num.matches(":focus-visible")) return;
+			sl.value = num.value = val;
+			updateSliderFill(sl);
+		};
+		reflect(els.oSl, els.oNum, opac);
+		reflect(els.bSl, els.bNum, bright);
+		els.fxRows.forEach((row) => reflect(row.sl, row.num, fx[row.fx]));
+		updateEffectButtons(shadowRoot);
 
 		if (!getElData(_img_element, _srckey)) {
 			if (isElementModified(_img_element)) {
@@ -9857,7 +12621,7 @@ async function ctxZoomCustom() {
 
 		applyPanelBorder();
 
-		if (_singleImgPage && _img_element.classList.contains(_imgSrcViewCls)) {
+		if (isOwnSrcView(_img_element)) {
 			const size = getElData(_img_element, _sizekey);
 			if (size) checkSingleImgActivation(_img_element, size.w, size.h);
 		}
@@ -9967,6 +12731,7 @@ async function ctxZoomCustom() {
 	sync(els.rSl, els.rNum, "rot", 0, -180, 180);
 	sync(els.oSl, els.oNum, "filter", 100, 10, 100);
 	sync(els.bSl, els.bNum, "filter", 100, 10, 200);
+	els.fxRows.forEach((row) => sync(row.sl, row.num, "filter", row.def, row.min, row.max));
 
 	const bindMiniReset = (btnId, inputEl, defaultVal) => {
 		const btn = shadowRoot.getElementById(btnId);
@@ -9989,6 +12754,7 @@ async function ctxZoomCustom() {
 	bindMiniReset("zd-btn-reset-rot", els.rNum, 0);
 	bindMiniReset("zd-btn-reset-opac", els.oNum, 100);
 	bindMiniReset("zd-btn-reset-bright", els.bNum, 100);
+	els.fxRows.forEach((row) => bindMiniReset(`zd-btn-reset-${row.key}`, row.num, row.def));
 
 	const btnFlipH = shadowRoot.getElementById("zd-btn-flip-h");
 	const btnFlipV = shadowRoot.getElementById("zd-btn-flip-v");
@@ -10041,6 +12807,179 @@ async function ctxZoomCustom() {
 	shadowRoot.getElementById("zd-btn-gray").addEventListener("click", () => handleEffect("gray"));
 	shadowRoot.getElementById("zd-btn-pixel").addEventListener("click", () => handleEffect("pixel"));
 
+	shadowRoot.getElementById("zd-btn-reset-filters").addEventListener("click", () => {
+		if (!_img_element) {
+			const target = getActiveImageTarget(false);
+			if (target) setZoom(target, null, true);
+			else return;
+		}
+		_zdSuppressBadge = true;
+		disableAnim(_img_element);
+		syncBaseRect(_img_element);
+		els.oSl.value = els.oNum.value = 100;
+		els.bSl.value = els.bNum.value = 100;
+		els.fxRows.forEach((row) => {
+			row.sl.value = row.num.value = row.def;
+		});
+		[els.oSl, els.bSl, ...els.fxRows.map((row) => row.sl)].forEach(updateSliderFill);
+		applyFilterAndOpacity(_img_element, 100, 100, normalizeEffects(null));
+		updateEffectButtons(shadowRoot);
+		applyPanelBorder();
+		hideBadgeImmediate();
+		_zdSuppressBadge = false;
+	});
+
+	const filterToggle = shadowRoot.getElementById("zd-btn-filters");
+	const filterBody = shadowRoot.getElementById("zd-filter-body");
+	const setFiltersOpen = (open) => {
+		filterBody.hidden = !open;
+		filterToggle.setAttribute("aria-expanded", String(open));
+		syncPanelScrollbar();
+		if (open) markTruncatedLabels();
+	};
+	filterToggle.addEventListener("click", () => {
+		setFiltersOpen(filterBody.hidden);
+		savePanelPrefs();
+	});
+
+	shadowRoot.getElementById("zd-btn-fit").addEventListener("click", () => {
+		if (!_img_element) {
+			const target = getActiveImageTarget(false);
+			if (target) setZoom(target, null, true);
+			else return;
+		}
+		windowFitting();
+		syncPanelValues();
+		applyPanelBorder();
+	});
+
+	const compareBtn = shadowRoot.getElementById("zd-btn-compare");
+	const beginCompare = () => {
+		if (!_img_element) {
+			const target = getActiveImageTarget(false);
+			if (target) setZoom(target, null, true);
+			else return;
+		}
+		startCompare(_img_element);
+		updateEffectButtons(shadowRoot);
+	};
+	const stopCompare = () => {
+		if (!_compareState) return;
+		endCompare();
+		updateEffectButtons(shadowRoot);
+	};
+	compareBtn.addEventListener("pointerdown", (e) => {
+		if (e.button !== 0) return;
+		if (compareBtn.setPointerCapture) compareBtn.setPointerCapture(e.pointerId);
+		beginCompare();
+	});
+	["pointerup", "pointercancel", "lostpointercapture", "blur"].forEach((type) => compareBtn.addEventListener(type, stopCompare));
+	compareBtn.addEventListener("keydown", (e) => {
+		if ((e.key !== " " && e.key !== "Enter") || e.repeat) return;
+		e.preventDefault();
+		beginCompare();
+	});
+	compareBtn.addEventListener("keyup", (e) => {
+		if (e.key === " " || e.key === "Enter") stopCompare();
+	});
+
+	const rotMarks = [...shadowRoot.querySelectorAll(".zd-rot-ghost")];
+
+	const markAt = (e) =>
+		rotMarks.find((ghost) => {
+			const r = ghost.getBoundingClientRect();
+			const thumb = parseFloat(getComputedStyle(els.rSl).getPropertyValue("--zd-thumb")) || 20;
+			const center = r.left + thumb / 2 + (r.width - thumb) * ((Number(ghost.dataset.deg) + 180) / 360);
+			return Math.abs(e.clientX - center) <= 9 && Math.abs(e.clientY - (r.top + r.height / 2)) <= 12;
+		});
+
+	const markTip = (mark) => {
+		if (!mark) return "";
+		const deg = Number(mark.dataset.deg);
+		return deg < 0 ? `\u2212${Math.abs(deg)}\u00B0` : `+${deg}\u00B0`;
+	};
+	const setHotMark = (hot) => {
+		rotMarks.forEach((mark) => mark.classList.toggle("zd-hot", mark === hot));
+		const tip = markTip(hot);
+		if (tip) {
+			if (els.rSl.title !== tip) els.rSl.title = tip;
+		} else if (els.rSl.hasAttribute("title")) {
+			els.rSl.removeAttribute("title");
+		}
+	};
+
+	let rotPress = null;
+	els.rSl.addEventListener("pointerdown", (e) => {
+		if (els.rSl.hasAttribute("title")) els.rSl.removeAttribute("title");
+		const mark = e.button === 0 ? markAt(e) : null;
+		rotPress = mark
+			? {
+					deg: Number(mark.dataset.deg),
+					before: parseInt(els.rNum.value, 10) || 0,
+					x: e.clientX,
+					y: e.clientY,
+					time: performance.now(),
+					down: true,
+					moved: false
+				}
+			: null;
+		if (!rotPress) return;
+		const press = rotPress;
+		window.addEventListener("pointerup", () => (press.down = false), { once: true, capture: true });
+	});
+	els.rSl.addEventListener(
+		"input",
+		(e) => {
+			if (!e.isTrusted || !rotPress || !rotPress.down || rotPress.moved) return;
+			e.stopImmediatePropagation();
+			els.rSl.value = rotPress.before;
+		},
+		true
+	);
+	els.rSl.addEventListener("click", (e) => {
+		const press = rotPress;
+		rotPress = null;
+		if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6 || performance.now() - press.time > 600) return;
+		els.rSl.value = press.deg;
+		els.rSl.dispatchEvent(new Event("input", { bubbles: true }));
+	});
+	els.rSl.addEventListener("pointercancel", () => {
+		rotPress = null;
+	});
+	els.rSl.addEventListener("pointermove", (e) => {
+		if (rotPress && rotPress.down && !rotPress.moved && Math.hypot(e.clientX - rotPress.x, e.clientY - rotPress.y) > 6) {
+			rotPress.moved = true;
+		}
+		if (e.buttons) return;
+		setHotMark(markAt(e));
+	});
+	els.rSl.addEventListener("pointerleave", () => setHotMark(null));
+
+	shadowRoot.getElementById("zd-btn-crop").addEventListener("click", async () => {
+		if (!_img_element) {
+			const target = getActiveImageTarget(false);
+			if (target) setZoom(target, null, true);
+			else return;
+		}
+		if (_cropModeImg) {
+			exitCropMode();
+		} else {
+			const imgBefore = _img_element;
+			if (!(await ensureStylesLoaded())) return;
+			if (!getPanelHost() || _img_element !== imgBefore || !_img_element?.isConnected || _cropModeImg) return;
+			ensureFloating();
+			enterCropMode(_img_element);
+		}
+		updateEffectButtons(shadowRoot);
+		applyPanelBorder();
+	});
+
+	shadowRoot.getElementById("zd-btn-reset-crop").addEventListener("click", () => {
+		if (!_img_element) return;
+		setCrop(_img_element, null);
+		updateEffectButtons(shadowRoot);
+	});
+
 	const handlePin = () => {
 		if (!_img_element) {
 			const target = getActiveImageTarget(false);
@@ -10069,10 +13008,18 @@ async function ctxZoomCustom() {
 	let currentGalleryRoot = findGalleryRoot(initialOrigImg);
 	let currentOuterRoot = findOuterGalleryRoot(initialOrigImg);
 	let currentFixedOverlay = findFixedOverlayRoot(initialOrigImg);
+	let currentInModalGallery =
+		isModalOrOverlayGallery(currentOuterRoot || currentGalleryRoot) || Boolean(currentFixedOverlay);
+	let currentInMultiSlide = Boolean(initialOrigImg && isMultiSlideCarousel(initialOrigImg, currentGalleryRoot));
+	const syncGalleryMeta = (img, root, outer, fixedOv) => {
+		currentInModalGallery = isModalOrOverlayGallery(outer || root) || Boolean(fixedOv);
+		currentInMultiSlide = Boolean(img && img.isConnected && isMultiSlideCarousel(img, root));
+	};
 	let currentSwapSlot =
 		(_img_element && getElData(_img_element, _srckey) && getElData(_img_element, _swapSlotkey)) ||
 		findSwapSlotContainer(initialOrigImg);
 	let initialSrc = getStableImgId(initialOrigImg);
+	let initialBaseUrl = getBaseMediaUrl(initialOrigImg);
 	let initialOrigRect = getDocRect(initialOrigImg);
 	let currentlyObservedImg = _img_element;
 
@@ -10121,7 +13068,7 @@ async function ctxZoomCustom() {
 	const syncPageScale = () => {
 		const el = _img_element;
 		if (!el || !el.isConnected || getElData(el, _srckey) || _dragParam || _rotParam || _zoomParam) return;
-		if (_singleImgPage && el.classList.contains(_imgSrcViewCls)) return;
+		if (isOwnSrcView(el)) return;
 
 		const data = getElData(el, _firstkey);
 		const size = getElData(el, _sizekey);
@@ -10144,9 +13091,9 @@ async function ctxZoomCustom() {
 	const syncFrameIfActive = () => {
 		syncUnmodifiedBaseSize(true);
 		syncPageScale();
-		const activeFrame = document.getElementById("zd-panel-frame");
+		const activeFrame = getPanelFrame();
 		if (activeFrame && activeFrame.style.display !== "none" && _img_element && _img_element.isConnected) {
-			const r = _img_element.getBoundingClientRect();
+			const r = getSwitcherLayoutRect(_img_element);
 			const rectStr = `${r.left.toFixed(2)}_${r.top.toFixed(2)}_${r.width.toFixed(2)}_${r.height.toFixed(2)}`;
 			if (rectStr !== _lastSyncedRectStr) {
 				_lastSyncedRectStr = rectStr;
@@ -10219,7 +13166,7 @@ async function ctxZoomCustom() {
 	};
 
 	const isPanelFrameVisible = () => {
-		const activeFrame = document.getElementById("zd-panel-frame");
+		const activeFrame = getPanelFrame();
 		return Boolean(activeFrame && (activeFrame.style.display !== "none" || panel.matches(":hover") || panelHasFocus()));
 	};
 
@@ -10265,7 +13212,7 @@ async function ctxZoomCustom() {
 				if (!isElementModified(_img_element)) {
 					const data = getElData(_img_element, _firstkey);
 					if (data?.origStyle && !isZdTransitionLock(_img_element)) {
-						data.origStyle.transform = _img_element.style.transform;
+						data.origStyle.transform = getRestInlineTransform(_img_element);
 						data.origStyle.transformOrigin = _img_element.style.transformOrigin;
 					}
 					syncUnmodifiedBaseSize();
@@ -10325,8 +13272,12 @@ async function ctxZoomCustom() {
 	let panelCheckInterval = 0;
 
 	const cleanupPanelObservers = () => {
+		endCompare();
+		exitCropMode();
+		if (_panelHost === panel) _panelHost = null;
 		if (_panelShadow === shadowRoot) _panelShadow = null;
 		if (_panelCleanup === cleanupPanelObservers) _panelCleanup = null;
+		_panelPrefsSync = null;
 		if (panelCheckInterval) {
 			clearInterval(panelCheckInterval);
 			panelCheckInterval = 0;
@@ -10341,6 +13292,8 @@ async function ctxZoomCustom() {
 		}
 		frameSyncObserver.disconnect();
 		frameResizeObserver.disconnect();
+		if (panelInertObserver) panelInertObserver.disconnect();
+		panelScrollbarObserver.disconnect();
 		window.removeEventListener("scroll", syncFrameIfActive, { capture: true });
 		window.removeEventListener("resize", syncFrameIfActive);
 		window.removeEventListener("transitionrun", onTransitionOrHoverChange, { capture: true });
@@ -10350,6 +13303,7 @@ async function ctxZoomCustom() {
 		window.removeEventListener("mouseout", onTransitionOrHoverChange, { capture: true });
 		window.removeEventListener("mousemove", onPanelMove, true);
 		window.removeEventListener("mouseup", onPanelUp, true);
+		window.removeEventListener("resize", onPanelResize);
 		window.removeEventListener("mousedown", onOutsideAction, true);
 		window.removeEventListener("mousedown", onMenuOutsideClick, true);
 		focusEvts.forEach((evt) => window.removeEventListener(evt, shieldFocus, true));
@@ -10366,15 +13320,23 @@ async function ctxZoomCustom() {
 	btnX.addEventListener("click", closePanel);
 	shadowRoot.getElementById("zd-btn-close").addEventListener("click", closePanel);
 
+	const resetFxInputs = () => {
+		els.fxRows.forEach((row) => {
+			row.sl.value = row.num.value = row.def;
+		});
+	};
+
 	shadowRoot.getElementById("zd-btn-reset").addEventListener("click", () => {
+		exitCropMode();
 		if (_singleImgPage && _zoom_ivpDrag) {
-			const nimg = document.querySelector(`.${_imgSrcViewCls}`);
+			const nimg = getSrcViewImg();
 			if (nimg) {
 				setZoom(nimg, null, true);
 				els.zSl.value = els.zNum.value = 100;
 				els.rSl.value = els.rNum.value = 0;
 				els.oSl.value = els.oNum.value = 100;
 				els.bSl.value = els.bNum.value = 100;
+				resetFxInputs();
 
 				unpinImage(nimg);
 				nimg.classList.remove(_draggedCls);
@@ -10447,7 +13409,7 @@ async function ctxZoomCustom() {
 		};
 		finalImg.addEventListener("transitionend", onTransitionEnd);
 
-		const isFinalVisible = !sourceFullyReset && isImageShownInViewport(finalImg, true);
+		const isFinalVisible = !sourceFullyReset && (isImageShownInViewport(finalImg, true) || isSwitcherHoverActive(finalImg));
 		_lastResetElement = isFinalVisible ? finalImg : null;
 		const nextTarget = findNextModifiedImage(finalImg);
 
@@ -10470,8 +13432,9 @@ async function ctxZoomCustom() {
 			els.rSl.value = els.rNum.value = 0;
 			els.oSl.value = els.oNum.value = 100;
 			els.bSl.value = els.bNum.value = 100;
+			resetFxInputs();
 
-			[els.zSl, els.wSl, els.rSl, els.oSl, els.bSl].forEach((slider) => {
+			[els.zSl, els.wSl, els.rSl, els.oSl, els.bSl, ...els.fxRows.map((row) => row.sl)].forEach((slider) => {
 				if (slider) updateSliderFill(slider);
 			});
 
@@ -10506,9 +13469,22 @@ async function ctxZoomCustom() {
 			: isNotice
 				? "background: #f5a623; color: #1a1a1a;"
 				: "background: #e63946; color: #fff;";
-		toast.style.cssText = `margin: 0 20px 16px 20px; padding: 10px 12px; border-radius: 6px; font-size: 12px; line-height: 1.4; ${toastColors} white-space: pre-line; word-break: break-word; width: 0; min-width: calc(100% - 40px); box-sizing: border-box;`;
+		toast.style.cssText = `margin: 0 var(--zd-pad-r, 20px) 16px 20px; padding: 10px 12px; border-radius: 6px; font-size: 12px; line-height: 1.4; ${toastColors} white-space: pre-line; word-break: break-word; width: 0; min-width: calc(100% - 20px - var(--zd-pad-r, 20px)); box-sizing: border-box;`;
 		shadowRoot.appendChild(toast);
-		setTimeout(() => toast.remove(), isSuccess ? _toastSuccessDurationMs : _toastDurationMs);
+		syncPanelScrollbar();
+		setTimeout(() => {
+			toast.remove();
+			syncPanelScrollbar();
+		}, isSuccess ? _toastSuccessDurationMs : _toastDurationMs);
+	};
+
+	let exportFormat = "png";
+	let exportQuality = 92;
+	let useOrigName = false;
+
+	const savePanelPrefs = () => {
+		const filtersOpen = !shadowRoot.getElementById("zd-filter-body").hidden;
+		browser.storage.local.set({ panelPrefs: { exportFormat, exportQuality, useOrigName, filtersOpen } }).catch(() => {});
 	};
 
 	const exportErrorMsg = () =>
@@ -10569,7 +13545,8 @@ async function ctxZoomCustom() {
 			const flipY = getElData(_img_element, _flipYkey) || 1;
 			const baseFilter = getBaseFilter(_img_element);
 			const baseOpacity = getBaseOpacity(_img_element);
-			const effectsFilter = getExportEffectsFilter(_img_element);
+			const fxState = getFilterEffects(_img_element);
+			const crop = getCrop(_img_element);
 			const smoothing = !isPixelMode(_img_element);
 			const fitStyle = window.getComputedStyle(_img_element);
 			const fitMode = fitStyle.objectFit || "fill";
@@ -10578,8 +13555,12 @@ async function ctxZoomCustom() {
 			const rad = (rot * Math.PI) / 180;
 			const cosA = Math.abs(Math.cos(rad));
 			const sinA = Math.abs(Math.sin(rad));
-			const canvasW = targetW * cosA + targetH * sinA;
-			const canvasH = targetW * sinA + targetH * cosA;
+			const cropW = Math.max(1, targetW * (1 - crop.l - crop.r));
+			const cropH = Math.max(1, targetH * (1 - crop.t - crop.b));
+			const cropShiftX = (targetW * (crop.l - crop.r)) / 2;
+			const cropShiftY = (targetH * (crop.t - crop.b)) / 2;
+			const canvasW = cropW * cosA + cropH * sinA;
+			const canvasH = cropW * sinA + cropH * cosA;
 
 			const exportScale = Math.min(
 				1,
@@ -10594,15 +13575,7 @@ async function ctxZoomCustom() {
 
 			const srcImg = getElData(_img_element, _srckey) || _img_element;
 			const bgUrl = getElData(srcImg, _bgsrckey);
-			const originalUrl = bgUrl || srcImg.currentSrc || srcImg.src;
-			const upgradedSrcsetUrl =
-				!bgUrl &&
-				_srcsetState.get(_img_element)?.upgraded &&
-				_img_element.currentSrc &&
-				_img_element.currentSrc !== originalUrl
-					? _img_element.currentSrc
-					: "";
-			const hiResUrl = _img_element.getAttribute(_hiResAttr) || upgradedSrcsetUrl;
+			const { original: originalUrl, hiRes: hiResUrl } = getImageUrlInfo(_img_element);
 			let hiResFailed = false;
 
 			const drawToBlob = (source) =>
@@ -10615,13 +13588,14 @@ async function ctxZoomCustom() {
 							ctx.fillRect(0, 0, canvas.width, canvas.height);
 						}
 						ctx.imageSmoothingEnabled = smoothing;
-						ctx.filter = `${getExportFilter(baseFilter, exportScale)} brightness(${bright}%) ${effectsFilter}`.trim();
+						ctx.filter = `${getExportFilter(baseFilter, exportScale)} brightness(${bright}%) ${getExportEffectsFilter(_img_element, exportScale)}`.trim();
 						ctx.globalAlpha = (baseOpacity * opac) / 100;
 
 						ctx.translate((canvasW * exportScale) / 2, (canvasH * exportScale) / 2);
 						ctx.scale(exportScale, exportScale);
 						ctx.rotate(rad);
 						ctx.scale(flipX, flipY);
+						ctx.translate(-cropShiftX, -cropShiftY);
 						const natW = source.naturalWidth || source.width;
 						const natH = source.naturalHeight || source.height;
 						const crop = getCoverCropRect(fitMode, fitPos, natW, natH, targetW, targetH);
@@ -10632,10 +13606,12 @@ async function ctxZoomCustom() {
 							ctx.drawImage(source, -targetW / 2, -targetH / 2, targetW, targetH);
 						}
 
+						if (fxState.sharpen > 0) applySharpenToCanvas(canvas, fxState.sharpen);
+
 						canvas.toBlob(
 							(blob) => (blob ? done(blob) : fail(new Error("Canvas export returned no data"))),
 							fmt.mime,
-							fmt.mime === "image/png" ? undefined : 0.92
+							fmt.mime === "image/png" ? undefined : exportQuality / 100
 						);
 					} catch (err) {
 						console.error("Canvas Export Error (CORS/DataURL):", err);
@@ -10687,15 +13663,11 @@ async function ctxZoomCustom() {
 		return notices;
 	};
 
-	const saveBlob = (blob, scale, hiResFailed) => {
-		const ext = Object.values(_exportFormats).find((f) => f.mime === blob.type)?.ext || "png";
-		const now = new Date();
-		const pad = (n) => String(n).padStart(2, "0");
-		const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+	const downloadBlob = (blob, fileName) => {
 		const blobUrl = URL.createObjectURL(blob);
 		const link = document.createElement("a");
-		link.dataset.zdIgnoreClick = "true";
-		link.download = `zoom_drag_export_${timestamp}.${ext}`;
+		_ignoredClickLinks.add(link);
+		link.download = fileName;
 		link.href = blobUrl;
 		link.rel = "noopener";
 		link.style.display = "none";
@@ -10713,9 +13685,90 @@ async function ctxZoomCustom() {
 		link.click();
 		link.remove();
 		setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+	};
+
+	const saveBlob = (blob, scale, hiResFailed) => {
+		const ext = Object.values(_exportFormats).find((f) => f.mime === blob.type)?.ext || "png";
+		const origBase = useOrigName ? getFileNameFromUrl(getImageUrlInfo(_img_element).url).base : "";
+		const now = new Date();
+		const pad = (n) => String(n).padStart(2, "0");
+		const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+		downloadBlob(blob, `${origBase || `zoom_drag_export_${timestamp}`}.${ext}`);
 
 		const notices = getExportNotices(scale, hiResFailed);
 		if (notices.length) showPanelToast(notices.join("\n\n"), true);
+	};
+
+	const ensureExportTarget = () => {
+		if (_img_element) return true;
+		const target = getActiveImageTarget(false);
+		if (target) setZoom(target, null, true);
+		return Boolean(_img_element);
+	};
+
+	const copyImageUrl = () => {
+		const url = ensureExportTarget() ? getImageUrlInfo(_img_element).url : "";
+		const failed = () => showPanelToast(t("panel_url_copy_failed", "Could not copy the URL.\n\nReason: The browser blocked clipboard access here."));
+		if (!url) {
+			failed();
+			return;
+		}
+		copyTextToClipboard(url).then((ok) => {
+			if (ok) showPanelToast(t("panel_url_copied", "Image URL copied to clipboard."), false, true);
+			else failed();
+		});
+	};
+
+	const fetchOriginalBlob = async (url, derived) => {
+		if (/^data:/i.test(url)) return dataUrlToBlob(url);
+
+		const sameOrigin = new URL(url, location.href).origin === location.origin;
+		try {
+			const response = await fetch(url, { credentials: derived && !sameOrigin ? "omit" : "include" });
+			if (response.ok) {
+				const blob = await response.blob();
+				if (blob.type.startsWith("image/")) return blob;
+			}
+		} catch {
+		}
+		const res = await browser.runtime.sendMessage({ id: "fetch-image", url, derived });
+		if (!res || !res.ok) throw new Error(res?.error || "fetch-image failed");
+		return dataUrlToBlob(res.dataUrl);
+	};
+
+	const isPlausibleHiRes = async (blob) => {
+		const refW = _img_element?.naturalWidth || 0;
+		const refH = _img_element?.naturalHeight || 0;
+		if (!refW || !refH || blob.type === "image/svg+xml") return true;
+		try {
+			const bitmap = await createImageBitmap(blob);
+			const ratio = bitmap.width / bitmap.height;
+			const isOk = bitmap.width >= refW && Math.abs(ratio - refW / refH) / (refW / refH) <= 0.03;
+			if (bitmap.close) bitmap.close();
+			return isOk;
+		} catch {
+			return true;
+		}
+	};
+
+	const saveOriginal = async () => {
+		const info = ensureExportTarget() ? getImageUrlInfo(_img_element) : null;
+		const candidate = info ? getHiResCandidateUrl(_img_element) : "";
+		const urls = info ? [candidate, info.url, info.original].filter((url, i, all) => url && all.indexOf(url) === i) : [];
+		for (const url of urls) {
+			const isGuess = url === candidate && url !== info.url && url !== info.original;
+			try {
+				const blob = await fetchOriginalBlob(url, isGuess);
+				if (isGuess && !(await isPlausibleHiRes(blob))) continue;
+				const name = getFileNameFromUrl(url);
+				const ext = name.ext || _imageTypeExts[blob.type] || "png";
+				downloadBlob(blob, `${name.base || "image"}.${ext}`);
+				return;
+			} catch (err) {
+				d("Save original failed", err, "warn");
+			}
+		}
+		showPanelToast(t("panel_original_failed", "Could not save the original file.\n\nReason: The source server blocks the download."));
 	};
 
 	const canCopyImage = typeof ClipboardItem !== "undefined" && Boolean(navigator.clipboard?.write);
@@ -10764,13 +13817,31 @@ async function ctxZoomCustom() {
 	const menuBtn = shadowRoot.getElementById("zd-btn-save-menu");
 	const fmtLabel = shadowRoot.getElementById("zd-fmt-label");
 	const copyItem = shadowRoot.getElementById("zd-btn-copy");
+	const copyUrlItem = shadowRoot.getElementById("zd-btn-copy-url");
+	const saveOrigItem = shadowRoot.getElementById("zd-btn-save-orig");
+	const origNameItem = shadowRoot.getElementById("zd-btn-origname");
+	const qualityRow = shadowRoot.getElementById("zd-quality-row");
+	const qualitySl = shadowRoot.getElementById("zd-sl-quality");
+	const qualityVal = shadowRoot.getElementById("zd-quality-val");
 	const fmtItems = [...menuEl.querySelectorAll("[data-format]")];
-	let exportFormat = "png";
 
 	const refreshFormatUi = () => {
 		const active = fmtItems.find((item) => item.dataset.format === exportFormat) || fmtItems[0];
+		const isLossy = active.dataset.format !== "png";
 		fmtLabel.textContent = active.textContent;
 		fmtItems.forEach((item) => item.setAttribute("aria-checked", String(item === active)));
+		qualityRow.setAttribute("aria-disabled", String(!isLossy));
+		qualitySl.disabled = !isLossy;
+		qualitySl.value = exportQuality;
+		qualityVal.textContent = String(exportQuality);
+		updateSliderFill(qualitySl);
+		origNameItem.setAttribute("aria-checked", String(useOrigName));
+	};
+
+	const refreshUrlItems = () => {
+		const hasUrl = Boolean(_img_element && getImageUrlInfo(_img_element).url);
+		copyUrlItem.disabled = !hasUrl;
+		saveOrigItem.disabled = !hasUrl;
 	};
 
 	const closeMenu = (refocus = false) => {
@@ -10781,6 +13852,7 @@ async function ctxZoomCustom() {
 	};
 
 	const openMenu = (viaKeyboard) => {
+		refreshUrlItems();
 		menuEl.hidden = false;
 		menuBtn.setAttribute("aria-expanded", "true");
 		if (!viaKeyboard) {
@@ -10806,12 +13878,34 @@ async function ctxZoomCustom() {
 	menuBtn.addEventListener("click", (e) => (menuEl.hidden ? openMenu(e.detail === 0) : closeMenu(e.detail === 0)));
 
 	fmtItems.forEach((item) => {
-		item.addEventListener("click", (e) => {
+		item.addEventListener("click", () => {
 			exportFormat = item.dataset.format;
 			refreshFormatUi();
-			closeMenu(e.detail === 0);
-			browser.storage.local.set({ panelPrefs: { exportFormat } }).catch(() => {});
+			savePanelPrefs();
 		});
+	});
+
+	qualitySl.addEventListener("input", () => {
+		exportQuality = Number(qualitySl.value);
+		qualityVal.textContent = String(exportQuality);
+		updateSliderFill(qualitySl);
+	});
+	qualitySl.addEventListener("change", savePanelPrefs);
+
+	origNameItem.addEventListener("click", () => {
+		useOrigName = !useOrigName;
+		origNameItem.setAttribute("aria-checked", String(useOrigName));
+		savePanelPrefs();
+	});
+
+	copyUrlItem.addEventListener("click", (e) => {
+		closeMenu(e.detail === 0);
+		copyImageUrl();
+	});
+
+	saveOrigItem.addEventListener("click", (e) => {
+		closeMenu(e.detail === 0);
+		saveOriginal();
 	});
 
 	if (canCopyImage) {
@@ -10823,15 +13917,20 @@ async function ctxZoomCustom() {
 		copyItem.disabled = true;
 	}
 
+	const applyPanelPrefs = (prefs) => {
+		if (getPanelShadow() !== shadowRoot) return;
+		exportFormat = _exportFormats[prefs?.exportFormat] ? prefs.exportFormat : "png";
+		exportQuality = Number.isFinite(prefs?.exportQuality) ? Math.min(100, Math.max(10, Math.round(prefs.exportQuality))) : 92;
+		useOrigName = prefs?.useOrigName === true;
+		refreshFormatUi();
+		const wantOpen = prefs?.filtersOpen === true;
+		if (filterBody.hidden === wantOpen) setFiltersOpen(wantOpen);
+	};
+	_panelPrefsSync = applyPanelPrefs;
+
 	browser.storage.local
 		.get("panelPrefs")
-		.then((data) => {
-			const saved = data?.panelPrefs?.exportFormat;
-			if (_exportFormats[saved]) {
-				exportFormat = saved;
-				refreshFormatUi();
-			}
-		})
+		.then((data) => applyPanelPrefs(data?.panelPrefs))
 		.catch(() => {});
 
 	shadowRoot.getElementById("zd-btn-save").addEventListener("click", () => {
@@ -10840,7 +13939,7 @@ async function ctxZoomCustom() {
 			.catch(reportExportError);
 	});
 
-	[els.zSl, els.wSl, els.rSl, els.oSl, els.bSl].forEach((slider) => {
+	[els.zSl, els.wSl, els.rSl, els.oSl, els.bSl, ...els.fxRows.map((row) => row.sl)].forEach((slider) => {
 		if (slider) updateSliderFill(slider);
 	});
 
@@ -10935,8 +14034,18 @@ async function ctxZoomCustom() {
 
 		removeOrphanedFloats(_img_element);
 
-		const originalImg = _img_element ? getElData(_img_element, _srckey) || _img_element : null;
+		let originalImg = _img_element ? getElData(_img_element, _srckey) || _img_element : null;
 		const isFloating = Boolean(_img_element && getElData(_img_element, _srckey));
+		if (isFloating && originalImg && !originalImg.isConnected) {
+			const reattached = reattachFloatSource(
+				_img_element,
+				originalImg,
+				getElData(_img_element, _galleryRootkey),
+				getElData(_img_element, _outerGalleryRootkey) || currentOuterRoot,
+				getElData(_img_element, _origRectkey) || initialOrigRect
+			);
+			if (reattached) originalImg = reattached;
+		}
 		const wasHandOffAdopted = _handOffAdopted;
 		if (_handOffAdopted) {
 			_handOffAdopted = false;
@@ -10944,11 +14053,13 @@ async function ctxZoomCustom() {
 			currentGalleryRoot = originalImg ? findGalleryRoot(originalImg) : null;
 			currentOuterRoot = originalImg ? findOuterGalleryRoot(originalImg) : null;
 			currentFixedOverlay = originalImg ? findFixedOverlayRoot(originalImg) : null;
+			syncGalleryMeta(originalImg, currentGalleryRoot, currentOuterRoot, currentFixedOverlay);
 			currentSwapSlot = originalImg
 				? (isFloating && getElData(_img_element, _swapSlotkey)) || findSwapSlotContainer(originalImg)
 				: null;
 			if (originalImg) {
 				initialSrc = getStableImgId(originalImg);
+				initialBaseUrl = getBaseMediaUrl(originalImg);
 				initialOrigRect = getDocRect(originalImg);
 				initialPageKey = getPageKey();
 			}
@@ -10960,6 +14071,13 @@ async function ctxZoomCustom() {
 				(originalImg.isConnected ? null : currentGalleryRoot);
 			currentOuterRoot = findOuterGalleryRoot(originalImg);
 			currentFixedOverlay = findFixedOverlayRoot(originalImg) || (originalImg.isConnected ? null : currentFixedOverlay);
+			if (originalImg.isConnected) {
+				syncGalleryMeta(originalImg, currentGalleryRoot, currentOuterRoot, currentFixedOverlay);
+				initialBaseUrl = getBaseMediaUrl(originalImg) || initialBaseUrl;
+			}
+		} else if (originalImg && originalImg.isConnected) {
+			const liveBase = getBaseMediaUrl(originalImg);
+			if (liveBase && !initialBaseUrl) initialBaseUrl = liveBase;
 		}
 		const inHandOffGrace = performance.now() < _handOffGraceUntil;
 		const hadGalleryContext = Boolean(currentGalleryRoot || (isFloating && getElData(_img_element, _galleryRootkey)));
@@ -10972,7 +14090,22 @@ async function ctxZoomCustom() {
 		let gRoot = isFloating
 			? getElData(_img_element, _galleryRootkey)
 			: (originalImg && findGalleryRoot(originalImg)) || currentGalleryRoot;
-		const needsReplacementRoot = !(gRoot && gRoot.isConnected) && !(isFloating && !hadGalleryContext) && !outerGone;
+		const pageChanged = getPageKey() !== initialPageKey;
+		const sameGalleryRoute = pageChanged && isRelatedGalleryRoute(initialPageKey, getPageKey());
+		const wasModalView = currentInModalGallery || Boolean(currentFixedOverlay);
+		const origGalleryAlive = Boolean(gRoot && gRoot.isConnected);
+		const spaPageNavigation = Boolean(
+			_img_element &&
+				pageChanged &&
+				!wasModalView &&
+				!(sameGalleryRoute && !currentInMultiSlide) &&
+				(!origGalleryAlive || currentInMultiSlide)
+		);
+		const needsReplacementRoot =
+			!(gRoot && gRoot.isConnected) &&
+			!(isFloating && !hadGalleryContext) &&
+			!outerGone &&
+			!spaPageNavigation;
 		const keepOwnInlineImg = Boolean(
 			needsReplacementRoot &&
 				!isFloating &&
@@ -10991,6 +14124,7 @@ async function ctxZoomCustom() {
 		if (gRoot && gRoot.isConnected) {
 			currentGalleryRoot = gRoot;
 			currentOuterRoot = findOuterGalleryRoot(gRoot) || gRoot;
+			if (!currentInModalGallery && isModalOrOverlayGallery(currentOuterRoot)) currentInModalGallery = true;
 		}
 		const isInlineInGallery = Boolean(_img_element && !isFloating && ((gRoot && gRoot.isConnected) || hadGalleryContext));
 		const activeGRoot = gRoot || currentGalleryRoot;
@@ -11005,6 +14139,7 @@ async function ctxZoomCustom() {
 			playerVideoStarted || (!hasReplacementImg() && hasPlayerOverDocRect(livePlayerRect, activeGRoot, playerAnchorEl));
 		const inGalleryGrace =
 			(isFloating || isInlineInGallery) &&
+			!spaPageNavigation &&
 			((gRoot && gRoot.isConnected) ||
 				(hadGalleryContext && (!gallerySwitchWaitSince || performance.now() - gallerySwitchWaitSince < _gallerySwitchGraceMs)));
 		const resolveByReplacementRoot = () => {
@@ -11022,7 +14157,7 @@ async function ctxZoomCustom() {
 			!isFloating && !galleryOpenedOver && !inNativeFullscreen && originalImg && originalImg.isConnected
 				? findCoveringOverlayForHandOff(originalImg)
 				: null;
-		const viewChanged = Boolean(_img_element) && (outerGone || galleryOpenedOver || (getPageKey() !== initialPageKey && !inGalleryGrace));
+		const viewChanged = Boolean(_img_element) && (outerGone || galleryOpenedOver || (pageChanged && !inGalleryGrace));
 		let triggerReset = !_img_element || viewChanged || (!isFloating && fixedOverlayClosed) || playerStarted;
 		let overlayHandOffFailed = false;
 		if (
@@ -11045,16 +14180,16 @@ async function ctxZoomCustom() {
 			triggerReset = true;
 		}
 		if (triggerReset && viewChanged && isFloating && (outerGone || galleryOpenedOver) && !playerStarted) {
-			if (resetActiveFloatAndHandOff(resolveByReplacementRoot) !== false) return;
+			if (resetActiveFloatAndHandOff(resolveByReplacementRoot, initialBaseUrl) !== false) return;
 		}
 		if (triggerReset && viewChanged && !isFloating && galleryOpenedOver && !playerStarted) {
-			if (handOffInlinePanel(originalImg, resolveByReplacementRoot) !== false) return;
+			if (handOffInlinePanel(originalImg, resolveByReplacementRoot, 0, false, initialBaseUrl) !== false) return;
 		}
 		if (
 			triggerReset &&
 			viewChanged &&
 			!isFloating &&
-			!hadGalleryContext &&
+			(!hadGalleryContext || currentInMultiSlide) &&
 			!galleryOpenedOver &&
 			originalImg &&
 			originalImg.isConnected &&
@@ -11117,11 +14252,13 @@ async function ctxZoomCustom() {
 			gRoot = currentGalleryRoot = findGalleryRoot(nextImg) || searchRoot;
 			currentOuterRoot = findOuterGalleryRoot(nextImg);
 			currentFixedOverlay = findFixedOverlayRoot(nextImg);
+			syncGalleryMeta(nextImg, currentGalleryRoot, currentOuterRoot, currentFixedOverlay);
 			frameSyncObserver.disconnect();
 			frameResizeObserver.disconnect();
 			observeImgAndAncestors(currentlyObservedImg);
 			initialPageKey = getPageKey();
 			initialSrc = getStableImgId(nextImg);
+			initialBaseUrl = getBaseMediaUrl(nextImg);
 			initialOrigRect = getDocRect(nextImg);
 			_lastSyncedRectStr = "";
 			applyPanelBorder();
@@ -11136,15 +14273,17 @@ async function ctxZoomCustom() {
 			currentGalleryRoot = findGalleryRoot(nextImg);
 			currentOuterRoot = findOuterGalleryRoot(nextImg);
 			currentFixedOverlay = findFixedOverlayRoot(nextImg);
+			syncGalleryMeta(nextImg, currentGalleryRoot, currentOuterRoot, currentFixedOverlay);
 			currentSwapSlot = findSwapSlotContainer(nextImg) || currentSwapSlot;
 			frameSyncObserver.disconnect();
 			frameResizeObserver.disconnect();
 			observeImgAndAncestors(currentlyObservedImg);
 			initialPageKey = getPageKey();
 			initialSrc = getStableImgId(nextImg);
+			initialBaseUrl = getBaseMediaUrl(nextImg);
 			initialOrigRect = getDocRect(nextImg);
 
-			const activeFrame = document.getElementById("zd-panel-frame");
+			const activeFrame = getPanelFrame();
 			if (panel.matches(":hover") || panelHasFocus() || (activeFrame && activeFrame.style.display !== "none")) {
 				_lastSyncedRectStr = "";
 				applyPanelBorder();
@@ -11233,17 +14372,21 @@ async function ctxZoomCustom() {
 					(originalImg && originalImg.isConnected ? null : currentGalleryRoot);
 				currentOuterRoot = findOuterGalleryRoot(originalImg);
 				currentFixedOverlay = findFixedOverlayRoot(originalImg) || (originalImg && originalImg.isConnected ? null : currentFixedOverlay);
+				if (originalImg && originalImg.isConnected) {
+					syncGalleryMeta(originalImg, currentGalleryRoot, currentOuterRoot, currentFixedOverlay);
+				}
 				currentSwapSlot =
 					(isFloating && getElData(_img_element, _swapSlotkey)) ||
 					findSwapSlotContainer(originalImg) ||
 					(originalImg && originalImg.isConnected ? null : currentSwapSlot);
 				initialPageKey = getPageKey();
 				initialSrc = getStableImgId(originalImg);
+				initialBaseUrl = getBaseMediaUrl(originalImg);
 				initialOrigRect = getDocRect(originalImg);
 
 				observeImgAndAncestors(currentlyObservedImg);
 
-				const activeFrame = document.getElementById("zd-panel-frame");
+				const activeFrame = getPanelFrame();
 				if (wasHandOffAdopted || panel.matches(":hover") || panelHasFocus() || (activeFrame && activeFrame.style.display !== "none")) {
 					_lastSyncedRectStr = "";
 					applyPanelBorder();
@@ -11288,7 +14431,12 @@ async function ctxZoomCustom() {
 					triggerReset = true;
 				}
 			} else {
-				const rect = originalImg.getBoundingClientRect();
+				const inLockedCard = Boolean(findOwnedLockedCard(originalImg));
+				const switcherHost = !inLockedCard ? getSwitcherHost(originalImg) : null;
+				const hasSwitcherHover = Boolean(switcherHost) && isSwitcherHoverActive(originalImg);
+				const rawRect = originalImg.getBoundingClientRect();
+				const rectTarget = hasSwitcherHover && (rawRect.width === 0 || rawRect.height === 0) ? switcherHost : originalImg;
+				const rect = rectTarget === originalImg ? rawRect : rectTarget.getBoundingClientRect();
 				let isHiddenBySlider = false;
 
 				const winW = window.innerWidth || document.documentElement.clientWidth;
@@ -11303,26 +14451,26 @@ async function ctxZoomCustom() {
 				if (!overlapsViewport) isHiddenBySlider = true;
 
 				const origStyle = window.getComputedStyle(originalImg);
-				if (origStyle.display === "none" || rect.width === 0 || rect.height === 0) {
+				if ((!hasSwitcherHover && origStyle.display === "none") || rect.width === 0 || rect.height === 0) {
 					isHiddenBySlider = true;
 					isHiddenInPlace = true;
 				}
 
-				const inLockedCard = Boolean(originalImg.closest("[data-zd-card-lock]"));
 				const hasActivePreview =
 					!inLockedCard &&
-					Boolean(
-						originalImg.closest("ytd-thumbnail, yt-thumbnail-view-model") ||
-							findPreviewVideos(rect.left + rect.width / 2, rect.top + rect.height / 2).length > 0
-					);
+					(hasSwitcherHover ||
+						Boolean(
+							originalImg.closest("ytd-thumbnail, yt-thumbnail-view-model") ||
+								findPreviewVideos(rect.left + rect.width / 2, rect.top + rect.height / 2).length > 0
+						));
 				if (!inLockedCard && !hasActivePreview && origStyle.visibility === "hidden") {
 					isHiddenBySlider = true;
 					isHiddenInPlace = true;
 				}
 				if (
 					!isHiddenBySlider &&
-					(isBlockedBySiteOverlay(originalImg) ||
-						isInactiveImageTarget(originalImg) ||
+					(isBlockedBySiteOverlay(rectTarget) ||
+						(!hasSwitcherHover && isInactiveImageTarget(originalImg)) ||
 						(!inLockedCard && !hasActivePreview && !isActiveGallerySlide(originalImg) && !isImageShownInViewport(originalImg, true)))
 				) {
 					isHiddenBySlider = true;
@@ -11336,7 +14484,7 @@ async function ctxZoomCustom() {
 					isHiddenBySlider = true;
 				}
 
-				let pNode = composedParent(originalImg);
+				let pNode = composedParent(hasSwitcherHover ? switcherHost : originalImg);
 				while (pNode && pNode !== document.body && pNode !== document.documentElement && !isHiddenBySlider) {
 					if (pNode.nodeType !== 1) {
 						pNode = composedParent(pNode);
@@ -11347,6 +14495,7 @@ async function ctxZoomCustom() {
 						pStyle.display === "none" ||
 						(pNode.getAttribute("aria-hidden") === "true" &&
 							!pNode.matches(_clickHostSel) &&
+							!(pNode.hasAttribute("data-zd-inert") || (pNode.hasAttribute("inert") && isInertTargetUnderClickOverlay(originalImg))) &&
 							(!originalImg.closest(_clickHostSel) || pNode.hasAttribute("inert") || pNode.classList.contains("slide")))
 					) {
 						isHiddenBySlider = true;
@@ -11390,6 +14539,7 @@ async function ctxZoomCustom() {
 					const switchedSrc = getStableImgId(originalImg);
 					if (isOwnSrcSwitch(originalImg, initialSrc, switchedSrc)) {
 						initialSrc = switchedSrc;
+						initialBaseUrl = getBaseMediaUrl(originalImg);
 					} else if (!trySwitchToInPlaceImg(switchedSrc) && !trySwitchOrWait()) {
 						triggerReset = true;
 					}
@@ -11407,6 +14557,7 @@ async function ctxZoomCustom() {
 				!isStaleBesideVideo &&
 				!overlayHandOffFailed &&
 				!inNativeFullscreen &&
+				(!spaPageNavigation || galleryOpenedOver) &&
 				Boolean(_img_element && originalImg) &&
 				!playerStarted &&
 				floatCloseReason !== "playerTakeover" &&
@@ -11416,7 +14567,7 @@ async function ctxZoomCustom() {
 					sliderGraceStart && performance.now() - sliderGraceStart < _gallerySwitchGraceMs * _gallerySwitchGraceStaleFactor
 						? sliderGraceStart
 						: 0;
-				if (handOffInlinePanel(originalImg, resolveByReplacementRoot, graceStart) !== false) return;
+				if (handOffInlinePanel(originalImg, resolveByReplacementRoot, graceStart, false, initialBaseUrl) !== false) return;
 			}
 			if (
 				canHandOff &&
@@ -11426,11 +14577,11 @@ async function ctxZoomCustom() {
 				!viewChanged &&
 				(!originalImg.isConnected || isHiddenInPlace)
 			) {
-				const sameFallback = () => findVisibleFallbackImages(originalImg).same;
-				if (handOffInlinePanel(originalImg, sameFallback, 0, true) !== false) return;
+				const sameFallback = () => findVisibleFallbackImages(originalImg, initialBaseUrl).same;
+				if (handOffInlinePanel(originalImg, sameFallback, 0, true, initialBaseUrl) !== false) return;
 			}
 			if (canHandOff && isFloating && !viewChanged) {
-				if (resetActiveFloatAndHandOff(resolveByReplacementRoot) !== false) return;
+				if (resetActiveFloatAndHandOff(resolveByReplacementRoot, initialBaseUrl) !== false) return;
 			}
 			d(
 				"Panel auto-close",
@@ -11476,7 +14627,7 @@ function attachEvent(elem, imgObj) {
 	const targetToCheck = imgObj || elem;
 
 	elem.addEventListener("click", (e) => {
-		if (_isExcludedHost || elem.dataset?.zdIgnoreClick === "true" || isLockedOriginal(targetToCheck) || isBgTargetBlocked(targetToCheck)) return;
+		if (!e.isTrusted || _isExcludedHost || _ignoredClickLinks.has(elem) || isLockedOriginal(targetToCheck) || isBgTargetBlocked(targetToCheck)) return;
 
 		if (_cancelNextClick) {
 			_cancelNextClick = false;
@@ -11504,7 +14655,7 @@ function attachEvent(elem, imgObj) {
 
 		if (
 			!jdg ||
-			elem.classList.contains(_zdImgCls) ||
+			isOwnFloating(elem) ||
 			(isInlineModified && !(isPassThroughClick(e) && hasPassThroughHost(e)))
 		) {
 			e.preventDefault();
@@ -11514,14 +14665,14 @@ function attachEvent(elem, imgObj) {
 	});
 
 	elem.addEventListener("auxclick", (e) => {
-		if (_isExcludedHost || isLockedOriginal(targetToCheck) || isBgTargetBlocked(targetToCheck)) return;
+		if (!e.isTrusted || _isExcludedHost || isLockedOriginal(targetToCheck) || isBgTargetBlocked(targetToCheck)) return;
 
 		if (!_rightBtnDown && _draggingCnt < 8 && forwardPassThroughClick(e, elem)) {
 			_draggingCnt = 0;
 			return;
 		}
 
-		if (e.button === 1 && (_rightBtnDown || elem.classList.contains(_imgSrcViewCls))) {
+		if (e.button === 1 && (_rightBtnDown || isOwnSrcView(elem))) {
 			e.preventDefault();
 			e.stopPropagation();
 			e.stopImmediatePropagation();
@@ -11529,7 +14680,7 @@ function attachEvent(elem, imgObj) {
 	});
 
 	elem.addEventListener("mousedown", function (e) {
-		if (_isExcludedHost || isLockedOriginal(targetToCheck) || isBgTargetBlocked(targetToCheck)) return;
+		if (!e.isTrusted || _isExcludedHost || isLockedOriginal(targetToCheck) || isBgTargetBlocked(targetToCheck)) return;
 
 		const isAlt = e.altKey || _accKeyState.alt;
 		const isCtrl = e.ctrlKey || _accKeyState.ctrl;
@@ -11556,8 +14707,8 @@ function attachEvent(elem, imgObj) {
 			else setZoom(activeTarget, null, true);
 		} else if (e.button === 0) {
 			const isDraggable =
-				this.classList.contains(_zdImgCls) ||
-				(this.classList.contains(_imgSrcViewCls) && this.style.cursor === "grab");
+				isOwnFloating(this) ||
+				(isOwnSrcView(this) && this.style.cursor === "grab");
 
 			if (isDraggable && !_rightBtnDown) {
 				if (_img_element !== this) setZoom(this, null, true);
@@ -11591,17 +14742,19 @@ function attachEvent(elem, imgObj) {
 				e.preventDefault();
 				e.stopPropagation();
 			}
-		} else if (e.button === 1 && (_rightBtnDown || this.classList.contains(_imgSrcViewCls))) {
+		} else if (e.button === 1 && (_rightBtnDown || isOwnSrcView(this))) {
 			e.preventDefault();
 			e.stopPropagation();
 		}
 	});
 
 	elem.addEventListener("mouseup", function (e) {
-		if (_isExcludedHost || isLockedOriginal(targetToCheck) || isBgTargetBlocked(targetToCheck)) return;
+		if (!e.isTrusted || _isExcludedHost || isLockedOriginal(targetToCheck) || isBgTargetBlocked(targetToCheck)) return;
 
-		this.classList.remove("zdImgCls_draggingCur");
-		if (e.button === 1 && (_rightBtnDown || this.classList.contains(_imgSrcViewCls))) {
+		if (this.classList.contains("zdImgCls_draggingCur")) {
+			this.classList.remove("zdImgCls_draggingCur");
+		}
+		if (e.button === 1 && (_rightBtnDown || isOwnSrcView(this))) {
 			_mdownFunc();
 			e.preventDefault();
 			e.stopPropagation();
@@ -11617,10 +14770,179 @@ function attachEvent(elem, imgObj) {
 	elem.addEventListener("blur", resetCtx);
 }
 
+function findReattachedFloatSource(floatImg, oldOrig, gRoot, outerRoot, origRect) {
+	if (!floatImg || !oldOrig || oldOrig.isConnected) return null;
+	const urls = new Set([getBaseMediaUrl(oldOrig), getBaseMediaUrl(floatImg)].filter(Boolean));
+	if (!urls.size) return null;
+
+	const baseScopes = [];
+	if (gRoot && gRoot.isConnected && isGalleryRootShown(gRoot)) baseScopes.push(gRoot);
+	if (outerRoot && outerRoot.isConnected && isGalleryRootShown(outerRoot) && !baseScopes.includes(outerRoot)) {
+		baseScopes.push(outerRoot);
+	}
+	if (!baseScopes.length) return null;
+
+	const scopes = [];
+	for (const s of baseScopes) {
+		const nested =
+			gRoot && gRoot !== s
+				? Array.from(s.querySelectorAll(_galleryRootSel)).filter(
+						(r) => r !== s && !isOwnElement(r) && isGalleryRootShown(r)
+					)
+				: [];
+		if (nested.length) {
+			for (const nr of nested) {
+				if (!scopes.includes(nr)) scopes.push(nr);
+			}
+		} else if (!scopes.includes(s)) {
+			scopes.push(s);
+		}
+	}
+
+	const floatData = getElData(floatImg, _firstkey);
+	const refW = origRect && origRect.w > 0 ? origRect.w : floatData && floatData.sw > 0 ? floatData.sw : 0;
+	const refH = origRect && origRect.h > 0 ? origRect.h : floatData && floatData.sh > 0 ? floatData.sh : 0;
+	const minW = refW > 0 ? Math.max(20, refW * 0.5) : 120;
+	const minH = refH > 0 ? Math.max(20, refH * 0.5) : 120;
+	const ref = origRect ? docRectToViewportRect(origRect) : null;
+
+	let best = null;
+	let bestScore = -1;
+	const seen = new Set();
+
+	for (const scope of scopes) {
+		for (const cand of collectGalleryImagesDeep(scope)) {
+			if (!cand || seen.has(cand)) continue;
+			seen.add(cand);
+			if (
+				cand === oldOrig ||
+				cand === floatImg ||
+				isOwnElement(cand) ||
+				isOwnFloating(cand) ||
+				getElData(cand, _srckey) ||
+				cand.hasAttribute("data-zd-float-hidden") ||
+				isLockedOriginal(cand) ||
+				isElementModified(cand) ||
+				cand.getAttribute("data-testid") === "cdp-medias-preview-print-image" ||
+				cand.closest?.('[role="tab"], [role="tablist"]')
+			) {
+				continue;
+			}
+			if (!urls.has(getBaseMediaUrl(cand))) continue;
+
+			const r = cand.getBoundingClientRect();
+			if (r.width < minW || r.height < minH) continue;
+
+			let score = r.width * r.height;
+			if (ref && rectsOverlap(r, ref)) score += 1e9;
+			if (!isInactiveImageTarget(cand)) score += 1e8;
+			if (score > bestScore) {
+				bestScore = score;
+				best = cand;
+			}
+		}
+	}
+	return best;
+}
+
+function reattachFloatSource(floatImg, oldOrig, gRoot, outerRoot, origRect) {
+	const nextOrig = findReattachedFloatSource(floatImg, oldOrig, gRoot, outerRoot, origRect);
+	if (!nextOrig) return null;
+
+	const isBg = Boolean(
+		getElData(nextOrig, _bgsrckey) ||
+			(nextOrig.tagName !== "IMG" && nextOrig.tagName !== "CANVAS" && extractBgUrlIfEnabled(nextOrig))
+	);
+	const rect = nextOrig.getBoundingClientRect();
+	const floatData = getElData(floatImg, _firstkey);
+	const { txPct, tyPct, origMatrix } = extractTransformMatrixData(nextOrig);
+	const baseStyle = window.getComputedStyle(nextOrig);
+	const sx = rect.left + window.scrollX;
+	const sy = rect.top + window.scrollY;
+	const sw = rect.width || floatData?.sw || 100;
+	const sh = rect.height || floatData?.sh || 100;
+
+	if (!getElData(nextOrig, _firstkey)) {
+		setElData(nextOrig, _firstkey, {
+			id: floatImg.id,
+			sw,
+			sh,
+			sx,
+			sy,
+			origSx: sx,
+			origSy: sy,
+			boxLeft: nextOrig.offsetLeft,
+			boxTop: nextOrig.offsetTop,
+			boxW: nextOrig.offsetWidth || sw,
+			boxH: nextOrig.offsetHeight || sh,
+			txPct,
+			tyPct,
+			origMatrix,
+			baseFilter: nextOrig.style.filter || (baseStyle.filter !== "none" ? baseStyle.filter : ""),
+			baseOpacity: nextOrig.style.opacity ? parseFloat(nextOrig.style.opacity) : parseFloat(baseStyle.opacity) || 1,
+			origStyle: {
+				left: nextOrig.style.left,
+				top: nextOrig.style.top,
+				width: nextOrig.style.width,
+				height: nextOrig.style.height,
+				maxWidth: nextOrig.style.maxWidth,
+				maxHeight: nextOrig.style.maxHeight,
+				minWidth: nextOrig.style.minWidth,
+				minHeight: nextOrig.style.minHeight,
+				marginTop: nextOrig.style.marginTop,
+				marginRight: nextOrig.style.marginRight,
+				marginBottom: nextOrig.style.marginBottom,
+				marginLeft: nextOrig.style.marginLeft,
+				justifySelf: nextOrig.style.justifySelf,
+				alignSelf: nextOrig.style.alignSelf,
+				transformOrigin: nextOrig.style.transformOrigin,
+				transform: getRestInlineTransform(nextOrig),
+				zIndex: nextOrig.style.zIndex,
+				objectFit: nextOrig.style.objectFit,
+				filter: nextOrig.style.filter,
+				opacity: nextOrig.style.opacity,
+				imageRendering: nextOrig.style.imageRendering,
+				backgroundImage: nextOrig.style.backgroundImage,
+				backgroundSize: nextOrig.style.backgroundSize,
+				backgroundPosition: nextOrig.style.backgroundPosition,
+				backgroundPositionX: nextOrig.style.backgroundPositionX,
+				backgroundPositionY: nextOrig.style.backgroundPositionY,
+				backgroundRepeat: nextOrig.style.backgroundRepeat
+			}
+		});
+		setElData(nextOrig, _sizekey, { w: sw, h: sh });
+		setElData(nextOrig, _rotkey, 0);
+		setElData(nextOrig, _flipXkey, 1);
+		setElData(nextOrig, _flipYkey, 1);
+	}
+
+	if (isBg) {
+		hideOverlappingBgDuplicates(nextOrig);
+		hideOriginalImmediate(nextOrig, true);
+	} else {
+		hideHostSiblingOverlays(nextOrig);
+		hideOriginalImmediate(nextOrig, false);
+	}
+	lockContainers(nextOrig);
+	attachEvent(nextOrig);
+
+	const nextGalleryRoot = findGalleryRoot(nextOrig);
+	const nextOuterRoot = findOuterGalleryRoot(nextOrig);
+	const nextSwapSlot = findSwapSlotContainer(nextOrig);
+	setElData(floatImg, _srckey, nextOrig);
+	if (nextGalleryRoot) setElData(floatImg, _galleryRootkey, nextGalleryRoot);
+	if (nextOuterRoot) setElData(floatImg, _outerGalleryRootkey, nextOuterRoot);
+	if (nextSwapSlot) setElData(floatImg, _swapSlotkey, nextSwapSlot);
+	setElData(floatImg, _origRectkey, getDocRect(nextOrig));
+	_galleryBaseline.delete(oldOrig);
+	return nextOrig;
+}
+
 function checkExImgWrapper() {
 	_exImgCheckRafId = 0;
-	const exImgWrapper = document.getElementById(_zdExImgId);
+	const exImgWrapper = getExImgWrapper();
 	if (!exImgWrapper) {
+		_exImgWrapper = null;
 		stopExImgObserver();
 		return;
 	}
@@ -11634,6 +14956,7 @@ function checkExImgWrapper() {
 
 			const isPanelTarget = img === _img_element && Boolean(getPanelHost());
 			const gRoot = getElData(img, _galleryRootkey);
+			const outerRoot = getElData(img, _outerGalleryRootkey);
 			const swapSlot = getElData(img, _swapSlotkey);
 			const origRect = getElData(img, _origRectkey);
 			const playerTakeover =
@@ -11650,8 +14973,10 @@ function checkExImgWrapper() {
 					elementDataMap.delete(se);
 				}
 
+				if (!playerTakeover && reattachFloatSource(img, se, gRoot, outerRoot, origRect)) continue;
+
 				if (isPanelTarget) continue;
-				if ((isGalleryRootShown(gRoot) || isSwapSlotAlive(swapSlot)) && !playerTakeover) continue;
+				if ((isGalleryRootShown(gRoot) || isGalleryRootShown(outerRoot) || isSwapSlotAlive(swapSlot)) && !playerTakeover) continue;
 
 				destroyFloatFrame(img);
 				const pnt = img.closest("a");
@@ -11665,15 +14990,16 @@ function checkExImgWrapper() {
 		}
 	} else {
 		exImgWrapper.remove();
+		_exImgWrapper = null;
 		stopExImgObserver();
 	}
 }
 
 function isOwnUiMutation(record) {
 	const t = record.target;
-	if (t && t.nodeType === 1 && isOwnElement(t) && t.id !== _zdExImgId) return true;
+	if (t && t.nodeType === 1 && isOwnElement(t) && t !== _exImgWrapper) return true;
 	const nodes = [...record.addedNodes, ...record.removedNodes];
-	return nodes.length > 0 && nodes.every((n) => n.nodeType === 1 && isOwnElement(n) && n.id !== _zdExImgId);
+	return nodes.length > 0 && nodes.every((n) => n.nodeType === 1 && isOwnElement(n) && n !== _exImgWrapper);
 }
 
 function startExImgObserver() {
@@ -11703,6 +15029,10 @@ function stopExImgObserver() {
 		_floatFrameObserver.disconnect();
 		_floatFrameObserver = null;
 	}
+	if (_exImgInertObserver) {
+		_exImgInertObserver.disconnect();
+		_exImgInertObserver = null;
+	}
 	_floatFrameObserved = null;
 }
 
@@ -11728,6 +15058,7 @@ function imgDrag(x, y) {
 
 function enableContextMenus(enable) {
 	const desired = _zoom_enableCxt ? Boolean(enable) : false;
+	_hoverCxtState = desired;
 	browser.runtime.sendMessage({ id: "set-context", data: desired }).catch(() => {});
 }
 
@@ -11752,14 +15083,41 @@ function boot() {
 	_booted = true;
 
 	browser.storage.onChanged.addListener((changes, area) => {
-		if (area === "local" && changes.setting) {
+		if (area !== "local") return;
+		if (changes.setting) {
 			d("Storage changed, updating settings", changes.setting.newValue);
 			settingData(changes.setting.newValue);
 		}
+		if (changes.panelPrefs && _panelPrefsSync) {
+			_panelPrefsSync(changes.panelPrefs.newValue);
+		}
 	});
 
-	browser.runtime.onMessage.addListener((msg) => {
+	browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+		if (msg?.id === "set-paused") {
+			_isPaused = msg.paused === true;
+			updateExcludedState();
+			return;
+		}
+		if (msg?.id === "check-paused") {
+			sendResponse({ paused: _isPaused });
+			return;
+		}
 		if (!msg || _isExcludedHost) return;
+
+		if (msg.id === "get-image-url") {
+			sendResponse({ url: getImageUrlInfo(_current_element || _img_element).url });
+			return;
+		}
+		if (msg.id === "copy-url") {
+			const url = getImageUrlInfo(_current_element || _img_element).url;
+			if (url) copyTextToClipboard(url);
+			return;
+		}
+		if (msg.id === "player-frame-start") {
+			if (msg.token !== _frameToken) onPlayerFrameSignal(msg.frameUrl, msg.w, msg.h);
+			return;
+		}
 
 		_rightBtnDown = false;
 		if (_img_element) setZoom();
@@ -11805,6 +15163,7 @@ function boot() {
 
 	checkSendGetSetting();
 	requestTopHost();
+	requestPausedState();
 
 	if (window === window.top) {
 		ZDShared.watchTheme();

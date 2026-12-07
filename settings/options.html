@@ -18,10 +18,15 @@
 	<link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
+	<div id="welcome_notice" class="update_notice" role="status" hidden>
+		<span data-i18n="msgWelcomeNotice"></span>
+		<a href="https://github.com/pscholz-src/zoom-and-drag#readme" target="_blank" rel="noopener noreferrer"><span data-i18n="lnkReadme"></span></a>
+		<button type="button" id="welcome_dismiss" data-i18n-title="btnDismissNotice">&times;</button>
+	</div>
 	<div id="update_notice" class="update_notice" role="status" hidden>
 		<span><span data-i18n="msgUpdateNotice"></span> <span id="update_version"></span></span>
 		<a href="https://github.com/pscholz-src/zoom-and-drag/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer"><span data-i18n="lnkChangelog"></span></a>
-		<button type="button" id="update_dismiss">&times;</button>
+		<button type="button" id="update_dismiss" data-i18n-title="btnDismissNotice">&times;</button>
 	</div>
 	<h2><span id="h2Setting" data-i18n="h2Setting"></span></h2>
 	<article>
@@ -222,6 +227,19 @@
 		<div class="exclude_section">
 			<label for="excludedDomains"><span data-i18n="lblExcludedDomains"></span></label>
 			<textarea id="excludedDomains" rows="3" spellcheck="false" data-i18n-placeholder="hlpExcludedDomains"></textarea>
+		</div>
+		<div class="backup_section">
+			<div class="backup_title"><span data-i18n="lblSettingsBackup"></span></div>
+			<div class="backup_actions">
+				<button type="button" id="export_btn"><span data-i18n="btnExportSettings"></span></button>
+				<button type="button" id="import_btn"><span data-i18n="btnImportSettings"></span></button>
+				<input type="file" id="import_file" accept="application/json,.json" hidden>
+			</div>
+			<div class="backup_sync">
+				<input type="checkbox" id="syncSettings">
+				<label for="syncSettings"><span data-i18n="optSyncSettings"></span></label>
+			</div>
+			<div id="backup_status" class="backup_status" role="status" hidden></div>
 		</div>
 		<div class="footer_actions">
 			<button type="button" id="reset_btn"><span data-i18n="btnResetSettings"></span></button>

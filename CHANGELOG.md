@@ -2,6 +2,55 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.0] - 2026-12-07
+### Added
+- **New image filters:** Added contrast, saturation, hue, sepia, blur and sharpness to the panel. Saving and copying apply all active filters.
+- **Crop mode:** A new button lets you trim a floating image by dragging its edges (one side) or corners (two sides) or by moving the crop frame. Saving and copying use only the cropped area; a small button resets the crop.
+- **Hold to compare:** Holding the new compare button temporarily shows the image without filters.
+- **Fit to window:** A new panel button fits the image to the window, like the context menu entry.
+- **Quick 90° markers:** Small markers on the rotation slider at -90° and +90° (with hover tooltips) jump directly to those angles on click without getting in the way of dragging the slider.
+- **Format and file size:** The panel header shows the image format and file size under the resolution. This requests only the HTTP headers of the image while the panel is open.
+- **Better saving:** The save menu has a quality slider for JPEG and WebP, an option to use the original file name, "Copy image URL" and "Save original". With "Load larger image version in floating zoom" enabled, "Save original" fetches the larger version right away; thumbnail URLs of known image hosts are resolved to the original file through a built-in URL whitelist.
+- **Context menu:** New entries "Copy image URL" and "Open image in new tab".
+- **Pause per tab:** A pause button in the toolbar popup disables the extension until the tab is reloaded or closed. The badge turns orange; adding the site to the excluded list ends the pause.
+- **Backup and sync:** Settings can be exported to and imported from a JSON file. An optional setting syncs them between devices through browser sync.
+
+### Improved
+- **Panel layout:** The panel can be dragged from empty areas as well as from the header and scrolls on small windows.
+- **Product zoom lenses:** Images behind site-owned magnifier overlays can now be targeted, zoomed and edited. The page's magnifier is hidden while the image is edited or while hovering the panel and works again afterwards.
+- **Background images under link overlays:** With "Target background images" enabled, tiles whose background image sits beneath a transparent full-size link (e.g. banner tiles) are now recognized.
+- **YouTube end-screen thumbnails:** Video suggestions shown on YouTube's end screen can now be zoomed, rotated and edited without enabling "Target background images".
+- **X.com when logged out:** Photos on X.com can now be zoomed, rotated, moved and edited without being logged in, even while the "Continue to X" banner is shown. Images inside inert containers are recognized when a transparent clickable overlay sits on top of them. Decorative fade overlays no longer block images beneath them.
+- **More slider support:** The article slider on stock3.com now works with the panel. It stays open when you move between slides and switches to the image of the new slide instead of closing.
+- **Multi-slide Swiper carousels:** All visible slides in multi-slide Swiper carousels can now be selected and edited, not just the active slide.
+- **Image switchers:** Hover image switching now keeps working as long as the image is unmodified and the pointer is not over the panel, matching other hover previews. The main image is only locked while it is edited or while the pointer is over the panel.
+
+### Changed
+- **Collapsible filter section:** Moved the existing brightness, opacity, invert and grayscale controls together with the new filters into a collapsible "Filters" section, complete with an active-filter counter and a one-click reset button.
+- **Permissions:** The extension now requests `clipboardWrite` (for "Copy image URL" in the context menu) and `scripting` (to load its stylesheet on demand).
+- **Privacy (quiet until used):** On pages where you haven't used the extension, it now stays idle without injecting styles, preloading background thumbnails on hover, or reacting to page markup and scripts. When active, its top-level UI containers avoid recognizable IDs or class names, and signals from embedded video players stay inside the extension.
+- **Real input only:** Mouse, keyboard and wheel events dispatched by a web page (not by you) are now ignored.
+- **Fresh install page:** Installing the extension now opens the local settings page with a dismissible welcome banner (including a link to the README on GitHub) instead of opening the external changelog tab.
+- **Single image view in frames:** The "Single image view" option is now applied only to image pages opened in a tab, no longer to images embedded in iframes.
+- **Localization:** Updated translations for the new panel, popup and settings controls.
+
+### Fixed
+- **Panel on SPA navigation:** Clicking a link inside a teaser slider on a Single-Page Application now reliably closes the panel instead of jumping to an unrelated image on the new page, while gallery and lightbox sub-routes keep the panel open.
+- **In-place hover-zoom images:** Images with a built-in hover-zoom overlay layer now scale inline immediately in both directions, and the original hides without transition delay when switching to floating mode.
+- **Modal dialogs and overlays:** Floating images and the panel stay usable over overlays that lock the background page, and clicking inside the panel no longer closes the dialog.
+- **Panel jitter while dragging:** The panel now snaps to device pixels when opened, dragged or zoomed, preventing controls inside the panel from shifting slightly on scaled displays or non-100% page zoom.
+- **Gallery hand-off to product pages:** When leaving a gallery view, the panel now skips small thumbnail strips in favor of the main image while still following the same image in full-size grids.
+- **Video player posters:** Editing or zooming a video poster in embedded players (e.g. Glomex) now also hides stacked fallback posters and preloaded video frames behind it. Inline edits keep the play button visible, starting playback reliably resets the poster and shows the video, and hidden placeholder thumbnails behind playing videos (e.g. on MSN) are no longer targeted.
+- **Zoom badge on right-click hold:** Holding right-click while the panel is open now shows the zoom badge only on the hovered image, matching the behavior when the panel is closed.
+- **Context menu icon (Chrome/Edge):** Fixed the top edge of the icon being clipped in the Edge context menu without changing the toolbar icon size.
+- **Context menu visibility:** The context menu now starts hidden and resets when switching tabs or windows or loading a new page, so it no longer lingers on browser pages or PDFs. In Chrome and Edge, visibility also syncs on hover for more reliable updates on right-click.
+- **Dynamically updated background thumbnails:** Background-image thumbnails (e.g. YouTube video posters) no longer reappear behind a floating copy when the page updates their image URL, and keep the updated image on reset.
+- **Clicks on unmodified images:** Plain clicks on unmodified images whose cursor style is set by the page are no longer blocked by mistake, and the click shield now stays inactive on excluded or paused sites.
+- **Single image view after re-enabling:** Re-enabling the extension on a single-image tab (by resuming or removing the site from the excluded list) now restores direct mouse-wheel zoom without reloading the tab.
+- **Floating images across gallery tabs:** Switching between gallery categories that remount the slider (e.g. photos and floor plans) now keeps floating images open and cleanly re-hides the slide original when returning to its tab.
+- **Repeated size toggle on right-click hold:** Holding right-click and clicking left now toggles repeatedly between default and actual size even when the panel is closed, matching the behavior with the panel open.
+- **Disabling "Target background images":** Turning off the option now immediately blocks previously touched background images on already open tabs without reloading.
+
 ## [2.2.2] - 2026-11-25
 ### Improved
 - **X.com support:** Photos and profile pictures on X.com can now be zoomed, rotated, moved and edited even with "Target background images" disabled. Opening or closing the full-size photo view keeps the panel open and automatically follows the main visible image.

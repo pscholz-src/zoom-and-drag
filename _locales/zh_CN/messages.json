@@ -311,6 +311,14 @@
 		"message": "确定要将所有设置恢复为默认值吗？",
 		"description": "Confirmation shown before resetting all settings to their defaults."
 	},
+	"msgWelcomeNotice": {
+		"message": "欢迎使用 Zoom & Drag！操作说明见下方——在图片上按 P 键即可打开面板。",
+		"description": "Welcome notice shown on the settings page after a fresh installation."
+	},
+	"lnkReadme": {
+		"message": "查看指南",
+		"description": "Link text pointing to the README on GitHub."
+	},
 	"msgUpdateNotice": {
 		"message": "Zoom & Drag 已更新。",
 		"description": "Notice shown on the settings page after the extension was updated (version number is appended)."
@@ -414,5 +422,157 @@
 	"popup_scope_cancel": {
 		"message": "取消",
 		"description": "Toolbar popup link that cancels the scope choice."
+	},
+	"panel_tooltip_meta_file": {
+		"message": "图片格式和文件大小",
+		"description": "Panel header tooltip for the second info line (image format and file size)."
+	},
+	"panel_filters": {
+		"message": "滤镜",
+		"description": "Panel: title of the collapsible filter section."
+	},
+	"panel_label_contrast": {
+		"message": "对比度 (%)",
+		"description": "Panel slider label: contrast in percent."
+	},
+	"panel_label_saturation": {
+		"message": "饱和度 (%)",
+		"description": "Panel slider label: saturation in percent."
+	},
+	"panel_label_hue": {
+		"message": "色相 (°)",
+		"description": "Panel slider label: hue rotation in degrees."
+	},
+	"panel_label_sepia": {
+		"message": "怀旧 (%)",
+		"description": "Panel slider label: sepia in percent."
+	},
+	"panel_label_blur": {
+		"message": "模糊 (px)",
+		"description": "Panel slider label: blur radius in pixels."
+	},
+	"panel_label_sharpen": {
+		"message": "锐化 (%)",
+		"description": "Panel slider label: sharpness in percent."
+	},
+	"panel_tooltip_reset_contrast": {
+		"message": "重置对比度",
+		"description": "Panel: tooltip for resetting contrast value."
+	},
+	"panel_tooltip_reset_sat": {
+		"message": "重置饱和度",
+		"description": "Panel: tooltip for resetting saturation value."
+	},
+	"panel_tooltip_reset_hue": {
+		"message": "重置色相",
+		"description": "Panel: tooltip for resetting hue value."
+	},
+	"panel_tooltip_reset_sepia": {
+		"message": "重置怀旧",
+		"description": "Panel: tooltip for resetting sepia value."
+	},
+	"panel_tooltip_reset_blur": {
+		"message": "重置模糊",
+		"description": "Panel: tooltip for resetting blur value."
+	},
+	"panel_tooltip_reset_sharp": {
+		"message": "重置锐化",
+		"description": "Panel: tooltip for resetting sharpness value."
+	},
+	"panel_btn_reset_filters": {
+		"message": "重置滤镜",
+		"description": "Panel: button that resets all filters."
+	},
+	"panel_tooltip_crop": {
+		"message": "裁剪：拖动边缘或边角来裁剪图片（应用于保存和复制）",
+		"description": "Panel: tooltip of the crop mode button."
+	},
+	"panel_tooltip_reset_crop": {
+		"message": "重置裁剪",
+		"description": "Panel: tooltip of the small button that resets the crop."
+	},
+	"panel_label_quality": {
+		"message": "质量",
+		"description": "Save menu: label of the quality slider for JPEG and WebP."
+	},
+	"panel_menu_orig_name": {
+		"message": "使用原始文件名",
+		"description": "Save menu: option to name the exported file after the source image URL."
+	},
+	"panel_menu_copy_url": {
+		"message": "复制图片网址",
+		"description": "Save menu: copies the image URL to the clipboard."
+	},
+	"panel_menu_save_original": {
+		"message": "保存原图",
+		"description": "Save menu: saves the unmodified source file."
+	},
+	"panel_url_copied": {
+		"message": "图片网址已复制到剪贴板。",
+		"description": "Panel toast: image URL was copied."
+	},
+	"panel_url_copy_failed": {
+		"message": "无法复制网址。\n\n原因：浏览器在此处阻止了对剪贴板的访问。",
+		"description": "Panel toast: copying the URL failed."
+	},
+	"panel_original_failed": {
+		"message": "无法保存原图。\n\n原因：源服务器阻止了下载。",
+		"description": "Panel toast: saving the original file failed."
+	},
+	"popup_pause_tooltip": {
+		"message": "暂停使用，直到刷新或关闭标签页",
+		"description": "Toolbar popup: tooltip of the pause button."
+	},
+	"popup_resume_tooltip": {
+		"message": "立即恢复",
+		"description": "Toolbar popup: tooltip of the pause button while paused."
+	},
+	"popup_status_paused": {
+		"message": "已在此标签页暂停",
+		"description": "Toolbar popup: status text while the add-on is paused in this tab."
+	},
+	"actionTitlePaused": {
+		"message": "Zoom & Drag – 已临时暂停",
+		"description": "Toolbar button tooltip while the add-on is paused in the tab."
+	},
+	"cmCopyUrl": {
+		"message": "复制图片网址",
+		"description": "Context menu item: copy the image URL."
+	},
+	"cmOpenTab": {
+		"message": "在新标签页中打开图片",
+		"description": "Context menu item: open the image in a new tab."
+	},
+	"btnExportSettings": {
+		"message": "导出设置",
+		"description": "Settings page: button that exports the settings as a JSON file."
+	},
+	"btnImportSettings": {
+		"message": "导入设置",
+		"description": "Settings page: button that imports settings from a JSON file."
+	},
+	"lblSettingsBackup": {
+		"message": "备份与同步",
+		"description": "Settings page: heading of the backup and sync section."
+	},
+	"msgImportOk": {
+		"message": "设置已导入。",
+		"description": "Settings page: settings were imported."
+	},
+	"msgImportFail": {
+		"message": "导入失败：该文件不是有效的 Zoom & Drag 设置文件。",
+		"description": "Settings page: the chosen file is not a valid settings file."
+	},
+	"optSyncSettings": {
+		"message": "在设备之间同步设置（浏览器同步）",
+		"description": "Settings page: checkbox that mirrors the settings through browser sync."
+	},
+	"msgSyncError": {
+		"message": "同步当前不可用。设置将保留在此设备上。",
+		"description": "Settings page: browser sync could not be used."
+	},
+	"panel_tooltip_compare": {
+		"message": "按住可与原图对比（无滤镜）",
+		"description": "Panel: tooltip of the hold-to-compare button."
 	}
 }

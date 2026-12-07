@@ -311,6 +311,14 @@
 		"message": "Really reset all settings to their default values?",
 		"description": "Confirmation shown before resetting all settings to their defaults."
 	},
+	"msgWelcomeNotice": {
+		"message": "Welcome to Zoom & Drag! Controls are listed below — press P on an image to open the panel.",
+		"description": "Welcome notice shown on the settings page after a fresh installation."
+	},
+	"lnkReadme": {
+		"message": "View guide",
+		"description": "Link text pointing to the README on GitHub."
+	},
 	"msgUpdateNotice": {
 		"message": "Zoom & Drag has been updated.",
 		"description": "Notice shown on the settings page after the extension was updated (version number is appended)."
@@ -414,5 +422,157 @@
 	"popup_scope_cancel": {
 		"message": "Cancel",
 		"description": "Toolbar popup link that cancels the scope choice."
+	},
+	"panel_tooltip_meta_file": {
+		"message": "Image format and file size",
+		"description": "Panel header tooltip for the second info line (image format and file size)."
+	},
+	"panel_filters": {
+		"message": "Filters",
+		"description": "Panel: title of the collapsible filter section."
+	},
+	"panel_label_contrast": {
+		"message": "Contrast (%)",
+		"description": "Panel slider label: contrast in percent."
+	},
+	"panel_label_saturation": {
+		"message": "Saturation (%)",
+		"description": "Panel slider label: saturation in percent."
+	},
+	"panel_label_hue": {
+		"message": "Hue (°)",
+		"description": "Panel slider label: hue rotation in degrees."
+	},
+	"panel_label_sepia": {
+		"message": "Sepia (%)",
+		"description": "Panel slider label: sepia in percent."
+	},
+	"panel_label_blur": {
+		"message": "Blur (px)",
+		"description": "Panel slider label: blur radius in pixels."
+	},
+	"panel_label_sharpen": {
+		"message": "Sharpness (%)",
+		"description": "Panel slider label: sharpness in percent."
+	},
+	"panel_tooltip_reset_contrast": {
+		"message": "Reset contrast",
+		"description": "Panel: tooltip for resetting contrast value."
+	},
+	"panel_tooltip_reset_sat": {
+		"message": "Reset saturation",
+		"description": "Panel: tooltip for resetting saturation value."
+	},
+	"panel_tooltip_reset_hue": {
+		"message": "Reset hue",
+		"description": "Panel: tooltip for resetting hue value."
+	},
+	"panel_tooltip_reset_sepia": {
+		"message": "Reset sepia",
+		"description": "Panel: tooltip for resetting sepia value."
+	},
+	"panel_tooltip_reset_blur": {
+		"message": "Reset blur",
+		"description": "Panel: tooltip for resetting blur value."
+	},
+	"panel_tooltip_reset_sharp": {
+		"message": "Reset sharpness",
+		"description": "Panel: tooltip for resetting sharpness value."
+	},
+	"panel_btn_reset_filters": {
+		"message": "Reset filters",
+		"description": "Panel: button that resets all filters."
+	},
+	"panel_tooltip_crop": {
+		"message": "Crop mode: drag the edges or corners to trim the image (applies to saving and copying)",
+		"description": "Panel: tooltip of the crop mode button."
+	},
+	"panel_tooltip_reset_crop": {
+		"message": "Reset crop",
+		"description": "Panel: tooltip of the small button that resets the crop."
+	},
+	"panel_label_quality": {
+		"message": "Quality",
+		"description": "Save menu: label of the quality slider for JPEG and WebP."
+	},
+	"panel_menu_orig_name": {
+		"message": "Use original file name",
+		"description": "Save menu: option to name the exported file after the source image URL."
+	},
+	"panel_menu_copy_url": {
+		"message": "Copy image URL",
+		"description": "Save menu: copies the image URL to the clipboard."
+	},
+	"panel_menu_save_original": {
+		"message": "Save original",
+		"description": "Save menu: saves the unmodified source file."
+	},
+	"panel_url_copied": {
+		"message": "Image URL copied to clipboard.",
+		"description": "Panel toast: image URL was copied."
+	},
+	"panel_url_copy_failed": {
+		"message": "Could not copy the URL.\n\nReason: The browser blocked clipboard access here.",
+		"description": "Panel toast: copying the URL failed."
+	},
+	"panel_original_failed": {
+		"message": "Could not save the original file.\n\nReason: The source server blocks the download.",
+		"description": "Panel toast: saving the original file failed."
+	},
+	"popup_pause_tooltip": {
+		"message": "Temporarily disable until the tab is reloaded or closed",
+		"description": "Toolbar popup: tooltip of the pause button."
+	},
+	"popup_resume_tooltip": {
+		"message": "Resume now",
+		"description": "Toolbar popup: tooltip of the pause button while paused."
+	},
+	"popup_status_paused": {
+		"message": "Paused on this tab",
+		"description": "Toolbar popup: status text while the add-on is paused in this tab."
+	},
+	"actionTitlePaused": {
+		"message": "Zoom & Drag – temporarily paused",
+		"description": "Toolbar button tooltip while the add-on is paused in the tab."
+	},
+	"cmCopyUrl": {
+		"message": "Copy image URL",
+		"description": "Context menu item: copy the image URL."
+	},
+	"cmOpenTab": {
+		"message": "Open image in new tab",
+		"description": "Context menu item: open the image in a new tab."
+	},
+	"btnExportSettings": {
+		"message": "Export settings",
+		"description": "Settings page: button that exports the settings as a JSON file."
+	},
+	"btnImportSettings": {
+		"message": "Import settings",
+		"description": "Settings page: button that imports settings from a JSON file."
+	},
+	"lblSettingsBackup": {
+		"message": "Backup & sync",
+		"description": "Settings page: heading of the backup and sync section."
+	},
+	"msgImportOk": {
+		"message": "Settings imported.",
+		"description": "Settings page: settings were imported."
+	},
+	"msgImportFail": {
+		"message": "Import failed: this is not a valid Zoom & Drag settings file.",
+		"description": "Settings page: the chosen file is not a valid settings file."
+	},
+	"optSyncSettings": {
+		"message": "Sync settings between devices (browser sync)",
+		"description": "Settings page: checkbox that mirrors the settings through browser sync."
+	},
+	"msgSyncError": {
+		"message": "Sync is currently unavailable. Settings stay on this device.",
+		"description": "Settings page: browser sync could not be used."
+	},
+	"panel_tooltip_compare": {
+		"message": "Hold to compare with the original (without filters)",
+		"description": "Panel: tooltip of the hold-to-compare button."
 	}
 }

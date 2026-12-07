@@ -30,3 +30,22 @@ export const DEFAULT_SETTING = {
 	pinFrameOff: false,
 	excludedDomains: ""
 };
+
+export const DEFAULT_PANEL_PREFS = {
+	exportFormat: "png",
+	exportQuality: 92,
+	useOrigName: false,
+	filtersOpen: false
+};
+
+export function normalizePanelPrefs(prefs) {
+	const src = prefs && typeof prefs === "object" && !Array.isArray(prefs) ? prefs : {};
+	return {
+		exportFormat: ["png", "jpeg", "webp"].includes(src.exportFormat) ? src.exportFormat : DEFAULT_PANEL_PREFS.exportFormat,
+		exportQuality: Number.isFinite(src.exportQuality)
+			? Math.min(100, Math.max(10, Math.round(src.exportQuality)))
+			: DEFAULT_PANEL_PREFS.exportQuality,
+		useOrigName: typeof src.useOrigName === "boolean" ? src.useOrigName : DEFAULT_PANEL_PREFS.useOrigName,
+		filtersOpen: typeof src.filtersOpen === "boolean" ? src.filtersOpen : DEFAULT_PANEL_PREFS.filtersOpen
+	};
+}

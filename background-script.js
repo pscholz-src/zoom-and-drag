@@ -9,17 +9,19 @@
  * Repository: https://github.com/pscholz-src/zoom-and-drag
  */
 
-import { DEFAULT_SETTING } from "./default_settings.js";
+import { DEFAULT_SETTING, normalizePanelPrefs } from "./default_settings.js";
 import "./shared-utils.js";
 globalThis.browser = globalThis.browser || globalThis.chrome;
 
 const TOP_MENU_ID = "top-menu";
-const CHANGELOG_URL = "https://github.com/pscholz-src/zoom-and-drag/blob/main/CHANGELOG.md";
 const HAS_FILE_READER = typeof FileReader !== "undefined";
 const MAX_FETCH_IMAGE_BYTES = (HAS_FILE_READER ? 100 : 40) * 1024 * 1024;
 const FETCH_ERR_TOO_LARGE = "image-too-large";
-const BADGE_UPDATE = { text: "!", color: "#FFC107" };
-const BADGE_DISABLED = { text: "X", color: "#D32F2F" };
+const BADGE_UPDATE = { text: "!", color: "#FFC107", textColor: "#000000" };
+const BADGE_DISABLED = { text: "X", color: "#D32F2F", textColor: "#FFFFFF" };
+const BADGE_PAUSED = { text: "X", color: "#F57C00", textColor: "#FFFFFF" };
+const PAUSED_KEY = "pausedTabs";
+const SYNC_FLAG_KEY = "syncSettings";
 const IS_GECKO = typeof browser.runtime.getBrowserInfo === "function";
 const ICONS_DARK = {
 	16: "icons/icon-dark-16.png",
@@ -36,6 +38,7 @@ const ICONS_LIGHT = {
 
 let currentContextMenuState = null;
 let contextMenuQueue = Promise.resolve();
+let pausedTabsQueue = Promise.resolve();
 let panelTemplate = null;
 
 async function getPanelTemplate() {
@@ -57,6 +60,9 @@ const MENU_ITEMS = [
 	{ id: "fit-win", titleKey: "cmFitWin" },
 	{ id: "fit", titleKey: "cmFit" },
 	{ id: "separator-1", type: "separator" },
+	{ id: "copy-url", titleKey: "cmCopyUrl" },
+	{ id: "open-tab", titleKey: "cmOpenTab" },
+	{ id: "separator-2", type: "separator" },
 	{ id: "setting", titleKey: "cmSetting" }
 ];
 
@@ -133,6 +139,12 @@ function createTooLargeError() {
 	return err;
 }
 
+function createBlockedRedirectError() {
+	const err = new Error("Blocked redirect target");
+	err.blocked = true;
+	return err;
+}
+
 async function readBlobWithLimit(response, limit) {
 	if (!response.body || typeof response.body.getReader !== "function") {
 		const blob = await response.blob();
@@ -162,13 +174,20 @@ async function fetchImageAsDataUrl(url, senderUrl, isDerived) {
 
 	const sameOrigin = parsed.origin === new URL(senderUrl).origin;
 	const response = await fetch(parsed.href, { credentials: isDerived && !sameOrigin ? "omit" : "include" });
-	if (!response.ok) throw new Error(`HTTP ${response.status}`);
 	if (response.url && !ZDShared.parseSafeHttpUrl(response.url, undefined, senderUrl)) {
-		throw new Error("Blocked redirect target");
+		response.body?.cancel?.().catch(() => {});
+		throw createBlockedRedirectError();
+	}
+	if (!response.ok) {
+		response.body?.cancel?.().catch(() => {});
+		throw new Error(`HTTP ${response.status}`);
 	}
 
 	const declaredSize = Number(response.headers.get("content-length"));
-	if (declaredSize > MAX_FETCH_IMAGE_BYTES) throw createTooLargeError();
+	if (declaredSize > MAX_FETCH_IMAGE_BYTES) {
+		response.body?.cancel?.().catch(() => {});
+		throw createTooLargeError();
+	}
 
 	const blob = await readBlobWithLimit(response, MAX_FETCH_IMAGE_BYTES);
 	if (!blob.type.startsWith("image/")) throw new Error("Not an image");
@@ -176,12 +195,178 @@ async function fetchImageAsDataUrl(url, senderUrl, isDerived) {
 	return await blobToDataUrl(blob);
 }
 
+async function fetchImageInfo(url, senderUrl) {
+	const parsed = ZDShared.parseSafeHttpUrl(url, undefined, senderUrl);
+	if (!parsed) throw new Error("Unsupported or blocked URL");
+
+	const assertAllowedUrl = (response) => {
+		if (response.url && !ZDShared.parseSafeHttpUrl(response.url, undefined, senderUrl)) {
+			throw createBlockedRedirectError();
+		}
+	};
+	const readInfo = (response) => {
+		const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+		if (type && !type.startsWith("image/") && type !== "application/octet-stream") {
+			throw new Error("Not an image");
+		}
+		return {
+			type,
+			size: Number(response.headers.get("content-length")) || 0
+		};
+	};
+
+	let info = null;
+	try {
+		const head = await fetch(parsed.href, { method: "HEAD", credentials: "include" });
+		assertAllowedUrl(head);
+		if (head.ok) info = readInfo(head);
+	} catch (err) {
+		if (err?.blocked) throw err;
+	}
+
+	if (!info || !info.size) {
+		const controller = new AbortController();
+		try {
+			const response = await fetch(parsed.href, { credentials: "include", signal: controller.signal });
+			assertAllowedUrl(response);
+			if (!response.ok) throw new Error(`HTTP ${response.status}`);
+			info = readInfo(response);
+		} finally {
+			controller.abort();
+		}
+	}
+
+	if (!info.type && !info.size) throw new Error("No image info");
+	return info;
+}
+
+async function getPausedTabs() {
+	try {
+		const data = await browser.storage.local.get(PAUSED_KEY);
+		return new Set(Array.isArray(data[PAUSED_KEY]) ? data[PAUSED_KEY] : []);
+	} catch {
+		return new Set();
+	}
+}
+
+function setTabPaused(tabId, paused, notify = true) {
+	if (typeof tabId !== "number" || tabId < 0) return pausedTabsQueue;
+
+	const run = async () => {
+		const tabs = await getPausedTabs();
+		if (tabs.has(tabId) === paused) return;
+
+		if (paused) tabs.add(tabId);
+		else tabs.delete(tabId);
+
+		if (tabs.size) await browser.storage.local.set({ [PAUSED_KEY]: [...tabs] });
+		else await browser.storage.local.remove(PAUSED_KEY);
+		if (notify) browser.tabs.sendMessage(tabId, { id: "set-paused", paused }).catch(() => {});
+	};
+	pausedTabsQueue = pausedTabsQueue.then(run, run);
+	return pausedTabsQueue;
+}
+
+function clearPausedTabs() {
+	const run = async () => {
+		await browser.storage.local.remove(PAUSED_KEY);
+	};
+	pausedTabsQueue = pausedTabsQueue.then(run, run);
+	return pausedTabsQueue;
+}
+
+async function releaseExcludedPausedTabs(excludedDomains) {
+	const pausedTabs = await getPausedTabs();
+	for (const tabId of pausedTabs) {
+		const tab = await browser.tabs.get(tabId).catch(() => null);
+		const host = ZDShared.hostFromUrl(tab?.url);
+		if (!tab || (host && ZDShared.isExcluded(host, excludedDomains))) await setTabPaused(tabId, false, Boolean(tab));
+	}
+}
+
+function normalizeSetting(setting) {
+	const src = setting && typeof setting === "object" ? setting : {};
+	const normalized = {};
+	for (const [key, fallback] of Object.entries(DEFAULT_SETTING)) {
+		normalized[key] = src[key] !== undefined ? src[key] : fallback;
+	}
+	return normalized;
+}
+
+async function pushSettingToSync() {
+	try {
+		const local = await browser.storage.local.get(["setting", "panelPrefs"]);
+		const remote = await browser.storage.sync.get(["setting", "panelPrefs"]);
+		const update = {};
+
+		if (local.setting) {
+			const nextSetting = normalizeSetting(local.setting);
+			if (!remote.setting || JSON.stringify(normalizeSetting(remote.setting)) !== JSON.stringify(nextSetting)) {
+				update.setting = nextSetting;
+			}
+		}
+
+		if (local.panelPrefs !== undefined) {
+			const nextPrefs = normalizePanelPrefs(local.panelPrefs);
+			if (!remote.panelPrefs || JSON.stringify(normalizePanelPrefs(remote.panelPrefs)) !== JSON.stringify(nextPrefs)) {
+				update.panelPrefs = nextPrefs;
+			}
+		}
+
+		if (Object.keys(update).length) {
+			await browser.storage.sync.set(update);
+		}
+	} catch (error) {
+		console.warn("[Zoom & Drag] Could not push settings to sync:", error);
+	}
+}
+
+async function pullSettingFromSync() {
+	try {
+		const remote = await browser.storage.sync.get(["setting", "panelPrefs"]);
+		const hasRemoteSetting = Boolean(remote.setting && typeof remote.setting === "object");
+		const hasRemotePrefs = Boolean(remote.panelPrefs && typeof remote.panelPrefs === "object");
+		if (!hasRemoteSetting && !hasRemotePrefs) return false;
+
+		const local = await browser.storage.local.get(["setting", "panelPrefs"]);
+		const update = {};
+
+		if (hasRemoteSetting) {
+			const nextSetting = normalizeSetting(remote.setting);
+			if (JSON.stringify(nextSetting) !== JSON.stringify(normalizeSetting(local.setting))) {
+				update.setting = nextSetting;
+			}
+		}
+
+		if (hasRemotePrefs) {
+			const nextPrefs = normalizePanelPrefs(remote.panelPrefs);
+			if (!local.panelPrefs || JSON.stringify(nextPrefs) !== JSON.stringify(normalizePanelPrefs(local.panelPrefs))) {
+				update.panelPrefs = nextPrefs;
+			}
+		}
+
+		if (Object.keys(update).length) {
+			await browser.storage.local.set(update);
+		}
+		return true;
+	} catch (error) {
+		console.warn("[Zoom & Drag] Could not pull settings from sync:", error);
+		return false;
+	}
+}
+
+async function isSyncEnabled() {
+	const data = await browser.storage.local.get(SYNC_FLAG_KEY);
+	return Boolean(data[SYNC_FLAG_KEY]);
+}
+
 async function getBadgeState() {
-	const data = await browser.storage.local.get(["setting", "updateBadge", "darkTheme"]);
+	const data = await browser.storage.local.get(["setting", "updateBadge", "darkTheme", PAUSED_KEY]);
 	return {
 		excludedDomains: data.setting?.excludedDomains ?? DEFAULT_SETTING.excludedDomains,
 		updateBadge: Boolean(data.updateBadge),
-		darkTheme: Boolean(data.darkTheme)
+		darkTheme: Boolean(data.darkTheme),
+		pausedTabs: new Set(Array.isArray(data[PAUSED_KEY]) ? data[PAUSED_KEY] : [])
 	};
 }
 
@@ -190,8 +375,9 @@ async function updateBadgeForTab(tab, state) {
 
 	const host = ZDShared.hostFromUrl(tab.url);
 	const isDisabled = Boolean(host) && ZDShared.isExcluded(host, state.excludedDomains);
-	const badge = state.updateBadge ? BADGE_UPDATE : isDisabled ? BADGE_DISABLED : null;
-	const title = browser.i18n.getMessage(isDisabled ? "actionTitleDisabled" : "extensionName");
+	const isPaused = state.pausedTabs.has(tab.id);
+	const badge = state.updateBadge ? BADGE_UPDATE : isDisabled ? BADGE_DISABLED : isPaused ? BADGE_PAUSED : null;
+	const title = browser.i18n.getMessage(isDisabled ? "actionTitleDisabled" : isPaused ? "actionTitlePaused" : "extensionName");
 
 	if (!IS_GECKO && tab.incognito) {
 		try {
@@ -205,6 +391,13 @@ async function updateBadgeForTab(tab, state) {
 		if (badge) await browser.action.setBadgeBackgroundColor({ tabId: tab.id, color: badge.color });
 		await browser.action.setTitle({ tabId: tab.id, title });
 	} catch {
+	}
+
+	if (badge) {
+		try {
+			await browser.action.setBadgeTextColor({ tabId: tab.id, color: badge.textColor });
+		} catch {
+		}
 	}
 }
 
@@ -220,6 +413,7 @@ async function refreshAllBadges() {
 	try {
 		await browser.action.setBadgeText({ text: state.updateBadge ? BADGE_UPDATE.text : "" });
 		await browser.action.setBadgeBackgroundColor({ color: BADGE_UPDATE.color });
+		await browser.action.setBadgeTextColor({ color: BADGE_UPDATE.textColor });
 	} catch {
 	}
 
@@ -236,6 +430,8 @@ async function refreshTabBadge(tabOrId) {
 }
 
 async function checkStorageData() {
+	if (await isSyncEnabled()) await pullSettingFromSync();
+
 	const d = await browser.storage.local.get("setting");
 	const setting = { ...DEFAULT_SETTING, ...d.setting };
 
@@ -243,28 +439,80 @@ async function checkStorageData() {
 		await browser.storage.local.set({ setting });
 	}
 
-	await createContextMenus(setting.enableCxt ?? true);
+	await releaseExcludedPausedTabs(setting.excludedDomains);
+	await createContextMenus(false);
 	await refreshAllBadges();
+}
+
+async function openImageInNewTab(info, tab) {
+	if (!tab?.id) return;
+
+	try {
+		const res = await browser.tabs.sendMessage(tab.id, { id: "get-image-url" }, { frameId: info.frameId });
+		const parsed = ZDShared.parseSafeHttpUrl(res?.url, undefined, tab.url);
+		if (!parsed) return;
+		await browser.tabs.create({ url: parsed.href, index: tab.index + 1, openerTabId: tab.id, active: false });
+	} catch {
+	}
 }
 
 browser.contextMenus.onClicked.addListener((info, tab) => {
 	if (info.menuItemId === "setting") {
 		browser.runtime.openOptionsPage();
+	} else if (info.menuItemId === "open-tab") {
+		openImageInNewTab(info, tab);
 	} else if (tab?.id) {
 		browser.tabs.sendMessage(tab.id, { id: info.menuItemId }, { frameId: info.frameId }).catch(() => {});
 	}
 });
 
-browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+async function syncPausedOnTabComplete(tabId) {
+	const pausedTabs = await getPausedTabs();
+	if (!pausedTabs.has(tabId)) return;
+
+	try {
+		const res = await browser.tabs.sendMessage(tabId, { id: "check-paused" }, { frameId: 0 });
+		if (res?.paused === true) return;
+	} catch {
+	}
+	await setTabPaused(tabId, false, true);
+}
+
+browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+	if (changeInfo.status === "loading" && tab.url && !ZDShared.hostFromUrl(tab.url)) {
+		await setTabPaused(tabId, false, false);
+	} else if (changeInfo.status === "complete") {
+		await syncPausedOnTabComplete(tabId);
+	}
 	if (changeInfo.url !== undefined || changeInfo.status !== undefined) refreshTabBadge(tab);
+	if (changeInfo.status === "loading" && tab.active) setContextMenuVisible(false);
+});
+
+browser.tabs.onRemoved.addListener((tabId) => {
+	setTabPaused(tabId, false, false);
 });
 
 browser.tabs.onActivated.addListener(({ tabId }) => {
 	refreshTabBadge(tabId);
+	setContextMenuVisible(false);
+});
+
+browser.windows?.onFocusChanged?.addListener((windowId) => {
+	if (windowId !== browser.windows.WINDOW_ID_NONE) setContextMenuVisible(false);
 });
 
 browser.storage.onChanged.addListener((changes, area) => {
+	if (area === "sync") {
+		if (changes.setting || changes.panelPrefs) isSyncEnabled().then((enabled) => enabled && pullSettingFromSync());
+		return;
+	}
 	if (area !== "local") return;
+
+	if (changes[SYNC_FLAG_KEY]?.newValue === true) {
+		pullSettingFromSync().then(() => pushSettingToSync());
+	} else if (changes.setting || changes.panelPrefs) {
+		isSyncEnabled().then((enabled) => enabled && pushSettingToSync());
+	}
 
 	const cxtDisabled =
 		changes.setting &&
@@ -274,19 +522,46 @@ browser.storage.onChanged.addListener((changes, area) => {
 
 	const excludedChanged = changes.setting && changes.setting.oldValue?.excludedDomains !== changes.setting.newValue?.excludedDomains;
 	const darkThemeChanged = !IS_GECKO && changes.darkTheme && Boolean(changes.darkTheme.oldValue) !== Boolean(changes.darkTheme.newValue);
-	if (excludedChanged || changes.updateBadge || darkThemeChanged) refreshAllBadges();
+	if (excludedChanged) {
+		const excluded = changes.setting.newValue?.excludedDomains ?? DEFAULT_SETTING.excludedDomains;
+		releaseExcludedPausedTabs(excluded).then(refreshAllBadges, refreshAllBadges);
+	} else if (changes.updateBadge || changes[PAUSED_KEY] || darkThemeChanged) {
+		refreshAllBadges();
+	}
 });
+
+async function openInstallOptionsPage() {
+	try {
+		if (IS_GECKO && typeof browser.extension?.isAllowedIncognitoAccess === "function") {
+			const allowed = await browser.extension.isAllowedIncognitoAccess();
+			if (!allowed && typeof browser.windows?.getAll === "function") {
+				const windows = await browser.windows.getAll({ windowTypes: ["normal"] });
+				const target = windows.find((w) => !w.incognito && w.focused) || windows.find((w) => !w.incognito);
+				if (!target) return;
+				await browser.tabs.create({
+					windowId: target.id,
+					url: browser.runtime.getURL("settings/options.html"),
+					active: true
+				});
+				return;
+			}
+		}
+		await browser.runtime.openOptionsPage();
+	} catch {
+	}
+}
 
 browser.runtime.onInstalled.addListener((details) => {
 	checkStorageData();
 
 	if (details.reason === "install") {
-		browser.tabs.create({ url: CHANGELOG_URL });
+		browser.storage.local.set({ welcomeNotice: true }).finally(() => openInstallOptionsPage());
 	} else if (details.reason === "update") {
 		const currentVersion = browser.runtime.getManifest().version;
 		const previousVersion = details.previousVersion;
 
-		if (previousVersion && currentVersion) {
+		if (previousVersion && currentVersion && previousVersion !== currentVersion) {
+			browser.storage.local.remove("welcomeNotice");
 			const [prevMajor = "0", prevMinor = "0"] = previousVersion.split(".");
 			const [currMajor = "0", currMinor = "0"] = currentVersion.split(".");
 
@@ -297,7 +572,8 @@ browser.runtime.onInstalled.addListener((details) => {
 	}
 });
 
-browser.runtime.onStartup.addListener(() => {
+browser.runtime.onStartup.addListener(async () => {
+	await clearPausedTabs();
 	checkStorageData();
 });
 
@@ -309,6 +585,74 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 		case "get-top-host":
 			sendResponse({ host: ZDShared.hostFromUrl(sender.tab?.url) });
 			break;
+		case "get-paused": {
+			const tabId = sender.tab?.id;
+			if (typeof tabId !== "number" || tabId < 0) {
+				sendResponse({ paused: false });
+				break;
+			}
+			if (sender.frameId === 0) {
+				setTabPaused(tabId, false, true).then(
+					() => sendResponse({ paused: false }),
+					() => sendResponse({ paused: false })
+				);
+				return true;
+			}
+			getPausedTabs().then((tabs) => sendResponse({ paused: tabs.has(tabId) }));
+			return true;
+		}
+		case "clear-paused": {
+			const tabId = sender.tab?.id;
+			if (typeof tabId === "number" && tabId >= 0 && sender.frameId === 0) {
+				setTabPaused(tabId, false, false);
+			}
+			break;
+		}
+		case "set-tab-paused":
+			if (sender.tab || typeof msg.tabId !== "number") {
+				sendResponse({ ok: false });
+				break;
+			}
+			setTabPaused(msg.tabId, msg.paused === true).then(
+				() => sendResponse({ ok: true }),
+				() => sendResponse({ ok: false })
+			);
+			return true;
+		case "image-info": {
+			if (!sender.tab || typeof msg.url !== "string") {
+				sendResponse({ ok: false, error: "Invalid request" });
+				break;
+			}
+			const infoPageUrl = /^https?:/i.test(sender.url || "") ? sender.url : sender.tab.url;
+			fetchImageInfo(msg.url, infoPageUrl).then(
+				(info) => sendResponse({ ok: true, ...info }),
+				(error) => sendResponse({ ok: false, error: String(error?.message || error) })
+			);
+			return true;
+		}
+		case "player-frame-start": {
+			const tabId = sender.tab?.id;
+			if (typeof tabId !== "number" || sender.frameId === 0 || typeof msg.token !== "string") break;
+			const w = typeof msg.w === "number" && Number.isFinite(msg.w) && msg.w > 0 ? Math.round(msg.w) : 0;
+			const h = typeof msg.h === "number" && Number.isFinite(msg.h) && msg.h > 0 ? Math.round(msg.h) : 0;
+			browser.tabs
+				.sendMessage(tabId, { id: "player-frame-start", frameUrl: sender.url || "", token: msg.token, w, h })
+				.catch(() => {});
+			break;
+		}
+		case "inject-style": {
+			const tabId = sender.tab?.id;
+			if (typeof tabId !== "number" || !browser.scripting?.insertCSS) {
+				sendResponse({ ok: false });
+				break;
+			}
+			const target = typeof sender.frameId === "number" ? { tabId, frameIds: [sender.frameId] } : { tabId };
+			browser.scripting.insertCSS({ target, files: ["style.css"] }).then(
+				() => sendResponse({ ok: true }),
+				() => sendResponse({ ok: false })
+			);
+			return true;
+		}
 		case "get-panel-template":
 			getPanelTemplate().then(
 				(html) => sendResponse({ ok: true, html }),

@@ -311,6 +311,14 @@
 		"message": "Réinitialiser tous les paramètres aux valeurs par défaut ?",
 		"description": "Confirmation shown before resetting all settings to their defaults."
 	},
+	"msgWelcomeNotice": {
+		"message": "Bienvenue dans Zoom & Drag ! Les commandes sont indiquées ci-dessous — appuyez sur P sur une image pour ouvrir le panneau.",
+		"description": "Welcome notice shown on the settings page after a fresh installation."
+	},
+	"lnkReadme": {
+		"message": "Voir le guide",
+		"description": "Link text pointing to the README on GitHub."
+	},
 	"msgUpdateNotice": {
 		"message": "Zoom & Drag a été mis à jour.",
 		"description": "Notice shown on the settings page after the extension was updated (version number is appended)."
@@ -414,5 +422,157 @@
 	"popup_scope_cancel": {
 		"message": "Annuler",
 		"description": "Toolbar popup link that cancels the scope choice."
+	},
+	"panel_tooltip_meta_file": {
+		"message": "Format d’image et taille du fichier",
+		"description": "Panel header tooltip for the second info line (image format and file size)."
+	},
+	"panel_filters": {
+		"message": "Filtres",
+		"description": "Panel: title of the collapsible filter section."
+	},
+	"panel_label_contrast": {
+		"message": "Contraste (%)",
+		"description": "Panel slider label: contrast in percent."
+	},
+	"panel_label_saturation": {
+		"message": "Saturation (%)",
+		"description": "Panel slider label: saturation in percent."
+	},
+	"panel_label_hue": {
+		"message": "Teinte (°)",
+		"description": "Panel slider label: hue rotation in degrees."
+	},
+	"panel_label_sepia": {
+		"message": "Sépia (%)",
+		"description": "Panel slider label: sepia in percent."
+	},
+	"panel_label_blur": {
+		"message": "Flou (px)",
+		"description": "Panel slider label: blur radius in pixels."
+	},
+	"panel_label_sharpen": {
+		"message": "Netteté (%)",
+		"description": "Panel slider label: sharpness in percent."
+	},
+	"panel_tooltip_reset_contrast": {
+		"message": "Réinitialiser le contraste",
+		"description": "Panel: tooltip for resetting contrast value."
+	},
+	"panel_tooltip_reset_sat": {
+		"message": "Réinitialiser la saturation",
+		"description": "Panel: tooltip for resetting saturation value."
+	},
+	"panel_tooltip_reset_hue": {
+		"message": "Réinitialiser la teinte",
+		"description": "Panel: tooltip for resetting hue value."
+	},
+	"panel_tooltip_reset_sepia": {
+		"message": "Réinitialiser le sépia",
+		"description": "Panel: tooltip for resetting sepia value."
+	},
+	"panel_tooltip_reset_blur": {
+		"message": "Réinitialiser le flou",
+		"description": "Panel: tooltip for resetting blur value."
+	},
+	"panel_tooltip_reset_sharp": {
+		"message": "Réinitialiser la netteté",
+		"description": "Panel: tooltip for resetting sharpness value."
+	},
+	"panel_btn_reset_filters": {
+		"message": "Réinitialiser les filtres",
+		"description": "Panel: button that resets all filters."
+	},
+	"panel_tooltip_crop": {
+		"message": "Rogner : faites glisser les bords ou les coins pour rogner l’image (appliqué à l’enregistrement et à la copie)",
+		"description": "Panel: tooltip of the crop mode button."
+	},
+	"panel_tooltip_reset_crop": {
+		"message": "Réinitialiser le rognage",
+		"description": "Panel: tooltip of the small button that resets the crop."
+	},
+	"panel_label_quality": {
+		"message": "Qualité",
+		"description": "Save menu: label of the quality slider for JPEG and WebP."
+	},
+	"panel_menu_orig_name": {
+		"message": "Utiliser le nom de fichier d’origine",
+		"description": "Save menu: option to name the exported file after the source image URL."
+	},
+	"panel_menu_copy_url": {
+		"message": "Copier l’URL de l’image",
+		"description": "Save menu: copies the image URL to the clipboard."
+	},
+	"panel_menu_save_original": {
+		"message": "Enregistrer l’original",
+		"description": "Save menu: saves the unmodified source file."
+	},
+	"panel_url_copied": {
+		"message": "URL de l’image copiée dans le presse-papiers.",
+		"description": "Panel toast: image URL was copied."
+	},
+	"panel_url_copy_failed": {
+		"message": "Impossible de copier l’URL.\n\nRaison : le navigateur bloque ici l’accès au presse-papiers.",
+		"description": "Panel toast: copying the URL failed."
+	},
+	"panel_original_failed": {
+		"message": "Impossible d’enregistrer l’original.\n\nRaison : le serveur source bloque le téléchargement.",
+		"description": "Panel toast: saving the original file failed."
+	},
+	"popup_pause_tooltip": {
+		"message": "Désactiver temporairement jusqu’au rechargement ou à la fermeture de l’onglet",
+		"description": "Toolbar popup: tooltip of the pause button."
+	},
+	"popup_resume_tooltip": {
+		"message": "Reprendre maintenant",
+		"description": "Toolbar popup: tooltip of the pause button while paused."
+	},
+	"popup_status_paused": {
+		"message": "En pause dans cet onglet",
+		"description": "Toolbar popup: status text while the add-on is paused in this tab."
+	},
+	"actionTitlePaused": {
+		"message": "Zoom & Drag – temporairement en pause",
+		"description": "Toolbar button tooltip while the add-on is paused in the tab."
+	},
+	"cmCopyUrl": {
+		"message": "Copier l’URL de l’image",
+		"description": "Context menu item: copy the image URL."
+	},
+	"cmOpenTab": {
+		"message": "Ouvrir l’image dans un nouvel onglet",
+		"description": "Context menu item: open the image in a new tab."
+	},
+	"btnExportSettings": {
+		"message": "Exporter les paramètres",
+		"description": "Settings page: button that exports the settings as a JSON file."
+	},
+	"btnImportSettings": {
+		"message": "Importer les paramètres",
+		"description": "Settings page: button that imports settings from a JSON file."
+	},
+	"lblSettingsBackup": {
+		"message": "Sauvegarde et synchronisation",
+		"description": "Settings page: heading of the backup and sync section."
+	},
+	"msgImportOk": {
+		"message": "Paramètres importés.",
+		"description": "Settings page: settings were imported."
+	},
+	"msgImportFail": {
+		"message": "Échec de l’importation : ce fichier n’est pas un fichier de paramètres Zoom & Drag valide.",
+		"description": "Settings page: the chosen file is not a valid settings file."
+	},
+	"optSyncSettings": {
+		"message": "Synchroniser les paramètres entre appareils (synchronisation du navigateur)",
+		"description": "Settings page: checkbox that mirrors the settings through browser sync."
+	},
+	"msgSyncError": {
+		"message": "La synchronisation est actuellement indisponible. Les paramètres restent sur cet appareil.",
+		"description": "Settings page: browser sync could not be used."
+	},
+	"panel_tooltip_compare": {
+		"message": "Maintenir enfoncé pour comparer avec l’original (sans filtres)",
+		"description": "Panel: tooltip of the hold-to-compare button."
 	}
 }

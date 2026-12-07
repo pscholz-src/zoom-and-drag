@@ -311,6 +311,14 @@
 		"message": "Сбросить все настройки до значений по умолчанию?",
 		"description": "Confirmation shown before resetting all settings to their defaults."
 	},
+	"msgWelcomeNotice": {
+		"message": "Добро пожаловать в Zoom & Drag! Управление указано ниже — нажмите P на изображении, чтобы открыть панель.",
+		"description": "Welcome notice shown on the settings page after a fresh installation."
+	},
+	"lnkReadme": {
+		"message": "Открыть руководство",
+		"description": "Link text pointing to the README on GitHub."
+	},
 	"msgUpdateNotice": {
 		"message": "Zoom & Drag обновлён.",
 		"description": "Notice shown on the settings page after the extension was updated (version number is appended)."
@@ -414,5 +422,157 @@
 	"popup_scope_cancel": {
 		"message": "Отмена",
 		"description": "Toolbar popup link that cancels the scope choice."
+	},
+	"panel_tooltip_meta_file": {
+		"message": "Формат изображения и размер файла",
+		"description": "Panel header tooltip for the second info line (image format and file size)."
+	},
+	"panel_filters": {
+		"message": "Фильтры",
+		"description": "Panel: title of the collapsible filter section."
+	},
+	"panel_label_contrast": {
+		"message": "Контраст (%)",
+		"description": "Panel slider label: contrast in percent."
+	},
+	"panel_label_saturation": {
+		"message": "Насыщенность (%)",
+		"description": "Panel slider label: saturation in percent."
+	},
+	"panel_label_hue": {
+		"message": "Оттенок (°)",
+		"description": "Panel slider label: hue rotation in degrees."
+	},
+	"panel_label_sepia": {
+		"message": "Сепия (%)",
+		"description": "Panel slider label: sepia in percent."
+	},
+	"panel_label_blur": {
+		"message": "Размытие (px)",
+		"description": "Panel slider label: blur radius in pixels."
+	},
+	"panel_label_sharpen": {
+		"message": "Резкость (%)",
+		"description": "Panel slider label: sharpness in percent."
+	},
+	"panel_tooltip_reset_contrast": {
+		"message": "Сбросить контраст",
+		"description": "Panel: tooltip for resetting contrast value."
+	},
+	"panel_tooltip_reset_sat": {
+		"message": "Сбросить насыщенность",
+		"description": "Panel: tooltip for resetting saturation value."
+	},
+	"panel_tooltip_reset_hue": {
+		"message": "Сбросить оттенок",
+		"description": "Panel: tooltip for resetting hue value."
+	},
+	"panel_tooltip_reset_sepia": {
+		"message": "Сбросить сепию",
+		"description": "Panel: tooltip for resetting sepia value."
+	},
+	"panel_tooltip_reset_blur": {
+		"message": "Сбросить размытие",
+		"description": "Panel: tooltip for resetting blur value."
+	},
+	"panel_tooltip_reset_sharp": {
+		"message": "Сбросить резкость",
+		"description": "Panel: tooltip for resetting sharpness value."
+	},
+	"panel_btn_reset_filters": {
+		"message": "Сбросить фильтры",
+		"description": "Panel: button that resets all filters."
+	},
+	"panel_tooltip_crop": {
+		"message": "Обрезка: перетаскивайте края или углы, чтобы обрезать изображение (применяется при сохранении и копировании)",
+		"description": "Panel: tooltip of the crop mode button."
+	},
+	"panel_tooltip_reset_crop": {
+		"message": "Сбросить обрезку",
+		"description": "Panel: tooltip of the small button that resets the crop."
+	},
+	"panel_label_quality": {
+		"message": "Качество",
+		"description": "Save menu: label of the quality slider for JPEG and WebP."
+	},
+	"panel_menu_orig_name": {
+		"message": "Использовать исходное имя файла",
+		"description": "Save menu: option to name the exported file after the source image URL."
+	},
+	"panel_menu_copy_url": {
+		"message": "Копировать URL изображения",
+		"description": "Save menu: copies the image URL to the clipboard."
+	},
+	"panel_menu_save_original": {
+		"message": "Сохранить оригинал",
+		"description": "Save menu: saves the unmodified source file."
+	},
+	"panel_url_copied": {
+		"message": "URL изображения скопирован в буфер обмена.",
+		"description": "Panel toast: image URL was copied."
+	},
+	"panel_url_copy_failed": {
+		"message": "Не удалось скопировать URL.\n\nПричина: браузер заблокировал доступ к буферу обмена.",
+		"description": "Panel toast: copying the URL failed."
+	},
+	"panel_original_failed": {
+		"message": "Не удалось сохранить оригинал.\n\nПричина: исходный сервер блокирует загрузку.",
+		"description": "Panel toast: saving the original file failed."
+	},
+	"popup_pause_tooltip": {
+		"message": "Временно отключить до перезагрузки или закрытия вкладки",
+		"description": "Toolbar popup: tooltip of the pause button."
+	},
+	"popup_resume_tooltip": {
+		"message": "Возобновить",
+		"description": "Toolbar popup: tooltip of the pause button while paused."
+	},
+	"popup_status_paused": {
+		"message": "Приостановлено на этой вкладке",
+		"description": "Toolbar popup: status text while the add-on is paused in this tab."
+	},
+	"actionTitlePaused": {
+		"message": "Zoom & Drag – временно приостановлено",
+		"description": "Toolbar button tooltip while the add-on is paused in the tab."
+	},
+	"cmCopyUrl": {
+		"message": "Копировать URL изображения",
+		"description": "Context menu item: copy the image URL."
+	},
+	"cmOpenTab": {
+		"message": "Открыть изображение в новой вкладке",
+		"description": "Context menu item: open the image in a new tab."
+	},
+	"btnExportSettings": {
+		"message": "Экспорт настроек",
+		"description": "Settings page: button that exports the settings as a JSON file."
+	},
+	"btnImportSettings": {
+		"message": "Импорт настроек",
+		"description": "Settings page: button that imports settings from a JSON file."
+	},
+	"lblSettingsBackup": {
+		"message": "Резервная копия и синхронизация",
+		"description": "Settings page: heading of the backup and sync section."
+	},
+	"msgImportOk": {
+		"message": "Настройки импортированы.",
+		"description": "Settings page: settings were imported."
+	},
+	"msgImportFail": {
+		"message": "Ошибка импорта: файл не является допустимым файлом настроек Zoom & Drag.",
+		"description": "Settings page: the chosen file is not a valid settings file."
+	},
+	"optSyncSettings": {
+		"message": "Синхронизировать настройки между устройствами (синхронизация браузера)",
+		"description": "Settings page: checkbox that mirrors the settings through browser sync."
+	},
+	"msgSyncError": {
+		"message": "Синхронизация сейчас недоступна. Настройки остаются на этом устройстве.",
+		"description": "Settings page: browser sync could not be used."
+	},
+	"panel_tooltip_compare": {
+		"message": "Удерживайте, чтобы сравнить с оригиналом (без фильтров)",
+		"description": "Panel: tooltip of the hold-to-compare button."
 	}
 }

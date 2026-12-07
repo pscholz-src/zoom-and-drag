@@ -311,6 +311,14 @@
 		"message": "모든 설정을 기본값으로 되돌리시겠습니까?",
 		"description": "Confirmation shown before resetting all settings to their defaults."
 	},
+	"msgWelcomeNotice": {
+		"message": "Zoom & Drag에 오신 것을 환영합니다! 조작 방법은 아래에 안내되어 있으며, 이미지 위에서 P 키를 누르면 패널이 열립니다.",
+		"description": "Welcome notice shown on the settings page after a fresh installation."
+	},
+	"lnkReadme": {
+		"message": "가이드 보기",
+		"description": "Link text pointing to the README on GitHub."
+	},
 	"msgUpdateNotice": {
 		"message": "Zoom & Drag가 업데이트되었습니다.",
 		"description": "Notice shown on the settings page after the extension was updated (version number is appended)."
@@ -414,5 +422,157 @@
 	"popup_scope_cancel": {
 		"message": "취소",
 		"description": "Toolbar popup link that cancels the scope choice."
+	},
+	"panel_tooltip_meta_file": {
+		"message": "이미지 형식 및 파일 크기",
+		"description": "Panel header tooltip for the second info line (image format and file size)."
+	},
+	"panel_filters": {
+		"message": "필터",
+		"description": "Panel: title of the collapsible filter section."
+	},
+	"panel_label_contrast": {
+		"message": "대비 (%)",
+		"description": "Panel slider label: contrast in percent."
+	},
+	"panel_label_saturation": {
+		"message": "채도 (%)",
+		"description": "Panel slider label: saturation in percent."
+	},
+	"panel_label_hue": {
+		"message": "색조 (°)",
+		"description": "Panel slider label: hue rotation in degrees."
+	},
+	"panel_label_sepia": {
+		"message": "세피아 (%)",
+		"description": "Panel slider label: sepia in percent."
+	},
+	"panel_label_blur": {
+		"message": "흐림 (px)",
+		"description": "Panel slider label: blur radius in pixels."
+	},
+	"panel_label_sharpen": {
+		"message": "선명도 (%)",
+		"description": "Panel slider label: sharpness in percent."
+	},
+	"panel_tooltip_reset_contrast": {
+		"message": "대비 초기화",
+		"description": "Panel: tooltip for resetting contrast value."
+	},
+	"panel_tooltip_reset_sat": {
+		"message": "채도 초기화",
+		"description": "Panel: tooltip for resetting saturation value."
+	},
+	"panel_tooltip_reset_hue": {
+		"message": "색조 초기화",
+		"description": "Panel: tooltip for resetting hue value."
+	},
+	"panel_tooltip_reset_sepia": {
+		"message": "세피아 초기화",
+		"description": "Panel: tooltip for resetting sepia value."
+	},
+	"panel_tooltip_reset_blur": {
+		"message": "흐림 초기화",
+		"description": "Panel: tooltip for resetting blur value."
+	},
+	"panel_tooltip_reset_sharp": {
+		"message": "선명도 초기화",
+		"description": "Panel: tooltip for resetting sharpness value."
+	},
+	"panel_btn_reset_filters": {
+		"message": "필터 초기화",
+		"description": "Panel: button that resets all filters."
+	},
+	"panel_tooltip_crop": {
+		"message": "자르기: 가장자리나 모서리를 드래그하여 이미지를 자릅니다 (저장 및 복사에 적용)",
+		"description": "Panel: tooltip of the crop mode button."
+	},
+	"panel_tooltip_reset_crop": {
+		"message": "자르기 초기화",
+		"description": "Panel: tooltip of the small button that resets the crop."
+	},
+	"panel_label_quality": {
+		"message": "품질",
+		"description": "Save menu: label of the quality slider for JPEG and WebP."
+	},
+	"panel_menu_orig_name": {
+		"message": "원본 파일 이름 사용",
+		"description": "Save menu: option to name the exported file after the source image URL."
+	},
+	"panel_menu_copy_url": {
+		"message": "이미지 URL 복사",
+		"description": "Save menu: copies the image URL to the clipboard."
+	},
+	"panel_menu_save_original": {
+		"message": "원본 저장",
+		"description": "Save menu: saves the unmodified source file."
+	},
+	"panel_url_copied": {
+		"message": "이미지 URL을 클립보드에 복사했습니다.",
+		"description": "Panel toast: image URL was copied."
+	},
+	"panel_url_copy_failed": {
+		"message": "URL을 복사할 수 없습니다.\n\n이유: 브라우저가 이곳에서 클립보드 접근을 차단했습니다.",
+		"description": "Panel toast: copying the URL failed."
+	},
+	"panel_original_failed": {
+		"message": "원본을 저장할 수 없습니다.\n\n이유: 원본 서버가 다운로드를 차단합니다.",
+		"description": "Panel toast: saving the original file failed."
+	},
+	"popup_pause_tooltip": {
+		"message": "탭을 새로 고치거나 닫을 때까지 일시적으로 비활성화",
+		"description": "Toolbar popup: tooltip of the pause button."
+	},
+	"popup_resume_tooltip": {
+		"message": "일시 중지 해제",
+		"description": "Toolbar popup: tooltip of the pause button while paused."
+	},
+	"popup_status_paused": {
+		"message": "이 탭에서 일시 중지됨",
+		"description": "Toolbar popup: status text while the add-on is paused in this tab."
+	},
+	"actionTitlePaused": {
+		"message": "Zoom & Drag – 일시 중지됨",
+		"description": "Toolbar button tooltip while the add-on is paused in the tab."
+	},
+	"cmCopyUrl": {
+		"message": "이미지 URL 복사",
+		"description": "Context menu item: copy the image URL."
+	},
+	"cmOpenTab": {
+		"message": "새 탭에서 이미지 열기",
+		"description": "Context menu item: open the image in a new tab."
+	},
+	"btnExportSettings": {
+		"message": "설정 내보내기",
+		"description": "Settings page: button that exports the settings as a JSON file."
+	},
+	"btnImportSettings": {
+		"message": "설정 가져오기",
+		"description": "Settings page: button that imports settings from a JSON file."
+	},
+	"lblSettingsBackup": {
+		"message": "백업 및 동기화",
+		"description": "Settings page: heading of the backup and sync section."
+	},
+	"msgImportOk": {
+		"message": "설정을 가져왔습니다.",
+		"description": "Settings page: settings were imported."
+	},
+	"msgImportFail": {
+		"message": "가져오기 실패: 올바른 Zoom & Drag 설정 파일이 아닙니다.",
+		"description": "Settings page: the chosen file is not a valid settings file."
+	},
+	"optSyncSettings": {
+		"message": "기기 간 설정 동기화 (브라우저 동기화)",
+		"description": "Settings page: checkbox that mirrors the settings through browser sync."
+	},
+	"msgSyncError": {
+		"message": "현재 동기화를 사용할 수 없습니다. 설정은 이 기기에 유지됩니다.",
+		"description": "Settings page: browser sync could not be used."
+	},
+	"panel_tooltip_compare": {
+		"message": "누르고 있는 동안 원본(필터 없음)과 비교합니다",
+		"description": "Panel: tooltip of the hold-to-compare button."
 	}
 }

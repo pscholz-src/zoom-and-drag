@@ -9,7 +9,7 @@
  * Repository: https://github.com/pscholz-src/zoom-and-drag
  */
 
-import { DEFAULT_SETTING } from "../default_settings.js";
+import { DEFAULT_SETTING, DEFAULT_PANEL_PREFS, normalizePanelPrefs } from "../default_settings.js";
 globalThis.browser = globalThis.browser || globalThis.chrome;
 
 const gm = (n) => browser.i18n.getMessage(n);
@@ -35,8 +35,12 @@ const CHECKBOX_IDS = [
 
 const SELECT_UNITS = { dim: "%", rotd: "°", rcCancel: "" };
 const EXCLUDED_SAVE_DELAY = 500;
+const BACKUP_FORMAT = "zoom-and-drag-settings";
+const BACKUP_STATUS_DURATION = 6000;
+const SELECT_LIMITS = { dim: [1, 500], rotd: [1, 180], rcCancel: [-1, 600000] };
 
 let excludedSaveTimer = null;
+let backupStatusTimer = null;
 
 function clearExcludedSaveTimer() {
 	if (!excludedSaveTimer) return;
@@ -84,13 +88,14 @@ async function restore() {
 	}
 	document.getElementById("excludedDomains").value = s.excludedDomains ?? "";
 
+	const { syncSettings } = await browser.storage.local.get("syncSettings");
+	document.getElementById("syncSettings").checked = Boolean(syncSettings);
+
 	rvs_ctrl();
 	rvs_click();
 }
 
-async function save() {
-	clearExcludedSaveTimer();
-
+function collectSetting() {
 	const setting = {
 		dim: Number(document.getElementById("dim").value),
 		rotd: Number(document.getElementById("rotd").value),
@@ -104,8 +109,118 @@ async function save() {
 	for (const id of COLOR_IDS) {
 		setting[id] = document.getElementById(id).value;
 	}
+	return setting;
+}
 
-	await browser.storage.local.set({ setting });
+async function save() {
+	clearExcludedSaveTimer();
+	await browser.storage.local.set({ setting: collectSetting() });
+}
+
+function isForeignChange(next) {
+	const current = collectSetting();
+	return Object.keys(DEFAULT_SETTING).some(
+		(key) => key !== "excludedDomains" && (next?.[key] ?? DEFAULT_SETTING[key]) !== current[key]
+	);
+}
+
+function showBackupStatus(message, isError = false) {
+	const box = document.getElementById("backup_status");
+	if (backupStatusTimer) clearTimeout(backupStatusTimer);
+
+	box.textContent = message;
+	box.classList.toggle("error", isError);
+	box.hidden = false;
+	backupStatusTimer = setTimeout(() => {
+		box.hidden = true;
+		backupStatusTimer = null;
+	}, BACKUP_STATUS_DURATION);
+}
+
+function sanitizeSetting(raw) {
+	if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+
+	const setting = {};
+	for (const [key, fallback] of Object.entries(DEFAULT_SETTING)) {
+		const value = raw[key];
+		if (typeof fallback === "boolean") {
+			setting[key] = typeof value === "boolean" ? value : fallback;
+		} else if (SELECT_LIMITS[key]) {
+			const [min, max] = SELECT_LIMITS[key];
+			const validNum = Number.isInteger(value) && value >= min && value <= max && (key !== "rcCancel" || value !== 0);
+			setting[key] = validNum ? value : fallback;
+		} else if (COLOR_IDS.includes(key)) {
+			setting[key] = ZDShared.isHexColor(value) ? value.toLowerCase() : fallback;
+		} else {
+			setting[key] = typeof value === "string" ? value.trim().slice(0, 10000) : fallback;
+		}
+	}
+	return setting;
+}
+
+async function exportSettings() {
+	await save();
+
+	const data = await browser.storage.local.get(["setting", "panelPrefs"]);
+	const payload = {
+		format: BACKUP_FORMAT,
+		version: browser.runtime.getManifest().version,
+		exportedAt: new Date().toISOString(),
+		setting: { ...DEFAULT_SETTING, ...data.setting },
+		panelPrefs: normalizePanelPrefs(data.panelPrefs)
+	};
+
+	const blob = new Blob([JSON.stringify(payload, null, "\t")], { type: "application/json" });
+	const url = URL.createObjectURL(blob);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = `zoom-and-drag-settings_${new Date().toISOString().slice(0, 10)}.json`;
+	link.style.display = "none";
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function importSettings(file) {
+	let payload;
+	try {
+		payload = JSON.parse(await file.text());
+	} catch {
+		showBackupStatus(gm("msgImportFail"), true);
+		return;
+	}
+
+	const setting = payload?.format === BACKUP_FORMAT ? sanitizeSetting(payload.setting) : null;
+	if (!setting) {
+		showBackupStatus(gm("msgImportFail"), true);
+		return;
+	}
+
+	clearExcludedSaveTimer();
+	const prefs = payload.panelPrefs;
+	const update = { setting };
+	if (prefs && typeof prefs === "object" && !Array.isArray(prefs)) {
+		update.panelPrefs = normalizePanelPrefs(prefs);
+	}
+
+	await browser.storage.local.set(update);
+	await restore();
+	showBackupStatus(gm("msgImportOk"));
+}
+
+async function toggleSync(enabled) {
+	if (enabled) {
+		try {
+			await browser.storage.sync.get("setting");
+		} catch {
+			document.getElementById("syncSettings").checked = false;
+			showBackupStatus(gm("msgSyncError"), true);
+			return;
+		}
+	}
+	await save();
+	await browser.storage.local.set({ syncSettings: enabled });
 }
 
 function updateFramePreview(id) {
@@ -135,17 +250,20 @@ function rvs_click() {
 
 async function reset() {
 	clearExcludedSaveTimer();
-	await browser.storage.local.set({ setting: DEFAULT_SETTING });
+	await browser.storage.local.set({ setting: DEFAULT_SETTING, panelPrefs: DEFAULT_PANEL_PREFS });
 	await restore();
 }
 
-async function showUpdateNotice() {
-	const { updateNotice } = await browser.storage.local.get("updateNotice");
-	if (!updateNotice) return;
+async function showNotice() {
+	const { welcomeNotice, updateNotice, updateBadge } = await browser.storage.local.get(["welcomeNotice", "updateNotice", "updateBadge"]);
+	if (updateBadge) await browser.storage.local.remove("updateBadge");
 
-	document.getElementById("update_version").textContent = updateNotice.version ? `(v${updateNotice.version})` : "";
-	document.getElementById("update_notice").hidden = false;
-	await browser.storage.local.remove("updateBadge");
+	if (updateNotice) {
+		document.getElementById("update_version").textContent = updateNotice.version ? `(v${updateNotice.version})` : "";
+		document.getElementById("update_notice").hidden = false;
+	} else if (welcomeNotice) {
+		document.getElementById("welcome_notice").hidden = false;
+	}
 }
 
 document.documentElement.lang = browser.i18n.getUILanguage().replace(/_/g, "-");
@@ -173,16 +291,35 @@ document.getElementById("reset_btn").addEventListener("click", () => {
 	if (confirm(gm("msgResetConfirm"))) reset();
 });
 
-const dismissBtn = document.getElementById("update_dismiss");
-dismissBtn.title = gm("btnDismissNotice");
-dismissBtn.setAttribute("aria-label", gm("btnDismissNotice"));
-dismissBtn.addEventListener("click", async () => {
+document.getElementById("welcome_dismiss").addEventListener("click", async () => {
+	document.getElementById("welcome_notice").hidden = true;
+	await browser.storage.local.remove("welcomeNotice");
+});
+
+document.getElementById("update_dismiss").addEventListener("click", async () => {
 	document.getElementById("update_notice").hidden = true;
 	await browser.storage.local.remove("updateNotice");
 });
 
 document.querySelectorAll('select, input[type="checkbox"], input[type="color"], textarea').forEach((el) => {
+	if (el.id === "syncSettings") return;
 	el.addEventListener("change", save);
+});
+
+document.getElementById("syncSettings").addEventListener("change", (e) => {
+	toggleSync(e.target.checked).catch(() => showBackupStatus(gm("msgSyncError"), true));
+});
+
+document.getElementById("export_btn").addEventListener("click", () => {
+	exportSettings().catch((error) => console.error("[Zoom & Drag] Could not export the settings:", error));
+});
+
+const importFileInput = document.getElementById("import_file");
+document.getElementById("import_btn").addEventListener("click", () => importFileInput.click());
+importFileInput.addEventListener("change", () => {
+	const file = importFileInput.files[0];
+	importFileInput.value = "";
+	if (file) importSettings(file).catch(() => showBackupStatus(gm("msgImportFail"), true));
 });
 
 document.getElementById("excludedDomains").addEventListener("input", () => {
@@ -220,8 +357,9 @@ browser.storage.onChanged.addListener((changes, area) => {
 	const field = document.getElementById("excludedDomains");
 	const next = changes.setting.newValue?.excludedDomains ?? "";
 	if (document.activeElement !== field && field.value.trim() !== next) field.value = next;
+	if (isForeignChange(changes.setting.newValue)) restore();
 });
 
 restore();
-showUpdateNotice();
+showNotice();
 ZDShared.watchTheme();

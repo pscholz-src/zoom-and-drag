@@ -22,7 +22,13 @@
 		<span id="status_dot" class="dot" aria-hidden="true"></span>
 		<span id="host" class="host"></span>
 	</div>
-	<p id="status_text" class="status" role="status"></p>
+	<div class="status_row">
+		<p id="status_text" class="status" role="status"></p>
+		<button type="button" id="pause_btn" class="pause_btn" hidden>
+			<svg id="pause_icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="0.6" fill="currentColor"/></svg>
+			<svg id="play_icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" hidden><path d="M4.5 2.5v11l9-5.5z" fill="currentColor"/></svg>
+		</button>
+	</div>
 	<div id="rule_box" class="rule_box" hidden>
 		<div><span data-i18n="popup_rule_label"></span> <code id="rule_value"></code></div>
 		<div id="rule_hint" class="hint" data-i18n="popup_rule_hint" hidden></div>
