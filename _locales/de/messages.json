@@ -491,6 +491,30 @@
 		"message": "Zuschnitt zurücksetzen",
 		"description": "Panel: tooltip of the small button that resets the crop."
 	},
+	"panel_label_crop": {
+		"message": "Zuschnitt",
+		"description": "Panel: label for the crop dimensions row."
+	},
+	"panel_crop_w_short": {
+		"message": "B",
+		"description": "Panel: short label before the crop width input."
+	},
+	"panel_crop_h_short": {
+		"message": "H",
+		"description": "Panel: short label before the crop height input."
+	},
+	"panel_tooltip_crop_width": {
+		"message": "Zuschnittbreite (px)",
+		"description": "Panel: tooltip of the crop width input."
+	},
+	"panel_tooltip_crop_height": {
+		"message": "Zuschnitthöhe (px)",
+		"description": "Panel: tooltip of the crop height input."
+	},
+	"panel_tooltip_crop_lock": {
+		"message": "Seitenverhältnis sperren",
+		"description": "Panel: tooltip of the crop aspect ratio lock button."
+	},
 	"panel_label_quality": {
 		"message": "Qualität",
 		"description": "Save menu: label of the quality slider for JPEG and WebP."

@@ -16,7 +16,8 @@
 
 	function hostFromUrl(url) {
 		try {
-			const u = new URL(url);
+			let u = new URL(url);
+			if (u.protocol === "blob:") u = new URL(u.pathname);
 			if (u.protocol !== "http:" && u.protocol !== "https:") return "";
 			return u.hostname.toLowerCase();
 		} catch {
@@ -211,6 +212,7 @@
 		try {
 			u = new URL(trimmed, baseUri);
 			page = new URL(pageUrl);
+			if (page.protocol === "blob:") page = new URL(page.pathname);
 		} catch {
 			return null;
 		}

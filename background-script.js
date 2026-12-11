@@ -16,6 +16,9 @@ globalThis.browser = globalThis.browser || globalThis.chrome;
 const TOP_MENU_ID = "top-menu";
 const HAS_FILE_READER = typeof FileReader !== "undefined";
 const MAX_FETCH_IMAGE_BYTES = (HAS_FILE_READER ? 100 : 40) * 1024 * 1024;
+const MAX_VIEWER_DATA_URL_CHARS = Math.ceil((MAX_FETCH_IMAGE_BYTES * 4) / 3) + 128;
+const VIEWER_IMAGE_TTL_MS = 30 * 60 * 1000;
+const VIEWER_IMAGE_MAX_ITEMS = 20;
 const FETCH_ERR_TOO_LARGE = "image-too-large";
 const BADGE_UPDATE = { text: "!", color: "#FFC107", textColor: "#000000" };
 const BADGE_DISABLED = { text: "X", color: "#D32F2F", textColor: "#FFFFFF" };
@@ -40,6 +43,8 @@ let currentContextMenuState = null;
 let contextMenuQueue = Promise.resolve();
 let pausedTabsQueue = Promise.resolve();
 let panelTemplate = null;
+let styleSheetText = null;
+const viewerImages = new Map();
 
 async function getPanelTemplate() {
 	if (!panelTemplate) {
@@ -48,6 +53,50 @@ async function getPanelTemplate() {
 		panelTemplate = await response.text();
 	}
 	return panelTemplate;
+}
+
+async function getStyleSheetText() {
+	if (!styleSheetText) {
+		const response = await fetch(browser.runtime.getURL("style.css"));
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		styleSheetText = await response.text();
+	}
+	return styleSheetText;
+}
+
+function isSafeViewerDataUrl(value) {
+	return (
+		typeof value === "string" &&
+		value.length <= MAX_VIEWER_DATA_URL_CHARS &&
+		/^data:image\/[a-z0-9.+-]+(?:;[a-z0-9.+-]+=[^;,]+)*(?:;base64)?,/i.test(value)
+	);
+}
+
+function deleteViewerImage(token) {
+	const entry = viewerImages.get(token);
+	if (!entry) return;
+	clearTimeout(entry.timer);
+	viewerImages.delete(token);
+}
+
+function storeViewerImage(dataUrl) {
+	while (viewerImages.size >= VIEWER_IMAGE_MAX_ITEMS) {
+		deleteViewerImage(viewerImages.keys().next().value);
+	}
+	const token = crypto.randomUUID();
+	const timer = setTimeout(() => viewerImages.delete(token), VIEWER_IMAGE_TTL_MS);
+	viewerImages.set(token, { dataUrl, tabId: null, loaded: false, timer });
+	return token;
+}
+
+function getViewerImage(token, tabId) {
+	const entry = viewerImages.get(token);
+	if (!entry) return null;
+	if (typeof tabId === "number" && entry.tabId === null) entry.tabId = tabId;
+	entry.loaded = true;
+	clearTimeout(entry.timer);
+	entry.timer = setTimeout(() => viewerImages.delete(token), VIEWER_IMAGE_TTL_MS);
+	return entry.dataUrl;
 }
 
 const MENU_ITEMS = [
@@ -450,8 +499,23 @@ async function openImageInNewTab(info, tab) {
 	try {
 		const res = await browser.tabs.sendMessage(tab.id, { id: "get-image-url" }, { frameId: info.frameId });
 		const parsed = ZDShared.parseSafeHttpUrl(res?.url, undefined, tab.url);
-		if (!parsed) return;
-		await browser.tabs.create({ url: parsed.href, index: tab.index + 1, openerTabId: tab.id, active: false });
+		if (parsed) {
+			await browser.tabs.create({ url: parsed.href, index: tab.index + 1, openerTabId: tab.id, active: false });
+			return;
+		}
+
+		const dataUrl = res?.dataUrl || res?.url;
+		if (!isSafeViewerDataUrl(dataUrl)) return;
+
+		const token = storeViewerImage(dataUrl);
+		const viewerUrl = `${browser.runtime.getURL("viewer.html")}?id=${encodeURIComponent(token)}`;
+		try {
+			const created = await browser.tabs.create({ url: viewerUrl, index: tab.index + 1, openerTabId: tab.id, active: false });
+			const entry = viewerImages.get(token);
+			if (entry && typeof created?.id === "number") entry.tabId = created.id;
+		} catch {
+			deleteViewerImage(token);
+		}
 	} catch {
 	}
 }
@@ -479,6 +543,19 @@ async function syncPausedOnTabComplete(tabId) {
 }
 
 browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+	if (changeInfo.url !== undefined && viewerImages.size) {
+		const viewerBase = browser.runtime.getURL("viewer.html");
+		const currentUrl = changeInfo.url.split("#")[0];
+		for (const [token, entry] of viewerImages) {
+			if (entry.tabId !== tabId) continue;
+			const expectedUrl = `${viewerBase}?id=${encodeURIComponent(token)}`;
+			if (currentUrl === expectedUrl) {
+				entry.loaded = true;
+			} else if (entry.loaded || !/^about:/i.test(changeInfo.url)) {
+				deleteViewerImage(token);
+			}
+		}
+	}
 	if (changeInfo.status === "loading" && tab.url && !ZDShared.hostFromUrl(tab.url)) {
 		await setTabPaused(tabId, false, false);
 	} else if (changeInfo.status === "complete") {
@@ -490,6 +567,9 @@ browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 
 browser.tabs.onRemoved.addListener((tabId) => {
 	setTabPaused(tabId, false, false);
+	for (const [token, entry] of viewerImages) {
+		if (entry.tabId === tabId) deleteViewerImage(token);
+	}
 });
 
 browser.tabs.onActivated.addListener(({ tabId }) => {
@@ -647,11 +727,36 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 				break;
 			}
 			const target = typeof sender.frameId === "number" ? { tabId, frameIds: [sender.frameId] } : { tabId };
+			const isStandaloneBlobOrData =
+				sender.frameId === 0 && /^(?:blob|data):/i.test(sender.url || sender.tab?.url || "");
 			browser.scripting.insertCSS({ target, files: ["style.css"] }).then(
 				() => sendResponse({ ok: true }),
-				() => sendResponse({ ok: false })
+				() => {
+					if (!isStandaloneBlobOrData) {
+						sendResponse({ ok: false });
+						return;
+					}
+					getStyleSheetText().then(
+						(css) => sendResponse({ ok: false, css }),
+						() => sendResponse({ ok: false })
+					);
+				}
 			);
 			return true;
+		}
+		case "get-viewer-image": {
+			const viewerBase = browser.runtime.getURL("viewer.html");
+			const isViewer =
+				(sender.frameId === 0 || sender.frameId === undefined) &&
+				typeof sender.url === "string" &&
+				(sender.url === viewerBase || sender.url.startsWith(`${viewerBase}?`));
+			if (!isViewer || typeof msg.token !== "string") {
+				sendResponse({ ok: false });
+				break;
+			}
+			const dataUrl = getViewerImage(msg.token, sender.tab?.id);
+			sendResponse(dataUrl ? { ok: true, dataUrl } : { ok: false });
+			break;
 		}
 		case "get-panel-template":
 			getPanelTemplate().then(

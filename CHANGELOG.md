@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.1] - 2026-12-11
+### Improved
+- **Consistent drag detection across refresh rates:** Dragging floating images now uses a fixed 4 px movement threshold instead of counting pointer events, preventing accidental drag triggers on high-refresh-rate displays.
+- **Context menu icon contrast (Chrome/Edge):** Adjusted the context menu icon color for better visibility in dark themes while keeping good contrast in light mode.
+- **Cropped image handling:** Once crop mode is closed, the cropped area is now treated as the image itself—the zoom badge, hover targeting, keyboard shortcuts, zooming, fit to window, rotation, flipping and pinning all align to the visible cropped region.
+- **Numeric crop dimensions and aspect-ratio lock:** Active crop mode now shows editable width and height fields (in pixels) in the panel along with a lock button to keep the current crop aspect ratio while typing or dragging crop handles.
+- **Settings tab icon:** The settings page now displays the extension's theme-aware icon in the browser tab, adapting automatically to custom, light, dark and private/incognito themes.
+- **Blob and data image support:** Enabled full extension support in temporary blob and embedded image tabs, and updated "Open image in new tab" to open these images and canvas graphics in a dedicated editable tab.
+
+### Fixed
+- **Selective reset when disabling background images:** Turning off "Target background images" no longer resets regular images or closes the panel on open tabs—only background images that require the option are reverted.
+- **Panel frame on rotated, animated and rounded containers:** The inline selection frame and panel width now follow the combined rotation, scale, rounded corners (including custom corner shapes such as squircles) and running CSS animations of parent containers instead of drawing a straight bounding box.
+- **Quick zoom and rotation on canvas graphics:** Using quick zoom or rotating fullscreen canvas graphics now stays inline instead of attempting to create an empty floating copy.
+- **Decorative image containers:** Visible images and canvas graphics inside non-interactive decorative wrappers (such as stylized cover banners) can now be targeted, zoomed and edited in the panel.
+- **Fit to window in inline mode:** Fitting inline images or canvas graphics to the window no longer scrolls the page unexpectedly and skips redundant resizing when the element already matches the window size.
+- **Panel target switching in media carousels:** Scrolling a slide out of view in horizontal media sliders now switches the panel to the largest visible slide instead of closing it, and multi-slide carousels now select targets by their actually visible area rather than the unclipped image size.
+- **Cropping in single-image tabs:** Fixed crop handles not responding in native single-image views and enabled crop mode when the enhanced single-image view option is active.
+- **Side-by-side images in galleries and brochures:** Zooming or editing one image in a multi-image viewer (such as double-page brochure spreads) no longer disables pointer interaction on neighboring visible images or lets clicks fall through to hidden banners behind them. Spacer images and 3D backface-hidden pages are ignored, while images uncovered beneath floating copies remain directly interactive.
+- **Animated resets on overlapping duplicates:** Resetting stacked background images or hover-zoom duplicates with animation no longer flashes the underlying copy or briefly hides the main image before the transition ends.
+- **Exporting and saving blob images:** Saving, copying and viewing file info for temporary blob images now work reliably even when the page omits the image format or clears the temporary image link after loading.
+- **Zoom-in cursor in single-image view:** With "Single image view" enabled, the zoom-in cursor now appears only when clicking will actually enlarge the image, matching the toggle threshold.
+
 ## [2.3.0] - 2026-12-07
 ### Added
 - **New image filters:** Added contrast, saturation, hue, sepia, blur and sharpness to the panel. Saving and copying apply all active filters.

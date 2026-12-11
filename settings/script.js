@@ -266,6 +266,29 @@ async function showNotice() {
 	}
 }
 
+function initFavicon() {
+	const link = document.getElementById("favicon");
+	if (!link) return;
+
+	if (browser.runtime?.getURL?.("").startsWith("moz-extension:")) {
+		link.type = "image/svg+xml";
+		link.href = "../icons/icon.svg";
+		return;
+	}
+
+	const isIncognito = Boolean(browser.extension?.inIncognitoContext);
+	const darkMq = window.matchMedia?.("(prefers-color-scheme: dark)");
+	link.type = "image/png";
+
+	const sync = () => {
+		const variant = isIncognito || darkMq?.matches ? "light" : "dark";
+		link.href = `../icons/icon-${variant}-32.png`;
+	};
+
+	sync();
+	darkMq?.addEventListener("change", sync);
+}
+
 document.documentElement.lang = browser.i18n.getUILanguage().replace(/_/g, "-");
 document.title = `${gm("extensionName")} - ${gm("h2Setting")}`;
 
@@ -360,6 +383,7 @@ browser.storage.onChanged.addListener((changes, area) => {
 	if (isForeignChange(changes.setting.newValue)) restore();
 });
 
+initFavicon();
 restore();
 showNotice();
 ZDShared.watchTheme();
