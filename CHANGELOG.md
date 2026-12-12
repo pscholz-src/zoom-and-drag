@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.2] - 2026-12-13
+### Improved
+- **Hover detection performance:** Reduced redundant checks when detecting images under the pointer, lowering CPU usage on complex and image-heavy pages.
+- **YouTube promo banners:** The large hero background image in YouTube's promo carousel can now be zoomed, rotated and edited without enabling "Target background images", as long as no promo video is playing.
+
+### Fixed
+- **Unstyled panel on strict CSP pages:** Fixed the adjustment panel appearing unstyled on webpages and directly opened image tabs whose server sends a strict Content Security Policy blocking inline styles.
+- **Reddit image carousels:** Switching between slides or opening and closing the full-screen gallery view on Reddit now keeps the adjustment panel open and follows the visible image, ignoring blurred background copies and preventing the selection frame from extending outside the slider. Next/previous buttons remain clickable while a slide is floating, and returning from the full-screen view to the slider immediately closes the floating gallery copy (with or without the panel open) instead of leaving it next to the slider image.
+- **Opening Reddit images in a new tab:** "Open image in new tab" now opens Reddit images directly in a dedicated editable tab instead of being redirected back to the post page.
+- **Scrolling past inline sliders:** Scrolling an inline image carousel out of view now closes the adjustment panel directly instead of jumping to an unrelated image elsewhere on the page.
+- **Partially covered images:** Fixed the adjustment panel auto-closing on images whose center is covered by overlaid buttons or UI elements while the rest of the image remains visible.
+- **Inline zoom in flex layouts & cropped tiles:** Fixed inline-zoomed thumbnails shifting sideways or jumping out of wrapping flex layouts (closing the panel), and kept cropped tile framing consistent across inline zoom, floating zoom, and saving while original size still reveals the full image.
+- **Panel button layout:** Shielded panel buttons from inherited host-page text-wrapping rules so labels stay single-line and evenly sized, with tooltip fallback on the flip buttons.
+
 ## [2.3.1] - 2026-12-11
 ### Improved
 - **Consistent drag detection across refresh rates:** Dragging floating images now uses a fixed 4 px movement threshold instead of counting pointer events, preventing accidental drag triggers on high-refresh-rate displays.

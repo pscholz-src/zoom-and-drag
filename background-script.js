@@ -19,6 +19,11 @@ const MAX_FETCH_IMAGE_BYTES = (HAS_FILE_READER ? 100 : 40) * 1024 * 1024;
 const MAX_VIEWER_DATA_URL_CHARS = Math.ceil((MAX_FETCH_IMAGE_BYTES * 4) / 3) + 128;
 const VIEWER_IMAGE_TTL_MS = 30 * 60 * 1000;
 const VIEWER_IMAGE_MAX_ITEMS = 20;
+const VIEWER_REDIRECT_HOSTS = [
+	"i.redd.it",
+	"preview.redd.it",
+	"external-preview.redd.it"
+];
 const FETCH_ERR_TOO_LARGE = "image-too-large";
 const BADGE_UPDATE = { text: "!", color: "#FFC107", textColor: "#000000" };
 const BADGE_DISABLED = { text: "X", color: "#D32F2F", textColor: "#FFFFFF" };
@@ -493,29 +498,47 @@ async function checkStorageData() {
 	await refreshAllBadges();
 }
 
+function shouldOpenViaViewer(parsedUrl) {
+	const host = parsedUrl.hostname;
+	return VIEWER_REDIRECT_HOSTS.some((entry) => host === entry || host.endsWith(`.${entry}`));
+}
+
+async function openViewerTab(dataUrl, tab) {
+	if (!isSafeViewerDataUrl(dataUrl)) return false;
+
+	const token = storeViewerImage(dataUrl);
+	const viewerUrl = `${browser.runtime.getURL("viewer.html")}?id=${encodeURIComponent(token)}`;
+	try {
+		const created = await browser.tabs.create({ url: viewerUrl, index: tab.index + 1, openerTabId: tab.id, active: false });
+		const entry = viewerImages.get(token);
+		if (entry && typeof created?.id === "number") entry.tabId = created.id;
+		return true;
+	} catch {
+		deleteViewerImage(token);
+		return false;
+	}
+}
+
 async function openImageInNewTab(info, tab) {
 	if (!tab?.id) return;
 
 	try {
 		const res = await browser.tabs.sendMessage(tab.id, { id: "get-image-url" }, { frameId: info.frameId });
-		const parsed = ZDShared.parseSafeHttpUrl(res?.url, undefined, tab.url);
+		const pageUrl = /^https?:/i.test(info.frameUrl || "") ? info.frameUrl : tab.url;
+		const parsed = ZDShared.parseSafeHttpUrl(res?.url, undefined, pageUrl);
 		if (parsed) {
+			if (shouldOpenViaViewer(parsed)) {
+				try {
+					const fetchedDataUrl = await fetchImageAsDataUrl(parsed.href, pageUrl, true);
+					if (await openViewerTab(fetchedDataUrl, tab)) return;
+				} catch {
+				}
+			}
 			await browser.tabs.create({ url: parsed.href, index: tab.index + 1, openerTabId: tab.id, active: false });
 			return;
 		}
 
-		const dataUrl = res?.dataUrl || res?.url;
-		if (!isSafeViewerDataUrl(dataUrl)) return;
-
-		const token = storeViewerImage(dataUrl);
-		const viewerUrl = `${browser.runtime.getURL("viewer.html")}?id=${encodeURIComponent(token)}`;
-		try {
-			const created = await browser.tabs.create({ url: viewerUrl, index: tab.index + 1, openerTabId: tab.id, active: false });
-			const entry = viewerImages.get(token);
-			if (entry && typeof created?.id === "number") entry.tabId = created.id;
-		} catch {
-			deleteViewerImage(token);
-		}
+		await openViewerTab(res?.dataUrl || res?.url, tab);
 	} catch {
 	}
 }
