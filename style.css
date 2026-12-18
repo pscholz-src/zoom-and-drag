@@ -311,3 +311,14 @@ img[data-zd-pe-img]:not([data-zd-float-hidden]) {
 	opacity: 1 !important;
 	visibility: visible !important;
 }
+
+[data-zd-zoom-hide],
+[data-zd-card-lock] #magnifierLens {
+	visibility: hidden !important;
+	opacity: 0 !important;
+	pointer-events: none !important;
+}
+
+[data-zd-origin-lock] {
+	transform-origin: 50% 50% !important;
+}

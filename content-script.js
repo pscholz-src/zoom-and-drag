@@ -43,22 +43,32 @@ const _outerGalleryRootkey = "outerGalleryRoot";
 const _fixedOverlaykey = "fixedOverlay";
 const _origRectkey = "origRect";
 const _swapSlotkey = "swapSlot";
-const _scrollSnapGallerySel = '[data-testid="ScrollSnap-List"]';
+const _scrollSnapGallerySel = '[data-testid="ScrollSnap-List"], [data-tracking-click="reco-item-list"] > ul';
 const _galleryRootSel =
-	`[role="dialog"], [aria-modal="true"], dialog[open], [aria-roledescription="carousel"], #fullScreenGallery, #detailPage, #slider.reader-view, #content.reader-view:has(#slider.reader-view), .slick-slider, .swiper, swiper-container, .lightbox-inner, cs-responsive-infopane, [data-testid="media-gallery-modal"], [data-testid="cdp-medias-gallery"], [data-testid="TeaserHero.Slider"], .EmbedSidecar, .a-slider, gallery-carousel, [role="presentation"]:has(> div > ul > li[style*="translateX"]), ${_scrollSnapGallerySel}:has(img)`;
+	`[role="dialog"], [aria-modal="true"], dialog[open], [aria-roledescription="carousel" i], #fullScreenGallery, #detailPage, #main-image-container, #slider.reader-view, #content.reader-view:has(#slider.reader-view), .slick-slider, .listing-carousel, .swiper, swiper-container, .splide, .ux-image-carousel, .carousel--slides, .lightbox-inner, cs-responsive-infopane, [data-testid="media-gallery-modal"], [data-testid="cdp-medias-gallery"], [data-testid="lightbox-template"], [data-testid="mg-main-slider"], [data-testid="TeaserHero.Slider"], .EmbedSidecar, .a-slider, .a-carousel-controls, .a-carousel-row, gallery-carousel, [role="presentation"]:has(> div > ul > li[style*="translateX"]), :is(${_scrollSnapGallerySel}):has(img)`;
+const _panelModalMountSel = 'dialog, [aria-modal="true"], [role="dialog"]';
+const _modalSimpleSel = '[aria-modal="true"], [role="dialog"], dialog[open], [data-testid="lightbox-template"]';
 const _modalGalleryRootSel =
-	'[role="dialog"], [aria-modal="true"], dialog[open], #fullScreenGallery, #detailPage, #slider.reader-view, #content.reader-view:has(#slider.reader-view), .lightbox-inner, cs-responsive-infopane, [data-testid="media-gallery-modal"], [data-testid="cdp-medias-gallery"]';
-const _galleryMainSel = '.swiper, [aria-roledescription="carousel"], [data-testid="swipe-to-dismiss"]';
+	'[role="dialog"], [aria-modal="true"], dialog[open], #fullScreenGallery, #detailPage, #slider.reader-view, #content.reader-view:has(#slider.reader-view), .lightbox-inner, cs-responsive-infopane, [data-testid="media-gallery-modal"], [data-testid="cdp-medias-gallery"], [data-testid="lightbox-template"]';
+const _galleryMainSel = '.swiper, .ux-image-carousel, [aria-roledescription="carousel" i], [data-testid="swipe-to-dismiss"], [data-testid="mg-main-slider"], [data-testid="mg-main-slider-modal"], [data-testid="modal-gallery-track"]';
 const _galleryPrimarySel = '#mainImageWindow, #mainImageViewer, #mainImageRegion, [data-testid="selectedMedia"], #slider.reader-view';
+const _galleryThumbSel = '[data-testid="mediaItems"], [data-testid="mg-thumbnail-slider"], [data-testid="mg-thumbnail-slider-modal"], [data-testid="thumbnail-button"], [data-testid="Tweet-User-Avatar"], .a-slider .m-avatar, #ivThumbs';
+const _activeSlideCoreSel =
+	'.slick-current, .swiper-slide-active, .swiper-slide.slick-active, .splide__slide.is-active, [aria-roledescription="slide" i][aria-current="true"], [aria-roledescription="slide" i][aria-hidden="false"]';
+const _activeSlideSel =
+	`.slide.current, .mainImage.current, .curimgonview, ${_activeSlideCoreSel}, .a-slider .slider-item.active, :is([data-testid="mg-main-slider"], [data-testid="mg-main-slider-modal"], [data-testid="modal-gallery-track"]) [aria-current="true"]`;
 const _inactiveSlideSel =
-	'.slick-slide:not(.slick-active), .a-slider .slider-item:not(.active), [aria-roledescription="slide"][aria-current="false"], [aria-roledescription="slide"][aria-hidden="true"]';
+	'.slick-slide:not(.slick-active), .splide__slide[aria-hidden="true"], .a-slider .slider-item:not(.active), .carousel__list > li[aria-hidden="true"], .carousel__snap-point[aria-hidden="true"], .a-carousel-card[aria-hidden="true"], :is([data-testid="mg-main-slider"], [data-testid="mg-main-slider-modal"]) [aria-current="false"], [data-testid="modal-gallery-track"][data-current-index] [data-testid="modal-gallery-slide"]:not([aria-current="true"]), [aria-roledescription="slide" i][aria-current="false"], [aria-roledescription="slide" i][aria-hidden="true"]';
 const _inactiveOrInertSlideSel = `${_inactiveSlideSel}, [inert]`;
 const _imgHostContainerSel = ".imgContainer, .mainContainer, .richImage";
-const _nativeZoomHostSel = ".fullscreen, .swiper-slide-zoomed, .swiper-zoom-container, .zoomed-in, .zoomable-in";
+const _nativeZoomHostSel = ".fullscreen, .swiper-slide-zoomed, .swiper-zoom-container, .zoomed-in, .zoomable-in, .ux-image-carousel.zoom";
+const _pagePanZoomHostSel = "#main-image-container, .ux-image-carousel-container, .ux-image-carousel, .swiper-zoom-container, .zoomed-in, .zoomable-in";
 const _restWrapperSel = ".imgpt, .iusc, .isv-r, a, button, figure, picture";
 const _ytVideoPreviewSel = "ytd-video-preview, #video-preview, .ytd-video-preview";
 
 const _zdImgCls = "zdImgCls_b6ig4jvwe";
+const _prioritySlideMediaSel =
+	`:is(.slide.current, .mainImage.current, .curimgonview) img:not(.${_zdImgCls}), :is(${_activeSlideCoreSel}, .a-slider .slider-item.active, :is([data-testid="mg-main-slider"], [data-testid="mg-main-slider-modal"], [data-testid="modal-gallery-track"]) [aria-current="true"], .carousel--slides .carousel__snap-point:not([aria-hidden="true"]), .a-carousel-card:not([aria-hidden="true"])) :is(img, canvas):not(.${_zdImgCls})`;
 const _draggedCls = "zdImgCls_dragged";
 const _imgSrcViewCls = "zdImgCls_imgSrcView";
 const _floatFrameCls = "zdImgCls_floatFrame";
@@ -116,6 +126,7 @@ const _maxExportSide = 16384;
 const _maxExportPixels = 100000000;
 const _maxSharpenPixels = 40000000;
 const _cropMinPx = 20;
+const _targetMinSidePx = 12;
 const _dragThresholdPx = 4;
 const _randHex = (bytes = 6) =>
 	Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -283,6 +294,7 @@ let _floatFrameObserver = null;
 let _floatFrameObserved = null;
 let _exImgInertObserver = null;
 let _floatingMutationObserver = null;
+let _observedFloatShadowRoots = new WeakSet();
 let _exImgCheckRafId = 0;
 const _maskedFloatDups = new Set();
 const _maskedDupState = new WeakMap();
@@ -297,6 +309,8 @@ let _badgeRemoveTimer = null;
 let _swTimer = null;
 let _lastFocusAttempt = 0;
 let _panelHost = null;
+let _panelMountHost = null;
+let _dialogMountCache = null;
 let _panelFrame = null;
 let _exImgWrapper = null;
 let _badgeEl = null;
@@ -440,6 +454,21 @@ function hasOwnedHoverLockIn(card) {
 	return false;
 }
 
+function hasActivePanZoomImg(scope) {
+	if (!scope || !_lockedPeImgs.size) return false;
+	for (const el of _lockedPeImgs) {
+		if (!el.isConnected) {
+			_lockedPeImgs.delete(el);
+			continue;
+		}
+		if (el.hasAttribute("data-zd-float-hidden") || !scope.contains(el)) continue;
+		if (el.hasAttribute("data-zd-origin-lock")) return true;
+		const d = getElData(el, _firstkey);
+		if (d && (d.scaleX > 1.05 || d.scaleY > 1.05 || Boolean(d.origStyle?.transformOrigin))) return true;
+	}
+	return false;
+}
+
 function setZoomNeutral(el, active) {
 	if (!el) return;
 	if (active) {
@@ -548,8 +577,88 @@ function ensureStylesLoaded() {
 	return _stylesInjectPromise;
 }
 
+function checkCanMountPanelInDialog(dialog) {
+	if (dialog === document.body || dialog === document.documentElement || isOwnElement(dialog)) return false;
+	if (dialog.hidden || dialog.hasAttribute("inert") || dialog.closest?.("[inert]")) return false;
+	if (!isGalleryRootShown(dialog)) return false;
+	const cs = window.getComputedStyle(dialog);
+	if (cs.pointerEvents === "none" && !dialog.hasAttribute("data-zd-pe")) return false;
+	let isNativeModal = false;
+	try {
+		isNativeModal = dialog.matches(":modal");
+	} catch {}
+	const r = dialog.getBoundingClientRect();
+	const winW = window.innerWidth || document.documentElement.clientWidth;
+	const winH = window.innerHeight || document.documentElement.clientHeight;
+	const isLargeModal = r.width >= winW * _galleryViewRatio && r.height >= winH * _galleryViewRatio;
+	if (!isNativeModal && !isLargeModal) return false;
+	const isFullViewport = r.left <= 2 && r.top <= 2 && r.right >= winW - 2 && r.bottom >= winH - 2;
+	const createsFixedCB =
+		(cs.transform && cs.transform !== "none") ||
+		(cs.perspective && cs.perspective !== "none") ||
+		(cs.filter && cs.filter !== "none") ||
+		(cs.backdropFilter && cs.backdropFilter !== "none") ||
+		/\b(?:paint|layout|strict|content)\b/.test(cs.contain || "") ||
+		/\b(?:transform|perspective|filter|backdrop-filter)\b/.test(cs.willChange || "");
+	if (createsFixedCB && !isFullViewport) return false;
+	if (!isNativeModal && !isFullViewport && (isClippingOverflow(cs.overflowX) || isClippingOverflow(cs.overflowY))) {
+		return false;
+	}
+	return true;
+}
+
+function canMountPanelInDialog(dialog) {
+	if (!dialog || dialog.nodeType !== 1 || !dialog.isConnected || dialog.getRootNode() !== document) return false;
+	if (_dialogMountCache?.has(dialog)) return _dialogMountCache.get(dialog);
+	const res = checkCanMountPanelInDialog(dialog);
+	if (_dialogMountCache) _dialogMountCache.set(dialog, res);
+	return res;
+}
+
+function findPanelMountHost(targetEl) {
+	const orig = targetEl ? getElData(targetEl, _srckey) || targetEl : null;
+	if (!orig || !orig.isConnected) return document.body;
+	let best = null;
+	for (let p = orig; p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
+		if (p.nodeType !== 1 || p.getRootNode() !== document) continue;
+		if (p.matches(_panelModalMountSel) && canMountPanelInDialog(p)) best = p;
+	}
+	return best || document.body;
+}
+
+function openPanelPopover(panel) {
+	if (!panel || !panel.isConnected || typeof panel.showPopover !== "function") return;
+	try {
+		if (!panel.matches(":popover-open")) panel.showPopover();
+	} catch {}
+}
+
+function mountPanelIn(panel, host) {
+	const targetHost = host || document.body;
+	if (!panel || !targetHost) return false;
+	const moved = panel.parentNode !== targetHost;
+	if (moved) {
+		const hadHover = _panelHover;
+		targetHost.appendChild(panel);
+		if (hadHover && !panel.matches(":hover")) _panelHover = false;
+	}
+	_panelMountHost = targetHost;
+	openPanelPopover(panel);
+	return moved;
+}
+
+function syncPanelMountHost(targetEl) {
+	const panel = getPanelHost();
+	if (!panel || !document.body) return;
+	mountPanelIn(panel, findPanelMountHost(targetEl));
+}
+
 function getPanelHost() {
-	return _panelHost?.isConnected ? _panelHost : null;
+	if (!_panelHost) return null;
+	if (!_panelHost.isConnected && _panelMountHost && _panelMountHost !== document.body && document.body) {
+		mountPanelIn(_panelHost, document.body);
+	}
+	return _panelHost.isConnected ? _panelHost : null;
 }
 
 function getPanelShadow() {
@@ -570,7 +679,8 @@ function isPanelHovered() {
 function destroyPanel() {
 	const panel = _panelHost;
 	if (!panel) return false;
-	const wasConnected = panel.isConnected;
+	const wasConnected = panel.isConnected || Boolean(_panelMountHost && _panelMountHost !== document.body);
+	_panelMountHost = null;
 	_handOffWait.orig = null;
 	if (_panelCleanup) _panelCleanup();
 	panel.remove();
@@ -661,6 +771,7 @@ function resetInlineStyles(el, origStyle = null, includeTransformAndZ = false) {
 	}
 	_rotApplied.delete(el);
 	if (includeTransformAndZ) {
+		el.removeAttribute("data-zd-origin-lock");
 		el.style.removeProperty("transform");
 		el.style.removeProperty("z-index");
 		el.style.removeProperty("object-position");
@@ -910,7 +1021,7 @@ function disableAnim(el) {
 	}
 }
 
-const _clickHostSel = "a[href], button, [role='link'], [role='button']";
+const _clickHostSel = "a[href], button, [role='link'], [role='button'], [data-action='main-image-click'] > .imgTagWrapper, [data-action='main-image-click']";
 
 function sameBounds(r1, r2, tol = 28) {
 	return (
@@ -1612,7 +1723,15 @@ function handleSwappedInlineImage(img) {
 	if (isCurrent) {
 		if (getPanelHost()) {
 			if (rebindPanelImage(img)) {
-				if (isPanelHovered() || panelHasFocus()) applyPanelBorder();
+				const activeFrame = getPanelFrame();
+				if (
+					isInGalleryContext(img) ||
+					isPanelHovered() ||
+					panelHasFocus() ||
+					(activeFrame && activeFrame.style.display !== "none")
+				) {
+					applyPanelBorder();
+				}
 			}
 		} else {
 			setZoom(img, null, true);
@@ -1718,23 +1837,40 @@ const _sliderNavSel = [
 	'[data-testid*="arrow" i]',
 	'[data-testid*="next" i]',
 	'[data-testid*="prev" i]',
+	'button[data-testid="left-button"]',
+	'button[data-testid="right-button"]',
+	'button[class*="prevBtn" i]',
+	'button[class*="nextBtn" i]',
 	'[slot="prevButton"]',
 	'[slot="nextButton"]',
 	'slot[name="prevButton"]',
 	'slot[name="nextButton"]',
 	'.content-nav-buttons',
+	'.media-navigation button',
+	'.media-navigation [role="button"]',
 	'.swiper-button-next',
 	'.swiper-button-prev',
 	'.swiper-pagination-bullet',
 	'.slick-next',
 	'.slick-prev',
 	'.slick-dots button',
+	'.listing-carousel-arrow',
+	'.dot-pagination-container button',
+	'.splide__arrow',
+	'.splide-arrow',
+	'.splide__pagination__page',
+	'.carousel__control',
+	'.carousel__playback',
+	'.a-carousel-goto-prevpage',
+	'.a-carousel-goto-nextpage',
+	'.ux-image-carousel-buttons .btn-prev',
+	'.ux-image-carousel-buttons .btn-next',
 	'[data-mix-operations="leftClickHandler"]',
 	'[data-mix-operations="rightClickHandler"]'
 ].join(", ");
 
 const _sliderNavStrictSel =
-	'[data-mix-operations="leftClickHandler"], [data-mix-operations="rightClickHandler"], [slot="prevButton"], [slot="nextButton"], slot[name="prevButton"], slot[name="nextButton"]';
+	'[data-mix-operations="leftClickHandler"], [data-mix-operations="rightClickHandler"], [slot="prevButton"], [slot="nextButton"], slot[name="prevButton"], slot[name="nextButton"], .ux-image-carousel-buttons .btn-prev, .ux-image-carousel-buttons .btn-next, .dot-pagination-container button';
 
 function isSliderNavControl(el) {
 	if (!el || el.nodeType !== 1 || isOwnElement(el)) return false;
@@ -1841,6 +1977,7 @@ function lockContainers(curr) {
 		if (i > 0 && !isGalleryItem && hasPeerSibling(node)) break;
 		const p = node.parentElement;
 		if (foundCard && p === foundCard) break;
+		if (isOwnElement(p) || p.matches(_panelModalMountSel) || p.matches(_modalGalleryRootSel)) break;
 		if (isGalleryItem && getShadowRoot(p)) break;
 		if (Array.from(p.children).some((s) => s !== node && hasDistinctSiblingMedia(s, curr, currRect))) break;
 		if (isBg && !isGalleryItem && !curr.hasAttribute("data-zd-float-hidden") && !_lockedOvfEls.has(p)) {
@@ -1857,7 +1994,7 @@ function lockContainers(curr) {
 			p.style.setProperty("pointer-events", p.matches(_clickHostSel) ? "auto" : "none", "important");
 		}
 		for (const sibling of p.children) {
-			if (sibling !== node && !_lockedPeEls.has(sibling)) {
+			if (sibling !== node && !isOwnElement(sibling) && !_lockedPeEls.has(sibling)) {
 				if (isSliderNavControl(sibling)) {
 					_lockedPeEls.add(sibling);
 					sibling.setAttribute("data-zd-pe", sibling.style.pointerEvents || "empty");
@@ -2466,6 +2603,7 @@ function handOffPanelTo(nextImg) {
 		_handOffAdopted = true;
 		_handOffGraceUntil = performance.now() + _gallerySwitchGraceMs * _gallerySwitchGraceStaleFactor;
 		_galleryBaseline.delete(getElData(nextImg, _srckey) || nextImg);
+		syncPanelMountHost(nextImg);
 		applyPanelBorder();
 	}
 	return ok;
@@ -2697,14 +2835,18 @@ function isRelatedGalleryRoute(prevKey, nextKey) {
 
 function isNewGalleryForOrig(root, orig, baseline) {
 	if (baseline.roots.has(root) || composedContains(root, orig)) return false;
-	if (!orig.isConnected && getPageKey() !== baseline.pageKey) {
-		return (
-			isModalOrOverlayGallery(root) ||
-			galleryHasSameMedia(root, orig) ||
-			isRelatedGalleryRoute(baseline.pageKey, getPageKey())
-		);
+	if (isModalOrOverlayGallery(root)) return true;
+	if (!orig.isConnected) {
+		if (getPageKey() === baseline.pageKey) return true;
+		return galleryHasSameMedia(root, orig) || isRelatedGalleryRoute(baseline.pageKey, getPageKey());
 	}
-	return true;
+	if (isRelatedGalleryRoute(baseline.pageKey, getPageKey())) return true;
+	const origRect = orig.getBoundingClientRect();
+	if (origRect.width === 0 || origRect.height === 0) return galleryHasSameMedia(root, orig);
+	const r = root.getBoundingClientRect();
+	const cx = origRect.left + origRect.width / 2;
+	const cy = origRect.top + origRect.height / 2;
+	return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom && isPaintedAbove(root, orig);
 }
 
 function getOpenGalleryRoots() {
@@ -2713,7 +2855,17 @@ function getOpenGalleryRoots() {
 
 	const winW = window.innerWidth || document.documentElement.clientWidth;
 	const winH = window.innerHeight || document.documentElement.clientHeight;
-	const roots = Array.from(document.querySelectorAll(_galleryRootSel)).filter((root) => {
+	const rootSet = new Set(document.querySelectorAll(_galleryRootSel));
+	if (winW > 2 && winH > 2) {
+		const seen = new Set();
+		for (const node of deepElementsFromPoint(winW / 2, winH / 2)) {
+			for (let p = node; p && p !== document.body && p !== document.documentElement && !seen.has(p); p = composedParent(p)) {
+				seen.add(p);
+				if (p.nodeType === 1 && p.matches?.(_galleryRootSel)) rootSet.add(p);
+			}
+		}
+	}
+	const roots = Array.from(rootSet).filter((root) => {
 		if (isOwnElement(root) || root.matches?.(_scrollSnapGallerySel) || !isGalleryRootShown(root)) return false;
 		const r = root.getBoundingClientRect();
 		return r.width >= winW * _galleryViewRatio && r.height >= winH * _galleryViewRatio;
@@ -2838,7 +2990,13 @@ function normalizeMediaUrl(raw, stripQuery = false) {
 		const u = new URL(raw, location.href);
 		const host = u.hostname.replace(/^www\./i, "");
 		const origin = `${u.protocol}//${host}${u.port ? `:${u.port}` : ""}`;
-		const path = u.pathname.replace(/\/fit-in\/\d+x\d+(?=\/)/gi, "").replace(_resVariantRe, "");
+		const path = u.pathname
+			.replace(/\/(?:fit-in|resize|crop)\/(?:\d+x\d*|\d*x\d+)(?:%[0-9a-f]{2}|[<>!^#])*(?=\/)/gi, "")
+			.replace(_resVariantRe, "");
+		if (host === "preview.redd.it" || host === "i.redd.it") {
+			const m = path.match(/^\/(?:[^/]+-v\d+-)?([a-z0-9]+\.[a-z0-9]{2,5})$/i);
+			if (m) return `${u.protocol}//i.redd.it/${m[1].toLowerCase()}`;
+		}
 		if (stripQuery || /(^|\.)twimg\.com$/.test(u.hostname)) return origin + path;
 		const rawQs = u.search.slice(1);
 		if (!rawQs) return origin + path;
@@ -2909,7 +3067,7 @@ function findVisibleFallbackImages(excludeEl, preferBaseUrl = "", preferLargest 
 	};
 	const isGallerySideThumb = (el) => {
 		if (
-			el.closest?.('[data-testid="mediaItems"], [data-testid="Tweet-User-Avatar"], .a-slider .m-avatar') ||
+			el.closest?.(_galleryThumbSel) ||
 			el.getAttribute?.("data-testid") === "cdp-medias-preview-print-image"
 		) {
 			return true;
@@ -3016,13 +3174,13 @@ function findVisibleFallbackImages(excludeEl, preferBaseUrl = "", preferLargest 
 	const sameW = usePathMatch ? pathMatchedW : matchedW;
 	const sameH = usePathMatch ? pathMatchedH : matchedH;
 	let sameSkipped = false;
-	if (preferLargest && same && (best || hasPendingSame)) {
+	if (preferLargest && same) {
 		const isTabThumb = Boolean(same.closest?.('[role="tab"], [role="tablist"]'));
 		if (
 			sameW < _largestImageMinWidth ||
 			sameH < _largestImageMinHeight ||
 			(best && sameArea < bestArea * _sameImageMinAreaRatio) ||
-			(isTabThumb && (!best || sameArea < bestArea))
+			(isTabThumb && (best ? sameArea < bestArea : hasPendingSame))
 		) {
 			d(
 				"Hand-off same skipped",
@@ -3297,7 +3455,28 @@ function findCoveringModalOverlay(el) {
 	if (!hasForeignInFront) return null;
 
 	const isFloatHidden = el.hasAttribute("data-zd-float-hidden") || isLockedOriginal(el);
-	const modals = document.querySelectorAll('[aria-modal="true"], [role="dialog"], dialog[open], [data-testid="media-gallery-modal"], sn-feed');
+	const frontAncestors = new Set();
+	for (let i = 0; i < stackLimit; i++) {
+		const node = stack[i];
+		if (isOwnElement(node)) continue;
+		for (let n = node; n && !frontAncestors.has(n); n = n.assignedSlot || n.parentNode || n.host || null) {
+			frontAncestors.add(n);
+		}
+	}
+
+	const foundModals = new Set();
+	for (const n of frontAncestors) {
+		if (n.nodeType === 1 && n.getRootNode() === document && !isOwnElement(n) && n.matches(_modalSimpleSel)) {
+			foundModals.add(n);
+		}
+	}
+	for (const m of document.querySelectorAll('[data-testid="media-gallery-modal"]')) foundModals.add(m);
+	const snFeeds = document.getElementsByTagName("sn-feed");
+	for (let i = 0; i < snFeeds.length; i++) foundModals.add(snFeeds[i]);
+	const modals = Array.from(foundModals);
+	if (modals.length > 1) {
+		modals.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+	}
 	if (modals.length === 0 && isFloatHidden) return null;
 
 	const elAncestors = new Set();
@@ -3306,15 +3485,6 @@ function findCoveringModalOverlay(el) {
 	}
 
 	if (modals.length > 0) {
-		const frontAncestors = new Set();
-		for (let i = 0; i < stackLimit; i++) {
-			const node = stack[i];
-			if (isOwnElement(node)) continue;
-			for (let n = node; n && !frontAncestors.has(n); n = n.assignedSlot || n.parentNode || n.host || null) {
-				frontAncestors.add(n);
-			}
-		}
-
 		for (let i = 0; i < modals.length; i++) {
 			const modal = modals[i];
 			const dialogRoot =
@@ -3329,7 +3499,7 @@ function findCoveringModalOverlay(el) {
 			if (
 				dialogRoot.hasAttribute("inert") ||
 				dialogRoot.closest?.("[inert]") ||
-				dialogRoot.getAttribute("aria-hidden") === "true"
+				(dialogRoot.getAttribute("aria-hidden") === "true" && !isVisibleAriaHiddenModal(dialogRoot))
 			) {
 				continue;
 			}
@@ -3371,7 +3541,7 @@ function findCoveringModalOverlay(el) {
 			if (p.nodeType !== 1) continue;
 			if (visited.has(p) || isOwnElement(p) || elAncestors.has(p)) break;
 			visited.add(p);
-			if (p.hasAttribute?.("inert") || p.getAttribute?.("aria-hidden") === "true") break;
+			if (p.hasAttribute?.("inert") || (p.getAttribute?.("aria-hidden") === "true" && !isVisibleAriaHiddenModal(p))) break;
 			const cs = window.getComputedStyle(p);
 			if (cs.pointerEvents === "none") continue;
 			if (
@@ -3430,7 +3600,7 @@ function findCoveringOverlayForHandOff(el) {
 		for (let p = o; p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
 			if (p.nodeType !== 1) continue;
 			if (isOwnElement(p) || composedContains(p, el)) break;
-			if (p.hasAttribute?.("inert") || p.getAttribute?.("aria-hidden") === "true") break;
+			if (p.hasAttribute?.("inert") || (p.getAttribute?.("aria-hidden") === "true" && !isVisibleAriaHiddenModal(p))) break;
 			const cs = window.getComputedStyle(p);
 			if (cs.pointerEvents === "none") continue;
 			const r = p.getBoundingClientRect();
@@ -3464,7 +3634,7 @@ function findFixedOverlayRoot(el) {
 
 function isFixedOverlayShown(overlay) {
 	if (!overlay || !isGalleryRootShown(overlay)) return false;
-	if (overlay.hasAttribute("inert") || overlay.getAttribute("aria-hidden") === "true") return false;
+	if (overlay.hasAttribute("inert") || (overlay.getAttribute("aria-hidden") === "true" && !isVisibleAriaHiddenModal(overlay))) return false;
 	const cs = window.getComputedStyle(overlay);
 	if (cs.position !== "fixed" || (cs.pointerEvents === "none" && !overlay.hasAttribute("data-zd-pe"))) return false;
 	const r = overlay.getBoundingClientRect();
@@ -3841,34 +4011,45 @@ function findVideoPlayerRoot(el) {
 
 	const maxW = Math.max(baseRect.width * 2, 120);
 	const maxH = Math.max(baseRect.height * 2, 120);
-	const isRealPlayerVideo = (v) =>
-		!isOwnElement(v) && !isDecorativeVideo(v) && !composedClosest(v, _playerExcludeSel);
+	const elGallery = findGalleryRoot(el);
+	const isRealPlayerVideo = (v, scope, scopeRect) => {
+		if (isOwnElement(v) || isDecorativeVideo(v) || composedClosest(v, _playerExcludeSel)) return false;
+		for (let a = composedParent(v); a && a !== scope && a !== document.body && a !== document.documentElement; a = composedParent(a)) {
+			if (a.nodeType !== 1) continue;
+			if (a.hidden || window.getComputedStyle(a).display === "none") return false;
+		}
+		const vr = v.getBoundingClientRect();
+		if (vr.width > 0 && vr.height > 0 && rectsOverlap(vr, scopeRect) && !rectsOverlap(vr, baseRect)) return false;
+		return true;
+	};
 	const seen = new Set();
 	let steps = 0;
 	let found = null;
 
 	for (let p = composedParent(el); !found && p && p !== document.body && p !== document.documentElement && steps < 20; p = composedParent(p)) {
 		if (p.nodeType !== 1) continue;
+		if ((elGallery && p === elGallery) || p.tagName === "UL" || p.tagName === "OL") break;
 		steps++;
 		const r = p.getBoundingClientRect();
 		if (r.width === 0 || r.height === 0) continue;
 		if (r.width > maxW || r.height > maxH || !rectsOverlap(r, baseRect)) break;
 
 		for (const v of p.getElementsByTagName("video")) {
-			if (isRealPlayerVideo(v)) {
+			if (isRealPlayerVideo(v, p, r)) {
 				found = p;
 				break;
 			}
 		}
 		if (!found) {
 			for (const v of collectVideosDeep(p, new Set(), seen)) {
-				if (isRealPlayerVideo(v)) {
+				if (isRealPlayerVideo(v, p, r)) {
 					found = p;
 					break;
 				}
 			}
 		}
 	}
+	if (!found) found = el.closest?.(".ux-video--image") || null;
 	_videoPlayerRootCache.set(el, { time: now, interaction: _lastVideoInteractionTime, root: found });
 	return found;
 }
@@ -4186,7 +4367,7 @@ function getHoverZoomScope(el) {
 	if (!el || !el.parentElement) return null;
 	const p = el.parentElement.tagName === "PICTURE" ? el.parentElement.parentElement : el.parentElement;
 	if (!p || p === document.body || p === document.documentElement) return null;
-	if (p.matches?.("main, section, ul, ol, .swiper-wrapper, .slick-track")) return null;
+	if (p.matches?.("main, section, ul, ol, .swiper-wrapper, .slick-track, .splide__list")) return null;
 	return p;
 }
 
@@ -4863,10 +5044,17 @@ function isPointInCroppedImage(el, clientX, clientY) {
 	return u >= c.l && u <= 1 - c.r && v >= c.t && v <= 1 - c.b;
 }
 
+function getMinDisplayWidth(el) {
+	const data = el ? getElData(el, _firstkey) : null;
+	return data && data.sw > 0 ? Math.max(1, Math.min(20, Math.round(data.sw))) : 20;
+}
+
 function getMinImageWidth(el) {
-	if (!el || !hasCrop(el)) return 20;
+	const data = el ? getElData(el, _firstkey) : null;
+	const baseMin = data && data.sw > 0 ? Math.min(20, data.sw) : 20;
+	if (!el || !hasCrop(el)) return baseMin;
 	const c = getCrop(el);
-	return Math.min(_maxExportSide, 20 / Math.max(0.01, 1 - c.l - c.r));
+	return Math.min(_maxExportSide, baseMin / Math.max(0.01, 1 - c.l - c.r));
 }
 
 function hasEffectMods(el) {
@@ -5763,10 +5951,13 @@ function onGlobalMouseUp(e) {
 	detachGlobalPointerListeners();
 }
 
+const _nonEditableInputTypes = new Set(["button", "submit", "reset", "image"]);
+
 function isEditableTarget(el) {
 	if (!el) return false;
 	const tag = el.tagName ? el.tagName.toUpperCase() : "";
-	if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+	if (tag === "INPUT") return !_nonEditableInputTypes.has((el.type || "").toLowerCase());
+	if (tag === "TEXTAREA" || tag === "SELECT") return true;
 	if (el.isContentEditable) return true;
 	return Boolean(el.getAttribute && el.getAttribute("role") === "textbox");
 }
@@ -5829,13 +6020,13 @@ function updateHoverTargetCore(data) {
 
 	if (t.tagName === "IMG" || t.tagName === "CANVAS" || isOwnFloating(t)) {
 		const rect = t.getBoundingClientRect();
-		if (rect.width > 0 && rect.height > 0 && isPointInCroppedImage(t, x, y)) {
+		if (!isTooSmallTarget(t, rect) && isPointInCroppedImage(t, x, y)) {
 			_hoverTarget = blocked() ? null : t;
 			return;
 		}
 	}
 
-	if (_hoverTarget && _hoverTarget !== t && _hoverTarget.tagName === "IMG" && hitCheck(_hoverTarget, x, y)) {
+	if (_hoverTarget && _hoverTarget !== t && _hoverTarget.tagName === "IMG" && !isTooSmallTarget(_hoverTarget) && hitCheck(_hoverTarget, x, y)) {
 		if (blocked()) _hoverTarget = null;
 		return;
 	}
@@ -5845,7 +6036,7 @@ function updateHoverTargetCore(data) {
 		for (let i = 0; i < imgs.length && i < 3; i++) {
 			const img = imgs[i];
 			const rect = img.getBoundingClientRect();
-			if (rect.width > 0 && rect.height > 0 && hitCheck(img, x, y)) {
+			if (!isTooSmallTarget(img, rect) && hitCheck(img, x, y)) {
 				_hoverTarget = blocked() ? null : img;
 				return;
 			}
@@ -5857,7 +6048,7 @@ function updateHoverTargetCore(data) {
 		const img = wrapper.querySelector("img, canvas");
 		if (img) {
 			const rect = img.getBoundingClientRect();
-			if (rect.width > 0 && rect.height > 0 && hitCheck(img, x, y)) {
+			if (!isTooSmallTarget(img, rect) && hitCheck(img, x, y)) {
 				_hoverTarget = blocked() ? null : img;
 				return;
 			}
@@ -5866,7 +6057,7 @@ function updateHoverTargetCore(data) {
 
 	if (hasEnabledBgUrl(t)) {
 		const rect = t.getBoundingClientRect();
-		if (rect.width > 0 && rect.height > 0) {
+		if (!isTooSmallTarget(t, rect)) {
 			if (blocked()) {
 				_hoverTarget = null;
 				return;
@@ -5977,7 +6168,7 @@ function preloadBgNaturalSize(el, url) {
 }
 
 const _blurPosterBgSel = '[class*="blur-bg-image" i]';
-const _mediaThumbBgSel = `.vjs-poster, [class*="poster" i], ${_blurPosterBgSel}, [class*="thumbnail" i], [class*="videowall-still-image" i], .ytp-ce-covering-image, ytd-default-promo-panel-renderer #hero, [role="img"], image, [data-testid*="video" i] *`;
+const _mediaThumbBgSel = `.vjs-poster, [class*="poster" i], ${_blurPosterBgSel}, [class*="thumbnail" i], [class*="thumbimage" i], [class*="thumb-image" i], [class*="videowall-still-image" i], .ytp-ce-covering-image, ytd-default-promo-panel-renderer #hero, [role="img"], image, [data-testid*="video" i] *`;
 const _blurBgCanvasSel = 'canvas[class*="blur" i]';
 const _svgNs = "http://www.w3.org/2000/svg";
 const _svgAlignPct = { Min: "0%", Mid: "50%", Max: "100%" };
@@ -6045,6 +6236,13 @@ function isSpacerImg(el) {
 	return !src || el.naturalWidth === 0 || el.naturalHeight === 0 || (el.naturalWidth <= 2 && el.naturalHeight <= 2);
 }
 
+function isTooSmallTarget(el, rect = null) {
+	if (!el || _singleImgPage || isOwnSrcView(el) || isOwnFloating(el)) return false;
+	const r = rect || el.getBoundingClientRect();
+	if (r.width > 0 && r.height > 0 && (r.width >= _targetMinSidePx || r.height >= _targetMinSidePx)) return false;
+	return !isElementModified(el) && !isSwitcherHoverActive(el);
+}
+
 function isSvgImageElement(el) {
 	return Boolean(el && el.nodeType === 1 && el.namespaceURI === _svgNs && el.localName === "image");
 }
@@ -6106,7 +6304,7 @@ function isBgTargetBlocked(el) {
 	return bg !== "none" && bg.includes("url");
 }
 
-const _bgThumbCandSel = '[style*="background-image"], [class*="poster" i], [class*="thumbnail" i], ytd-default-promo-panel-renderer #hero, [role="img"], image';
+const _bgThumbCandSel = '[style*="background-image"], [class*="poster" i], [class*="thumbnail" i], [class*="thumbimage" i], [class*="thumb-image" i], ytd-default-promo-panel-renderer #hero, [role="img"], image';
 
 function findBgThumbUnderPoint(x, y, stack, preload = true) {
 	if (typeof x !== "number" || typeof y !== "number") return null;
@@ -6159,6 +6357,15 @@ function findBgThumbUnderPoint(x, y, stack, preload = true) {
 	const found = pick(pointStack);
 	const top = pointStack[0];
 	if (found || !top) return found;
+	if (
+		top !== document.body &&
+		top !== document.documentElement &&
+		top.querySelectorAll &&
+		(top.matches?.("a, button, [role='button'], picture, figure") || top.childElementCount <= 5)
+	) {
+		const innerBg = pick(top.querySelectorAll(_bgThumbCandSel));
+		if (innerBg) return innerBg;
+	}
 	if (top.tagName === "IMG" && top.parentElement && isTransparentLayer(top)) {
 		const siblingBg = pick(top.parentElement.children);
 		if (siblingBg) return siblingBg;
@@ -6251,14 +6458,14 @@ function getActiveImageTarget(isActivationKey = true, isReset = false) {
 		}
 
 		const visualTop = getVisualTarget(_lastMouseX, _lastMouseY, null);
-		if (visualTop && visualTop.isConnected && !isInactiveImageTarget(visualTop, _lastMouseX, _lastMouseY)) {
+		if (visualTop && visualTop.isConnected && !isTooSmallTarget(visualTop) && !isInactiveImageTarget(visualTop, _lastMouseX, _lastMouseY)) {
 			_hoverTarget = visualTop;
 			return getRedirectedTarget(visualTop);
 		}
 
 		if (_hoverTarget && _hoverTarget.isConnected) {
 			const rect = _hoverTarget.getBoundingClientRect();
-			if (rect.width > 0 && rect.height > 0) return getRedirectedTarget(_hoverTarget);
+			if (!isTooSmallTarget(_hoverTarget, rect)) return getRedirectedTarget(_hoverTarget);
 		}
 
 		let elFromPoint = deepElementFromPoint(_lastMouseX, _lastMouseY);
@@ -6267,7 +6474,11 @@ function getActiveImageTarget(isActivationKey = true, isReset = false) {
 		}
 
 		if (elFromPoint) {
-			if ((elFromPoint.tagName === "IMG" || elFromPoint.tagName === "CANVAS") && isPointInCroppedImage(elFromPoint, _lastMouseX, _lastMouseY)) {
+			if (
+				(elFromPoint.tagName === "IMG" || elFromPoint.tagName === "CANVAS") &&
+				!isTooSmallTarget(elFromPoint) &&
+				isPointInCroppedImage(elFromPoint, _lastMouseX, _lastMouseY)
+			) {
 				return getRedirectedTarget(elFromPoint);
 			}
 			const wrapper = elFromPoint.closest("a, button, picture, figure");
@@ -6275,12 +6486,12 @@ function getActiveImageTarget(isActivationKey = true, isReset = false) {
 				const img = wrapper.querySelector("img, canvas");
 				if (img) {
 					const rect = img.getBoundingClientRect();
-					if (rect.width > 0 && rect.height > 0 && hitCheck(img, _lastMouseX, _lastMouseY)) {
+					if (!isTooSmallTarget(img, rect) && hitCheck(img, _lastMouseX, _lastMouseY)) {
 						return getRedirectedTarget(img);
 					}
 				}
 			}
-			if (extractBgUrlIfEnabled(elFromPoint)) return getRedirectedTarget(elFromPoint);
+			if (!isTooSmallTarget(elFromPoint) && extractBgUrlIfEnabled(elFromPoint)) return getRedirectedTarget(elFromPoint);
 		}
 
 		const bgThumb = findBgThumbUnderPoint(_lastMouseX, _lastMouseY);
@@ -6289,7 +6500,11 @@ function getActiveImageTarget(isActivationKey = true, isReset = false) {
 		const hovers = document.querySelectorAll(":hover");
 		if (hovers.length > 0) {
 			const target = hovers[hovers.length - 1];
-			if (!isInactiveImageTarget(target, _lastMouseX, _lastMouseY) && isPointInCroppedImage(target, _lastMouseX, _lastMouseY)) {
+			if (
+				!isTooSmallTarget(target) &&
+				!isInactiveImageTarget(target, _lastMouseX, _lastMouseY) &&
+				isPointInCroppedImage(target, _lastMouseX, _lastMouseY)
+			) {
 				if (target.tagName === "IMG" || target.tagName === "CANVAS" || extractBgUrlIfEnabled(target)) {
 					return getRedirectedTarget(target);
 				}
@@ -6445,7 +6660,7 @@ function handlePanelKey(isActKey) {
 	if (!validImg) return false;
 
 	const rect = getSwitcherLayoutRect(validImg);
-	if (rect.width === 0 || rect.height === 0) return false;
+	if (rect.width === 0 || rect.height === 0 || isTooSmallTarget(validImg, rect)) return false;
 
 	_current_element = validImg;
 	if (!ensureTargetReady(validImg)) return false;
@@ -6542,6 +6757,7 @@ function restoreOriginalDOM(withAnimation) {
 				unlockContainers(el);
 
 				setZoomNeutral(el, false);
+				el.removeAttribute("data-zd-origin-lock");
 				if (wasModified) {
 					const data = getElData(el, _firstkey);
 					resetInlineStyles(el, data ? data.origStyle : null, true);
@@ -6955,9 +7171,22 @@ function init() {
 		if (!e.isTrusted || _isExcludedHost || _dragParam || _rotParam || _zoomParam || !hasOwnedSetEntry(_lockedCards)) return;
 		if (!e.target || e.target.nodeType !== 1 || isOwnElement(e.target)) return;
 		const lockedCard = findOwnedLockedCard(e.target);
-		if (lockedCard && hasOwnedHoverLockIn(lockedCard)) {
+		if (
+			lockedCard &&
+			(hasOwnedHoverLockIn(lockedCard) ||
+				Boolean(lockedCard.closest?.("#main-image-container")) ||
+				hasActivePanZoomImg(lockedCard))
+		) {
 			e.stopPropagation();
 			e.stopImmediatePropagation();
+			return;
+		}
+		if (!lockedCard && !e.target.closest?.(_clickHostSel)) {
+			const panHost = e.target.closest?.(_pagePanZoomHostSel);
+			if (panHost && hasActivePanZoomImg(panHost)) {
+				e.stopPropagation();
+				e.stopImmediatePropagation();
+			}
 		}
 	};
 
@@ -7795,7 +8024,7 @@ function checkTarget(t, e, skipBadge = false) {
 				target = hzMain;
 			}
 
-			if (isLockedOriginal(target)) {
+			if (isLockedOriginal(target) || isTooSmallTarget(target)) {
 				enableContextMenus(false);
 				_blockWheelZoom = true;
 				return false;
@@ -7820,12 +8049,12 @@ function checkTarget(t, e, skipBadge = false) {
 				if (mainImg) t = mainImg;
 			}
 
-			if (t.tagName === "IMG" || t.tagName === "CANVAS") {
+			if ((t.tagName === "IMG" || t.tagName === "CANVAS") && !isTooSmallTarget(t)) {
 				d("Image Type", t.tagName);
 				return attach(t);
 			}
 
-			if (extractBgUrlIfEnabled(t)) {
+			if (!isTooSmallTarget(t) && extractBgUrlIfEnabled(t)) {
 				d("Image Type", "BG");
 				return attach(t);
 			}
@@ -7839,6 +8068,7 @@ function checkTarget(t, e, skipBadge = false) {
 			if (
 				_hoverTarget &&
 				_hoverTarget.isConnected &&
+				!isTooSmallTarget(_hoverTarget) &&
 				!isInactiveImageTarget(_hoverTarget, px, py) &&
 				!isBgTargetBlocked(_hoverTarget) &&
 				isPointInCroppedImage(_hoverTarget, px, py)
@@ -7857,7 +8087,7 @@ function checkTarget(t, e, skipBadge = false) {
 		} else {
 			const imgObj = t.tagName.toUpperCase() === "IMG" ? t : t.getElementsByTagName("img")[0] || t;
 			const bgBlocked = isBgTargetBlocked(imgObj);
-			if (isLockedOriginal(imgObj) || bgBlocked) {
+			if (isLockedOriginal(imgObj) || bgBlocked || isTooSmallTarget(imgObj)) {
 				if (bgBlocked) {
 					elementDataMap.delete(imgObj);
 					if (t !== imgObj) elementDataMap.delete(t);
@@ -8209,13 +8439,14 @@ function isVerticalSlider(root) {
 	return (
 		root.classList.contains("swiper-vertical") ||
 		root.classList.contains("slick-vertical") ||
+		root.classList.contains("splide--ttb") ||
 		root.getAttribute("direction") === "vertical" ||
 		Boolean(getShadowRoot(root)?.querySelector(".swiper-vertical"))
 	);
 }
 
 function isInactiveSwiperSlide(slide) {
-	if (!slide || slide.classList.contains("swiper-slide-active")) return false;
+	if (!slide || slide.classList.contains("swiper-slide-active") || slide.classList.contains("slick-active")) return false;
 	const swiper = slide.closest(".swiper, swiper-container");
 	if (!swiper) return true;
 
@@ -8233,7 +8464,7 @@ function isInactiveSwiperSlide(slide) {
 
 	const wrapper = slide.parentElement;
 	const activeSlide = wrapper
-		? Array.from(wrapper.children).find((ch) => ch !== slide && ch.classList.contains("swiper-slide-active"))
+		? Array.from(wrapper.children).find((ch) => ch !== slide && (ch.classList.contains("swiper-slide-active") || ch.classList.contains("slick-active")))
 		: null;
 	if (activeSlide && rectsOverlap(sRect, activeSlide.getBoundingClientRect())) return true;
 
@@ -8241,44 +8472,113 @@ function isInactiveSwiperSlide(slide) {
 }
 
 function isMultiSlideCarousel(el, galleryRoot) {
-	let slide = el?.closest?.(".swiper-slide, .slick-slide");
-	let root = slide ? slide.closest(".swiper, swiper-container, .slick-slider") || galleryRoot : null;
+	let slide = closestDeep(el, ".swiper-slide, .slick-slide, .splide__slide");
+	let root = slide ? slide.closest(".swiper, swiper-container, .slick-slider, .splide") || galleryRoot : null;
+	let isAriaSlide = false;
 	if (!slide && galleryRoot?.matches?.(_scrollSnapGallerySel)) {
 		root = galleryRoot;
 		slide = Array.from(galleryRoot.children).find((ch) => ch.contains(el)) || null;
 	}
+	if (!slide && galleryRoot) {
+		const ariaSlide = closestDeep(el, '[aria-roledescription="slide" i], .a-carousel-card, .carousel__list > li, .carousel__snap-point');
+		if (ariaSlide && composedContains(galleryRoot, ariaSlide)) {
+			slide = ariaSlide;
+			root = galleryRoot;
+			isAriaSlide = true;
+		}
+	}
 	if (!slide || !root) return false;
 	if (slide.classList.contains("slick-slide") && root.querySelectorAll(".slick-slide.slick-active").length > 1) return true;
+	if (slide.classList.contains("splide__slide") && root.querySelectorAll(".splide__slide.is-visible").length > 1) return true;
 
 	const cRect = root.getBoundingClientRect();
 	const sRect = slide.getBoundingClientRect();
 	const isVertical = isVerticalSlider(root);
 	const slideDim = isVertical ? sRect.height : sRect.width;
 	const rootDim = isVertical ? cRect.height : cRect.width;
-	return slideDim > 0 && rootDim > 0 && slideDim < rootDim * 0.85;
+	if (!(slideDim > 0 && rootDim > 0 && slideDim < rootDim * 0.85)) return false;
+
+	if (isAriaSlide) {
+		const list = slide.parentElement;
+		if (!list) return false;
+		for (const sib of list.children) {
+			if (sib === slide || !sib.matches?.('[aria-roledescription="slide" i], .a-carousel-card, .carousel__list > li, .carousel__snap-point')) continue;
+			if (sib.getAttribute("aria-hidden") === "true" || sib.getAttribute("aria-current") === "false") continue;
+			const scs = window.getComputedStyle(sib);
+			if (scs.display === "none" || scs.visibility === "hidden" || parseFloat(scs.opacity) < 0.05) continue;
+			const r = sib.getBoundingClientRect();
+			const visW = Math.min(r.right, cRect.right) - Math.max(r.left, cRect.left);
+			const visH = Math.min(r.bottom, cRect.bottom) - Math.max(r.top, cRect.top);
+			if (visW >= 20 && visH >= 20) return true;
+		}
+		return false;
+	}
+
+	return true;
 }
 
 function isActiveGallerySlide(el) {
 	if (!el || !el.closest) return false;
 	if (
-		el.closest(
+		closestDeep(
+			el,
 			_inactiveOrInertSlideSel
 		) ||
-		isInactiveSwiperSlide(el.closest(".swiper-slide"))
+		isInactiveSwiperSlide(closestDeep(el, ".swiper-slide"))
 	) {
 		return false;
 	}
-	const activeIdxContainer = el.closest("[data-active-index]");
+	const activeIdxContainer = closestDeep(el, "[data-active-index]");
 	if (activeIdxContainer) {
 		const activeIdx = parseInt(activeIdxContainer.getAttribute("data-active-index"), 10);
-		const slide = Array.from(activeIdxContainer.children).find((ch) => ch.contains(el));
+		const slide = Array.from(activeIdxContainer.children).find((ch) => composedContains(ch, el));
 		return Boolean(slide && !isNaN(activeIdx) && Array.prototype.indexOf.call(activeIdxContainer.children, slide) === activeIdx);
 	}
-	return Boolean(
-		el.closest(
-			'.slide.current, .mainImage.current, .curimgonview, .slick-current, .swiper-slide-active, .a-slider .slider-item.active, [aria-roledescription="slide"][aria-current="true"], [aria-roledescription="slide"][aria-hidden="false"]'
-		)
-	);
+	if (closestDeep(el, _activeSlideSel)) {
+		return true;
+	}
+	const snapSlide = closestDeep(el, '.carousel--slides .carousel__snap-point:not([aria-hidden="true"]), .a-carousel-card:not([aria-hidden="true"])');
+	return Boolean(snapSlide && !isMultiSlideCarousel(el, snapSlide.closest(".carousel--slides, .a-carousel-controls, .a-carousel-row")));
+}
+
+function isAriaLabelWrapper(node) {
+	const id = node.id;
+	const parent = node.parentElement;
+	if (!id || !parent) return false;
+	for (const sib of parent.children) {
+		if (sib === node) continue;
+		const labelledBy = sib.getAttribute("aria-labelledby");
+		if (labelledBy && labelledBy.split(/\s+/).includes(id)) return true;
+	}
+	return false;
+}
+
+function isVisibleAriaHiddenModal(node) {
+	if (!node || node.nodeType !== 1 || node.getAttribute("aria-hidden") !== "true") return false;
+	if (node.hidden || node.hasAttribute("inert") || node.closest?.("[inert]")) return false;
+	if (
+		node.getAttribute("aria-modal") !== "true" &&
+		node.getAttribute("role") !== "dialog" &&
+		node.localName !== "dialog"
+	) {
+		return false;
+	}
+	if (!isGalleryRootShown(node)) return false;
+	const cs = window.getComputedStyle(node);
+	if (
+		parseFloat(cs.opacity) < 0.05 ||
+		(cs.pointerEvents === "none" && !node.hasAttribute("data-zd-pe"))
+	) {
+		return false;
+	}
+	const z = parseInt(cs.zIndex, 10);
+	if (!isNaN(z) && z < 0) return false;
+	const r = node.getBoundingClientRect();
+	const winW = window.innerWidth || document.documentElement.clientWidth;
+	const winH = window.innerHeight || document.documentElement.clientHeight;
+	const visW = Math.min(r.right, winW) - Math.max(r.left, 0);
+	const visH = Math.min(r.bottom, winH) - Math.max(r.top, 0);
+	return visW >= 40 && visH >= 40;
 }
 
 function isDecorativeAriaHiddenWrapper(node) {
@@ -8290,7 +8590,12 @@ function isDecorativeAriaHiddenWrapper(node) {
 		return false;
 	}
 	const cs = window.getComputedStyle(node);
-	return cs.pointerEvents === "none" && cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) >= 0.05;
+	return (
+		(cs.pointerEvents === "none" || isAriaLabelWrapper(node) || node.getAttribute("role") === "img") &&
+		cs.display !== "none" &&
+		cs.visibility !== "hidden" &&
+		parseFloat(cs.opacity) >= 0.05
+	);
 }
 
 function isBackfaceHidden(el, cs = null) {
@@ -8382,6 +8687,25 @@ function isPaintedAbove(a, b, stack) {
 	return Boolean(pathB[0].compareDocumentPosition(pathA[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
+const _vacatedSlotModalStopSel =
+	'[role="dialog"], [aria-modal="true"], dialog[open], [data-testid="media-gallery-modal"], [data-testid="cdp-medias-gallery"], [data-testid="lightbox-template"]';
+
+function getVacatedSlotScope(mod) {
+	let scope = mod?.parentElement || null;
+	if (!scope || scope === document.body || scope === document.documentElement) return null;
+	for (
+		let depth = 0;
+		depth < 6 && scope.parentElement && scope.parentElement !== document.body && scope.parentElement !== document.documentElement;
+		depth++
+	) {
+		if (scope.matches?.(_vacatedSlotModalStopSel)) break;
+		const parent = scope.parentElement;
+		if (depth > 0 && parent.matches?.("main, [role='main'], article")) break;
+		scope = parent;
+	}
+	return scope;
+}
+
 function isUncoveredInVacatedSlot(el, x, y) {
 	if (_modifiedElements.size === 0 || !el || el.nodeType !== 1 || (el.tagName !== "IMG" && el.tagName !== "CANVAS")) return false;
 	let hasFloatHidden = false;
@@ -8430,10 +8754,8 @@ function isUncoveredInVacatedSlot(el, x, y) {
 		if (hasPoint && (x < modRect.left || x > modRect.right || y < modRect.top || y > modRect.bottom)) continue;
 		if (!rectsOverlap(visRect, modRect)) continue;
 
-		let p = mod.parentElement;
-		for (let depth = 0; depth < 5 && p && p !== document.body && p !== document.documentElement; depth++, p = p.parentElement) {
-			if (p.contains(el)) return true;
-		}
+		const scope = getVacatedSlotScope(mod);
+		if (scope && scope.contains(el)) return true;
 	}
 	return false;
 }
@@ -8448,16 +8770,7 @@ function findUncoveredSlotMedia(x, y, stack) {
 		if (modRect.width < 20 || modRect.height < 20 || x < modRect.left || x > modRect.right || y < modRect.top || y > modRect.bottom) {
 			continue;
 		}
-		let scope = mod.parentElement;
-		for (
-			let depth = 0;
-			depth < 4 && scope?.parentElement && scope.parentElement !== document.body && scope.parentElement !== document.documentElement;
-			depth++
-		) {
-			const parent = scope.parentElement;
-			if (depth > 0 && parent.matches?.("main, [role='main'], article")) break;
-			scope = parent;
-		}
+		const scope = getVacatedSlotScope(mod);
 		if (!scope?.querySelectorAll) continue;
 		if (!seenScopes) seenScopes = new Set();
 		if (seenScopes.has(scope)) continue;
@@ -8500,7 +8813,7 @@ function isInactiveImageTarget(el, x, y) {
 function checkInactiveImageTarget(el, x, y) {
 	if (isOwnFloating(el)) return false;
 	if (isBlurBgCanvas(el) || isSpacerImg(el)) return true;
-	if (el.closest(_inactiveSlideSel) || isInactiveSwiperSlide(el.closest(".swiper-slide"))) {
+	if (closestDeep(el, _inactiveSlideSel) || isInactiveSwiperSlide(closestDeep(el, ".swiper-slide"))) {
 		return true;
 	}
 	const inertRoot = el.closest("[inert]");
@@ -8532,10 +8845,24 @@ function checkInactiveImageTarget(el, x, y) {
 	}
 
 	const hasPoint = typeof x === "number" && typeof y === "number";
+	const getVacatedModalRoot = (target) => {
+		const modal = closestDeep(target, _modalGalleryRootSel);
+		return modal?.matches("#slider.reader-view")
+			? closestDeep(composedParent(modal), _modalGalleryRootSel) || modal
+			: modal;
+	};
 	const isVacatedFloatSlot = (node) => {
-		if (!node || node.nodeType !== 1 || !node.contains) return false;
+		if (_modifiedElements.size === 0 || !node || node.nodeType !== 1 || !node.contains) return false;
+		let elModal;
 		for (const mod of _modifiedElements) {
-			if (mod.isConnected && mod.hasAttribute("data-zd-float-hidden") && node.contains(mod)) return true;
+			if (mod === el || !mod.isConnected || !mod.hasAttribute("data-zd-float-hidden") || !node.contains(mod)) continue;
+			if (elModal === undefined) elModal = getVacatedModalRoot(el);
+			if (getVacatedModalRoot(mod) !== elModal || !isNearRelated(el, mod)) continue;
+			if (hasPoint) {
+				const mr = mod.getBoundingClientRect();
+				if (mr.width < 20 || mr.height < 20 || x < mr.left || x > mr.right || y < mr.top || y > mr.bottom) continue;
+			}
+			return true;
 		}
 		return false;
 	};
@@ -8543,7 +8870,7 @@ function checkInactiveImageTarget(el, x, y) {
 	const findHiddenAncestor = (start) => {
 		for (let p = start; p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
 			if (p.nodeType === 1 && p.getAttribute("aria-hidden") === "true") {
-				if (isMediaEl && isDecorativeAriaHiddenWrapper(p)) continue;
+				if (isVisibleAriaHiddenModal(p) || (isMediaEl && isDecorativeAriaHiddenWrapper(p))) continue;
 				return p;
 			}
 		}
@@ -8556,7 +8883,7 @@ function checkInactiveImageTarget(el, x, y) {
 	const uncoveredInSlot = isMediaEl && isUncoveredInVacatedSlot(el, hasPoint ? x : undefined, hasPoint ? y : undefined);
 	if (hiddenRoot && !ignoreHiddenRoot) {
 		const isLinkThumb = hiddenRoot.matches(_clickHostSel) || Boolean(el.closest && el.closest(_clickHostSel));
-		const isSlideHidden = hiddenRoot.classList.contains("slide") || hiddenRoot.matches('[aria-roledescription="slide"]');
+		const isSlideHidden = hiddenRoot.classList.contains("slide") || hiddenRoot.matches('[aria-roledescription="slide" i]');
 		const isCurrentlyActive = el === _img_element || isElementModified(el);
 		if (!hasPoint) {
 			if ((!isLinkThumb || isSlideHidden) && !isCurrentlyActive && !uncoveredInSlot) return true;
@@ -8613,7 +8940,7 @@ function checkInactiveImageTarget(el, x, y) {
 				if (previewVideos.some((v) => o.contains(v) || findPreviewRoot(v).contains(o))) continue;
 				if (
 					(o.tagName === "IMG" || o.tagName === "CANVAS") &&
-					(o.closest('.slide[aria-hidden="true"], [aria-roledescription="slide"][aria-hidden="true"], [aria-roledescription="slide"][aria-current="false"], .slick-slide:not(.slick-active)') ||
+					(o.closest(`${_inactiveSlideSel}, .slide[aria-hidden="true"]`) ||
 						isInactiveSwiperSlide(o.closest(".swiper-slide")))
 				) {
 					continue;
@@ -8628,6 +8955,7 @@ function checkInactiveImageTarget(el, x, y) {
 				if (idx === -1 && isPeNone && isNearRelated(el, stack[0]) && !isNearRelated(o, stack[0])) {
 					continue;
 				}
+				if (o.tagName === "IMG" && isSvgOverlayOverImage(o, el, elRect)) continue;
 				if (o.tagName === "IMG" || o.tagName === "CANVAS" || o.tagName === "VIDEO" || isOpaqueCover(o, elRect)) {
 					if (isTransparentLayer(o)) continue;
 					return true;
@@ -8695,7 +9023,7 @@ function isPointOccludedForInlineTarget(el, elRect, x, y) {
 		if (previewVideos.some((v) => o.contains(v) || findPreviewRoot(v).contains(o))) continue;
 		if (
 			(o.tagName === "IMG" || o.tagName === "CANVAS") &&
-			(o.closest('.slide[aria-hidden="true"], [aria-roledescription="slide"][aria-hidden="true"], [aria-roledescription="slide"][aria-current="false"], .slick-slide:not(.slick-active)') ||
+			(o.closest(`${_inactiveSlideSel}, .slide[aria-hidden="true"]`) ||
 				isInactiveSwiperSlide(o.closest(".swiper-slide")))
 		) {
 			continue;
@@ -8707,6 +9035,7 @@ function isPointOccludedForInlineTarget(el, elRect, x, y) {
 		) {
 			continue;
 		}
+		if (o.tagName === "IMG" && isSvgOverlayOverImage(o, el, elRect)) continue;
 		if (o.tagName === "IMG" || o.tagName === "CANVAS" || o.tagName === "VIDEO" || isOpaqueCover(o, elRect)) {
 			if (isTransparentLayer(o)) continue;
 			return true;
@@ -8788,10 +9117,10 @@ function composedParent(n) {
 	return n.parentNode || n.host || null;
 }
 
-function findGalleryRoot(el) {
+function closestDeep(el, selector) {
 	for (let n = el, i = 0; n && i < 64; i++) {
 		if (n.nodeType === 1) {
-			const match = n.closest(_galleryRootSel);
+			const match = n.closest(selector);
 			if (match) return match;
 			const root = n.getRootNode();
 			n = root instanceof ShadowRoot ? root.host : null;
@@ -8800,6 +9129,10 @@ function findGalleryRoot(el) {
 		}
 	}
 	return null;
+}
+
+function findGalleryRoot(el) {
+	return closestDeep(el, _galleryRootSel);
 }
 
 function composedContains(a, b) {
@@ -8882,7 +9215,7 @@ function isDecorativeLayer(o) {
 }
 
 const _zoomLensSel =
-	".zoomLens, .zoomPup, .mousetrap, .cloud-zoom-lens, .cloudzoom-lens, .cloudzoom-blank, .drift-bounding-box, .js-image-zoom__zoomed-area";
+	".zoomLens, .zoomPup, .mousetrap, .cloud-zoom-lens, .cloudzoom-lens, .cloudzoom-blank, .drift-bounding-box, .js-image-zoom__zoomed-area, #magnifierLens";
 const _zoomOverlayHostSel = ".ZoomContainer, .zoomContainer";
 const _zoomOverlayAnySel = `${_zoomLensSel}, ${_zoomOverlayHostSel}, .zoomWindow, .zoomWindowContainer`;
 const _zoomOverlayClasses = new Set([
@@ -8899,8 +9232,10 @@ const _zoomOverlayClasses = new Set([
 	"zoomWindow",
 	"zoomWindowContainer"
 ]);
+const _zoomOverlayIds = new Set(["magnifierLens"]);
 
 function matchesZoomOverlayAny(p) {
+	if (p.id && _zoomOverlayIds.has(p.id)) return true;
 	if (!p.classList.length) return false;
 	if (document.compatMode === "BackCompat") return p.matches(_zoomOverlayAnySel);
 	const cl = p.classList;
@@ -8979,17 +9314,30 @@ function restoreHiddenZoomOverlay(zc) {
 	if (!zc || !_hiddenZoomOverlays.has(zc)) return;
 	_hiddenZoomOverlays.delete(zc);
 	if (!zc.hasAttribute("data-zd-zoom-hide")) return;
-	const parts = (zc.getAttribute("data-zd-zoom-hide") || "empty|empty").split("|");
+	const saved = zc.getAttribute("data-zd-zoom-hide");
+	zc.removeAttribute("data-zd-zoom-hide");
+	if (!saved) return;
+	const parts = saved.split("|");
 	if (parts[0] === "empty") zc.style.removeProperty("visibility");
 	else zc.style.visibility = parts[0];
 	if (!parts[1] || parts[1] === "empty") zc.style.removeProperty("pointer-events");
 	else zc.style.pointerEvents = parts[1];
-	zc.removeAttribute("data-zd-zoom-hide");
+}
+
+function dispatchZoomLeave(els) {
+	els.filter(Boolean).forEach((t) => {
+		t.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, cancelable: true, relatedTarget: document.body }));
+		t.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false, cancelable: false, relatedTarget: document.body }));
+		t.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, cancelable: true, relatedTarget: document.body }));
+		t.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false, cancelable: false, relatedTarget: document.body }));
+	});
 }
 
 function syncZoomOverlays(activeHoverImg = null) {
 	const overlays = document.querySelectorAll(_zoomOverlayHostSel);
-	if (!overlays.length) return;
+	const magLenses = Array.from(document.querySelectorAll("#magnifierLens"));
+	const zoomWins = Array.from(document.querySelectorAll("#zoomWindow"));
+	if (!overlays.length && !magLenses.length && !zoomWins.length) return;
 
 	const targets = Array.from(_lockedPeImgs).filter((el) => el.isConnected);
 	if (activeHoverImg && activeHoverImg.isConnected && !targets.includes(activeHoverImg)) {
@@ -9000,18 +9348,14 @@ function syncZoomOverlays(activeHoverImg = null) {
 		if (!isZoomOverlayHost(zc)) return;
 		const shouldHide = targets.some((img) => doesZoomOverlayMatchImage(zc, img));
 		if (shouldHide) {
+			ensureStylesLoaded();
 			if (!_hiddenZoomOverlays.has(zc)) {
 				_hiddenZoomOverlays.add(zc);
 				zc.setAttribute(
 					"data-zd-zoom-hide",
 					`${zc.style.visibility || "empty"}|${zc.style.pointerEvents || "empty"}`
 				);
-				[zc, zc.querySelector(".zoomLens")].filter(Boolean).forEach((t) => {
-					t.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, cancelable: true, relatedTarget: document.body }));
-					t.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false, cancelable: false, relatedTarget: document.body }));
-					t.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, cancelable: true, relatedTarget: document.body }));
-					t.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false, cancelable: false, relatedTarget: document.body }));
-				});
+				dispatchZoomLeave([zc, zc.querySelector(".zoomLens")]);
 			}
 			zc.style.setProperty("visibility", "hidden", "important");
 			zc.style.setProperty("pointer-events", "none", "important");
@@ -9019,9 +9363,40 @@ function syncZoomOverlays(activeHoverImg = null) {
 			restoreHiddenZoomOverlay(zc);
 		}
 	});
+
+	if (magLenses.length || zoomWins.length) {
+		const matchedTarget = targets.find(
+			(img) =>
+				Boolean(img.closest?.("#main-image-container")) ||
+				magLenses.some((lens) => doesZoomOverlayMatchImage(lens, img))
+		);
+		const amzOverlays = [...magLenses, ...zoomWins].filter((el) => el && !isOwnElement(el));
+		if (matchedTarget) {
+			ensureStylesLoaded();
+			let newlyHidden = false;
+			for (const el of amzOverlays) {
+				if (!_hiddenZoomOverlays.has(el)) {
+					_hiddenZoomOverlays.add(el);
+					el.setAttribute("data-zd-zoom-hide", "");
+					newlyHidden = true;
+				}
+			}
+			if (newlyHidden) {
+				dispatchZoomLeave([
+					...magLenses,
+					matchedTarget.closest?.(".imgTagWrapper"),
+					matchedTarget.closest?.("#main-image-container")
+				]);
+			}
+		} else {
+			for (const el of amzOverlays) {
+				if (_hiddenZoomOverlays.has(el)) restoreHiddenZoomOverlay(el);
+			}
+		}
+	}
 }
 
-const _inertSlideSel = '.slick-slide, .swiper-slide, .a-slider .slider-item, [aria-roledescription="slide"], .slide';
+const _inertSlideSel = '.slick-slide, .swiper-slide, .splide__slide, .a-slider .slider-item, .a-carousel-card, .carousel__list > li, .carousel__snap-point, [data-testid="modal-gallery-slide"], [aria-roledescription="slide" i], .slide';
 
 function findInertClickOverlay(inertRoot) {
 	const host = inertRoot.parentElement;
@@ -9074,6 +9449,147 @@ function findInertImgUnderOverlay(x, y, stack) {
 				return cand;
 			}
 		}
+	}
+	return null;
+}
+
+const _svgOverlayBarrierSel = "main, [role='main'], header, nav, footer";
+
+function getSvgOverlayInfo(svgEl, baseEl = null) {
+	if (
+		!svgEl ||
+		svgEl.tagName !== "IMG" ||
+		svgEl === baseEl ||
+		isOwnElement(svgEl) ||
+		isOwnFloating(svgEl) ||
+		isElementModified(svgEl) ||
+		!isSvgSource(svgEl)
+	) {
+		return null;
+	}
+	const svgCs = window.getComputedStyle(svgEl);
+	const isPeNone = svgCs.pointerEvents === "none";
+	let isAbsOverlay = false;
+	let lca = null;
+	let absParent = null;
+	let steps = 0;
+	for (let p = svgEl; p && p !== document.body && p !== document.documentElement && steps <= 5; p = composedParent(p)) {
+		if (p.nodeType !== 1) continue;
+		if (baseEl && composedContains(p, baseEl)) {
+			lca = p;
+			break;
+		}
+		const pos = p === svgEl ? svgCs.position : window.getComputedStyle(p).position;
+		if (pos === "fixed") {
+			if (baseEl || !isAbsOverlay) return null;
+			break;
+		}
+		if (pos === "absolute") {
+			isAbsOverlay = true;
+			absParent = composedParent(p);
+		}
+		steps++;
+	}
+	if (!isAbsOverlay) return null;
+	if (baseEl) {
+		if (!lca || lca.matches?.(_svgOverlayBarrierSel)) return null;
+		let baseSteps = 0;
+		let cur = baseEl;
+		while (cur && cur !== lca && baseSteps <= 5) {
+			if (cur.nodeType === 1) baseSteps++;
+			cur = composedParent(cur);
+		}
+		if (cur !== lca) return null;
+	}
+	return { isPeNone, lca, absParent };
+}
+
+function isSvgOverlayOverImage(svgEl, baseEl, baseRect = null) {
+	if (
+		!baseEl ||
+		(baseEl.tagName !== "IMG" && baseEl.tagName !== "CANVAS") ||
+		isOwnElement(baseEl) ||
+		isOwnFloating(baseEl) ||
+		baseEl.hasAttribute?.("data-zd-float-hidden") ||
+		isSvgSource(baseEl)
+	) {
+		return false;
+	}
+	const info = getSvgOverlayInfo(svgEl, baseEl);
+	if (!info) return false;
+
+	const svgLink = svgEl.closest?.("a[href], [role='link']") || null;
+	const baseLink = baseEl.closest?.("a[href], [role='link']") || null;
+	if (svgLink && svgLink !== baseLink) return false;
+
+	const sRect = svgEl.getBoundingClientRect();
+	const bRect = baseRect || baseEl.getBoundingClientRect();
+	if (sRect.width <= 0 || sRect.height <= 0 || bRect.width < 40 || bRect.height < 40) return false;
+
+	const contained =
+		sRect.left >= bRect.left - 4 &&
+		sRect.top >= bRect.top - 4 &&
+		sRect.right <= bRect.right + 4 &&
+		sRect.bottom <= bRect.bottom + 4;
+	if (!contained) return false;
+
+	const sArea = sRect.width * sRect.height;
+	const bArea = bRect.width * bRect.height;
+	if (info.isPeNone) {
+		return bArea >= sArea * 1.25;
+	}
+	return sArea <= bArea * 0.35 && sRect.width <= 160 && sRect.height <= 160;
+}
+
+function findBaseImageUnderSvgOverlay(svgEl, x, y, stack, startIdx = 0) {
+	const info = getSvgOverlayInfo(svgEl, null);
+	if (!info) return null;
+
+	for (let i = startIdx; i < stack.length; i++) {
+		const cand = stack[i];
+		if (
+			(cand.tagName === "IMG" || cand.tagName === "CANVAS") &&
+			!isOwnElement(cand) &&
+			!isOwnFloating(cand) &&
+			isSvgOverlayOverImage(svgEl, cand) &&
+			!isInactiveImageTarget(cand, x, y) &&
+			isPointInCroppedImage(cand, x, y)
+		) {
+			return cand;
+		}
+	}
+
+	const scopes = [];
+	const addScope = (node) => {
+		if (
+			!node ||
+			node.nodeType !== 1 ||
+			node === document.body ||
+			node === document.documentElement ||
+			node.matches?.(_svgOverlayBarrierSel) ||
+			scopes.includes(node)
+		) {
+			return;
+		}
+		scopes.push(node);
+	};
+	addScope(info.absParent);
+	addScope(svgEl.closest?.("article, figure, li, a, button, picture, [role='listitem']"));
+
+	let best = null;
+	let bestArea = 0;
+	for (const scope of scopes) {
+		for (const cand of scope.querySelectorAll("img, canvas")) {
+			if (cand === svgEl || !inRect(cand, x, y)) continue;
+			const r = cand.getBoundingClientRect();
+			const area = r.width * r.height;
+			if (area <= bestArea) continue;
+			if (isSvgOverlayOverImage(svgEl, cand, r) && hitCheck(cand, x, y)) {
+				best = cand;
+				bestArea = area;
+			}
+		}
+		if (best) return best;
 	}
 	return null;
 }
@@ -9167,7 +9683,7 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 		if (host) {
 			const imgs = host.querySelectorAll(`img.ovrr, img:not(.${_zdImgCls})`);
 			for (const cand of imgs) {
-				if (!isInactiveImageTarget(cand)) return cand;
+				if (!isTooSmallTarget(cand) && !isInactiveImageTarget(cand)) return cand;
 			}
 		}
 	}
@@ -9175,13 +9691,19 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 	const thumbUnderPreview = findThumbUnderPreview(x, y, stack);
 	if (thumbUnderPreview) return thumbUnderPreview;
 
-	for (const el of stack) {
+	for (let i = 0; i < stack.length; i++) {
+		const el = stack[i];
 		if (
 			(el.tagName === "IMG" || el.tagName === "CANVAS") &&
 			!isOwnElement(el) &&
+			!isTooSmallTarget(el) &&
 			!isInactiveImageTarget(el, x, y) &&
 			isPointInCroppedImage(el, x, y)
 		) {
+			if (el.tagName === "IMG" && isSvgSource(el)) {
+				const underImg = findBaseImageUnderSvgOverlay(el, x, y, stack, i + 1);
+				if (underImg) return underImg;
+			}
 			return el;
 		}
 	}
@@ -9192,7 +9714,7 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 	}
 
 	const inertImg = findInertImgUnderOverlay(x, y, stack);
-	if (inertImg) return inertImg;
+	if (inertImg && !isTooSmallTarget(inertImg)) return inertImg;
 
 	const deepRoot = deepEl?.getRootNode?.();
 	const searchRoot =
@@ -9204,7 +9726,7 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 	}
 	const hasUsableCandidate = (list) =>
 		Array.from(list).some(
-			(c) => !c.hasAttribute("data-zd-float-hidden") && inRect(c, x, y) && !isInactiveImageTarget(c, x, y)
+			(c) => !c.hasAttribute("data-zd-float-hidden") && inRect(c, x, y) && !isTooSmallTarget(c) && !isInactiveImageTarget(c, x, y)
 		);
 	let candidates = searchRoot.querySelectorAll("img, canvas");
 	if (!hasUsableCandidate(candidates)) {
@@ -9224,13 +9746,12 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 		candidates = document.querySelectorAll("img, canvas");
 	}
 
-	let bestImg = null;
-	let highestScore = -1;
+	const hits = [];
 
 	for (let i = 0; i < candidates.length; i++) {
 		const img = candidates[i];
 		const rect = img.getBoundingClientRect();
-		if (rect.width === 0 || rect.height === 0 || x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+		if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom || isTooSmallTarget(img, rect)) {
 			continue;
 		}
 
@@ -9245,11 +9766,22 @@ function getVisualTarget(x, y, fallback, allowDocFallback = true) {
 				parent = parent.parentElement;
 			}
 			if (window.getComputedStyle(img).pointerEvents === "none" || img.closest("[inert]")) score += 500000;
+			hits.push({ img, score, rect });
+		}
+	}
 
-			if (score > highestScore) {
-				highestScore = score;
-				bestImg = img;
-			}
+	let bestImg = null;
+	let highestScore = -Infinity;
+	for (const h of hits) {
+		const isOverlay =
+			hits.length > 1 &&
+			h.img.tagName === "IMG" &&
+			isSvgSource(h.img) &&
+			hits.some((other) => other !== h && isSvgOverlayOverImage(h.img, other.img, other.rect));
+		const effScore = isOverlay ? h.score - 1000000 : h.score;
+		if (effScore > highestScore) {
+			highestScore = effScore;
+			bestImg = h.img;
 		}
 	}
 	return bestImg || fallback;
@@ -9588,8 +10120,8 @@ function syncPanelValues(force = false) {
 	const curWidth = Math.round(getDisplayWidth(_img_element, size.w));
 	const curRot = normalizeRot(getElData(_img_element, _rotkey) || 0);
 
-	const minFullW = Math.ceil(getMinImageWidth(_img_element));
-	const minDisplayW = hasCrop(_img_element) ? 20 : minFullW;
+	const minFullW = getMinImageWidth(_img_element);
+	const minDisplayW = getMinDisplayWidth(_img_element);
 	const zSl = shadow.getElementById("zd-sl-zoom");
 	const zNum = shadow.getElementById("zd-num-zoom");
 	if (zNum) zNum.min = String(Math.min(100, getZoomPct(minFullW, data.sw)));
@@ -9618,10 +10150,14 @@ function syncPanelValues(force = false) {
 	const isOpacActive = isInputBusy && (active === oSl || active === oNum);
 	const isBrightActive = isInputBusy && (active === bSl || active === bNum);
 
-	if (zSl && (force || (!isSizeActive && Math.abs(parseInt(zSl.value, 10) - curZoom) > 1))) {
+	const zNumVal = zNum ? parseInt(zNum.value, 10) : NaN;
+	const wNumVal = wNum ? parseInt(wNum.value, 10) : NaN;
+	const zTol = curZoom < 100 || zNumVal < 100 ? 0 : 1;
+	const wTol = curWidth <= 50 || wNumVal <= 50 ? 0 : 1;
+	if (zSl && zNum && (force || (!isSizeActive && (isNaN(zNumVal) || Math.abs(zNumVal - curZoom) > zTol)))) {
 		zSl.value = zNum.value = curZoom;
 	}
-	if (wSl && (force || (!isSizeActive && Math.abs(parseInt(wSl.value, 10) - curWidth) > 1))) {
+	if (wSl && wNum && (force || (!isSizeActive && (isNaN(wNumVal) || Math.abs(wNumVal - curWidth) > wTol)))) {
 		wSl.value = wNum.value = curWidth;
 	}
 	if (cwNum && chNum && _cropModeImg === _img_element) {
@@ -9829,17 +10365,23 @@ function hasRestWrapper(el) {
 	return Boolean(el.parentElement.closest(_restWrapperSel));
 }
 
-function getLiveScale(el) {
+function getLiveScale(el, screenTf) {
 	let x = 1;
 	let y = 1;
 	if (el && el.isConnected && !el.classList.contains("fullscreen") && !hasRestWrapper(el)) {
-		const transform = window.getComputedStyle(el).transform;
-		if (transform && transform !== "none") {
-			try {
-				const matrix = new DOMMatrix(transform);
-				x = Math.hypot(matrix.a, matrix.b) || 1;
-				y = Math.hypot(matrix.c, matrix.d) || 1;
-			} catch (e) {}
+		const tf = screenTf !== undefined ? screenTf : getEffectiveScreenTransform(el);
+		if (tf) {
+			x = tf.sx || 1;
+			y = tf.sy || 1;
+		} else {
+			for (let p = el; p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
+				if (p.nodeType !== 1) continue;
+				const lm = getElementLinear2D(p);
+				if (lm) {
+					x *= Math.hypot(lm.a, lm.b) || 1;
+					y *= Math.hypot(lm.c, lm.d) || 1;
+				}
+			}
 		}
 	}
 	return { x, y };
@@ -9858,7 +10400,7 @@ function hasRotationTransform(el) {
 	}
 }
 
-function syncBaseRect(img, lightweight = false) {
+function syncBaseRect(img, lightweight = false, knownScreenTf) {
 	if (!img) return;
 	const data = getElData(img, _firstkey);
 	if (!data || getElData(img, _srckey)) return;
@@ -9867,7 +10409,7 @@ function syncBaseRect(img, lightweight = false) {
 		if (!img.isConnected || isInactiveImageTarget(img)) return;
 
 		if (lightweight && data.sw > 0 && data.sh > 0) {
-			const liveRect = img.classList.contains("fullscreen") ? img.getBoundingClientRect() : getRestRect(img);
+			const liveRect = img.classList.contains("fullscreen") ? img.getBoundingClientRect() : getRestRect(img, knownScreenTf);
 			if (liveRect.width === 0 || liveRect.height === 0) return;
 			const isBg = Boolean(getElData(img, _bgsrckey));
 			const boxW = img.offsetWidth || liveRect.width;
@@ -10255,7 +10797,7 @@ function isGeometryAnimation(anim) {
 	return affectsGeom;
 }
 
-function getRestRect(img) {
+function getRestRect(img, knownScreenTf) {
 	const rect = img.getBoundingClientRect();
 	if (
 		rect.width === 0 ||
@@ -10265,7 +10807,7 @@ function getRestRect(img) {
 	) {
 		return rect;
 	}
-	const screenTf = getEffectiveScreenTransform(img);
+	const screenTf = knownScreenTf !== undefined ? knownScreenTf : getEffectiveScreenTransform(img);
 	let baseRect = rect;
 	if (screenTf?.rotated) {
 		const unrot = getUnrotatedScreenSize(img, rect, screenTf);
@@ -11194,6 +11736,11 @@ function getInlineZIndexCap(img, maxZ) {
 
 	const imgRect = getVisibleRect(img) || img.getBoundingClientRect();
 	if (imgRect.width < 20 || imgRect.height < 20) return maxZ;
+	const imgGallery = findGalleryRoot(img);
+	const navHostParent =
+		imgGallery?.parentElement?.matches?.(_galleryRootSel) && !imgGallery.parentElement.matches(_modalGalleryRootSel)
+			? imgGallery.parentElement.parentElement
+			: imgGallery?.parentElement;
 	const minW = imgRect.width * 0.8;
 	const minH = imgRect.height * 0.8;
 	let cap = maxZ;
@@ -11207,7 +11754,35 @@ function getInlineZIndexCap(img, maxZ) {
 		const isSC = createsStackingContext(node, cs);
 		const z = parseInt(cs.zIndex, 10);
 
-		if (overlaps && (isSC || !isNaN(z))) {
+		let isNavLayer = false;
+		const inSameGallery = Boolean(imgGallery && composedContains(imgGallery, node));
+		const besideGallery = Boolean(!inSameGallery && navHostParent && composedContains(navHostParent, node));
+		if ((inSameGallery || besideGallery) && (isSC || !isNaN(z) || cs.position !== "static")) {
+			const effZ = isNaN(z) ? 0 : z;
+			if (effZ >= 0 && effZ <= cap) {
+				const isOwnGalleryNav = (cand) => {
+					if (!isSliderNavControl(cand)) return false;
+					if (inSameGallery) return findGalleryRoot(cand) === imgGallery;
+					const navRoot = findGalleryRoot(cand);
+					return cand.matches(_sliderNavStrictSel) && (!navRoot || composedContains(navRoot, imgGallery));
+				};
+				if (isOwnGalleryNav(node)) {
+					isNavLayer = true;
+				} else if (node.querySelectorAll) {
+					for (const navBtn of node.querySelectorAll(_sliderNavSel)) {
+						if (isOwnGalleryNav(navBtn)) {
+							isNavLayer = true;
+							break;
+						}
+					}
+				}
+				if (isNavLayer) {
+					cap = Math.min(cap, sibBefore ? effZ - 1 : effZ);
+				}
+			}
+		}
+
+		if (!isNavLayer && overlaps && (isSC || !isNaN(z))) {
 			const effZ = isNaN(z) ? 0 : z;
 			if (effZ >= 0 && effZ <= cap) {
 				const isCoveringLayer = Boolean(node.querySelector?.("img, canvas, video")) || isOpaqueCover(node, imgRect);
@@ -11601,7 +12176,26 @@ function shouldPreserveInlineFootprint(el) {
 	const parent = el?.parentElement;
 	if (!parent || parent === document.body || parent === document.documentElement) return false;
 	const pCs = window.getComputedStyle(parent);
-	if (pCs.display !== "flex" && pCs.display !== "inline-flex") return false;
+	if (pCs.display !== "flex" && pCs.display !== "inline-flex") {
+		if (pCs.display === "inline") return false;
+		const gp = parent.parentElement;
+		const gpDisp = gp ? window.getComputedStyle(gp).display : "";
+		const parentPreventsCollapse =
+			gpDisp.includes("flex") ||
+			gpDisp.includes("grid") ||
+			pCs.display === "inline-block" ||
+			pCs.display === "flow-root" ||
+			pCs.position === "absolute" ||
+			pCs.position === "fixed" ||
+			isClippingOverflow(pCs.overflowY) ||
+			(parseFloat(pCs.paddingTop) || 0) > 0 ||
+			(parseFloat(pCs.borderTopWidth) || 0) > 0;
+		if (!parentPreventsCollapse) return false;
+		if (parent.tagName === "PICTURE" && (gpDisp.includes("flex") || gpDisp.includes("grid"))) return true;
+		if (el.closest?.(_nativeZoomHostSel)) return true;
+		const live = getLiveScale(el);
+		return Math.abs(live.x - 1) > 0.01 || Math.abs(live.y - 1) > 0.01;
+	}
 
 	for (const ch of parent.children) {
 		if (ch === el || isOwnElement(ch)) continue;
@@ -11663,6 +12257,7 @@ function setImageRect(size, element = _img_element, targetCenter = null) {
 		const hadZoomNeutral = element.hasAttribute("data-zd-zoom-neutral");
 		if (noRotOrFlip) {
 			setZoomNeutral(element, false);
+			element.removeAttribute("data-zd-origin-lock");
 			element.style.removeProperty("--zd-neutral-transform");
 		}
 		unlockContainers(element);
@@ -11762,6 +12357,7 @@ function setImageRect(size, element = _img_element, targetCenter = null) {
 	element.style.setProperty("max-height", "none", "important");
 	element.style.setProperty("flex-shrink", "0", "important");
 	element.style.setProperty("contain", "none", "important");
+	if (!isFloating) element.setAttribute("data-zd-origin-lock", "");
 	element.style.setProperty("transform-origin", "50% 50%", "important");
 
 	setElData(element, _sizekey, { w: rect.w, h: rect.h });
@@ -11879,6 +12475,7 @@ function imgRotate(rot, element = _img_element) {
 
 	const flipX = getElData(element, _flipXkey) || 1;
 	const flipY = getElData(element, _flipYkey) || 1;
+	if (flipX !== 1 || flipY !== 1) ensureStylesLoaded();
 
 	const prevRot = getElData(element, _rotkey) || 0;
 	const prevTf = _cropTfState.get(element) || { rot: prevRot, flipX, flipY };
@@ -11929,6 +12526,7 @@ function imgRotate(rot, element = _img_element) {
 		if (flipX !== 1 || flipY !== 1) element.style.setProperty("scale", `${flipX} ${flipY}`, "important");
 		else element.style.removeProperty("scale");
 		if (rot !== 0 || flipX !== 1 || flipY !== 1) {
+			element.setAttribute("data-zd-origin-lock", "");
 			element.style.setProperty("transform-origin", "50% 50%", "important");
 			if (isElementModified(element)) element.style.setProperty("cursor", "default", "important");
 		} else {
@@ -11937,6 +12535,7 @@ function imgRotate(rot, element = _img_element) {
 				composeData && size && (Math.abs(size.w - composeData.sw) > 2 || Math.abs(size.h - composeData.sh) > 2)
 			);
 			if (!isSizeZoomed && composeData && !isElementModified(element)) {
+				element.removeAttribute("data-zd-origin-lock");
 				if (composeData.origStyle?.transformOrigin) element.style.transformOrigin = composeData.origStyle.transformOrigin;
 				else element.style.removeProperty("transform-origin");
 				element.style.removeProperty("cursor");
@@ -11967,6 +12566,7 @@ function imgRotate(rot, element = _img_element) {
 						if (!data.origStyle?.left) element.style.removeProperty("left");
 						if (!data.origStyle?.top) element.style.removeProperty("top");
 					}
+					element.removeAttribute("data-zd-origin-lock");
 					if (data.origStyle?.transformOrigin) element.style.transformOrigin = data.origStyle.transformOrigin;
 					else element.style.removeProperty("transform-origin");
 					element.style.removeProperty("cursor");
@@ -12006,6 +12606,7 @@ function imgRotate(rot, element = _img_element) {
 			if (baseTransform) {
 				transformStr = `${baseTransform} ${transformStr}`;
 			}
+			element.setAttribute("data-zd-origin-lock", "");
 			element.style.setProperty("transform-origin", "50% 50%", "important");
 			if (pageZoom) {
 				element.style.setProperty("--zd-neutral-transform", transformStr);
@@ -12239,10 +12840,18 @@ function collectGalleryImagesDeep(root, out = [], seen = new Set()) {
 	if (!root || seen.has(root)) return out;
 	seen.add(root);
 
+	if (root.nodeType === 1 && root.tagName === "IMG" && !isOwnFloating(root) && !isOwnElement(root)) {
+		out.push(findBgSiblingForHiddenImg(root) || root);
+	}
 	if (root.querySelectorAll) {
 		for (const el of root.querySelectorAll("*")) {
 			if (el.tagName === "IMG" && !isOwnFloating(el) && !isOwnElement(el)) {
 				out.push(findBgSiblingForHiddenImg(el) || el);
+			}
+			if (el.tagName === "SLOT" && el.assignedElements) {
+				for (const assigned of el.assignedElements({ flatten: true })) {
+					collectGalleryImagesDeep(assigned, out, seen);
+				}
 			}
 			const sr = getShadowRoot(el);
 			if (sr) collectGalleryImagesDeep(sr, out, seen);
@@ -12258,10 +12867,11 @@ function isInlineImageSlidAway(el) {
 	if (!el || !el.isConnected || !findGalleryRoot(el)) return false;
 	if (isOwnFloating(el) || el.hasAttribute("data-zd-float-hidden") || getElData(el, _srckey)) return false;
 	if (
-		el.closest(
+		closestDeep(
+			el,
 			_inactiveOrInertSlideSel
 		) ||
-		isInactiveSwiperSlide(el.closest(".swiper-slide"))
+		isInactiveSwiperSlide(closestDeep(el, ".swiper-slide"))
 	) {
 		return true;
 	}
@@ -12277,7 +12887,8 @@ function isInlineImageSlidAway(el) {
 	let top = rect.top;
 	let bottom = rect.bottom;
 
-	for (let p = base.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+	for (let p = composedParent(base); p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
+		if (p.nodeType !== 1) continue;
 		const pStyle = window.getComputedStyle(p);
 		if (pStyle.display === "none") return true;
 
@@ -12316,7 +12927,25 @@ function isInlineImageSupersededInGallery(el, galleryRoot) {
 	const top = deepElementsFromPoint(cx, cy).find(
 		(o) => o.tagName === "IMG" && !isOwnElement(o) && !isOwnFloating(o) && composedContains(galleryRoot, o)
 	);
-	return Boolean(top) && !isSameImageGroup(top, el);
+	if (!top || isSameImageGroup(top, el)) return false;
+
+	const elSlide = closestDeep(el, `${_inertSlideSel}, ${_carouselSlideSel}`);
+	if (elSlide && elSlide !== galleryRoot && composedContains(galleryRoot, elSlide) && composedContains(elSlide, top)) {
+		return false;
+	}
+	const parentRect = el.parentElement.getBoundingClientRect();
+	if (parentRect.width >= 20 && parentRect.height >= 20) {
+		const visW = Math.min(parentRect.right, r.right) - Math.max(parentRect.left, r.left);
+		const visH = Math.min(parentRect.bottom, r.bottom) - Math.max(parentRect.top, r.top);
+		if (
+			visW >= parentRect.width * 0.6 &&
+			visH >= parentRect.height * 0.6 &&
+			!rectsOverlap(parentRect, top.getBoundingClientRect())
+		) {
+			return false;
+		}
+	}
+	return true;
 }
 
 function isInlineImageSwapped(el) {
@@ -12482,9 +13111,7 @@ function findSlotReplacementImage(slot, excludeEl) {
 }
 
 function findActiveSlideBgThumb(scope) {
-	const slide = scope.querySelector?.(
-		'.slick-current, .swiper-slide-active, [aria-roledescription="slide"][aria-current="true"], [aria-roledescription="slide"][aria-hidden="false"]'
-	);
+	const slide = scope.querySelector?.(_activeSlideCoreSel);
 	if (!slide) return null;
 
 	const pickLargest = (sel, minSide) => {
@@ -12531,12 +13158,13 @@ function findActiveGalleryImage(galleryRoot, prevImg, excludePrev = false) {
 		null;
 	const primaryRect = rawPrimary && isGalleryRootShown(rawPrimary) ? rawPrimary.getBoundingClientRect() : null;
 	const scope = primaryRect && primaryRect.width >= 40 && primaryRect.height >= 40 ? rawPrimary : galleryRoot;
+	let scopeHasMain;
 	const isGalleryThumb = (el) =>
 		Boolean(
-			el.closest?.('[data-testid="mediaItems"], [data-testid="Tweet-User-Avatar"], .a-slider .m-avatar') ||
+			el.closest?.(_galleryThumbSel) ||
 				el.getAttribute?.("data-testid") === "cdp-medias-preview-print-image" ||
 				el.classList?.contains("post-background-image-filter") ||
-				(scope.querySelector?.(_galleryMainSel) && !el.closest?.(_galleryMainSel))
+				((scopeHasMain ??= Boolean(scope.querySelector?.(_galleryMainSel))) && !el.closest?.(_galleryMainSel))
 		);
 
 	const isReadySlideMedia = (cand) => {
@@ -12544,16 +13172,93 @@ function findActiveGalleryImage(galleryRoot, prevImg, excludePrev = false) {
 			isOwnElement(cand) ||
 			(prevSlidAway && cand === prevImg) ||
 			(cand.tagName === "IMG" && isPlaceholderImg(cand)) ||
-			isGalleryThumb(cand) ||
 			cand.hasAttribute?.("data-zd-float-hidden") ||
 			isLockedOriginal(cand) ||
-			isInactiveImageTarget(cand) ||
-			isInlineTargetOccluded(cand)
+			isGalleryThumb(cand)
 		) {
 			return false;
 		}
 		const r = cand.getBoundingClientRect();
-		return r.width >= 20 && r.height >= 20;
+		if (r.width < 20 || r.height < 20) return false;
+		return !isInactiveImageTarget(cand) && !isInlineTargetOccluded(cand);
+	};
+
+	const panelHost = getPanelHost();
+	let useCursor;
+	const isRectUnderCursor = (r) => {
+		if (useCursor === undefined) {
+			const isCursorInPanel = () => {
+				const pr = panelHost.getBoundingClientRect();
+				return _lastMouseX >= pr.left && _lastMouseX <= pr.right && _lastMouseY >= pr.top && _lastMouseY <= pr.bottom;
+			};
+			useCursor = Boolean((_lastMouseX || _lastMouseY) && !isPanelHovered() && !(panelHost && isCursorInPanel()));
+		}
+		return useCursor && _lastMouseX >= r.left && _lastMouseX <= r.right && _lastMouseY >= r.top && _lastMouseY <= r.bottom;
+	};
+	let scopeBounds;
+	const getScopeBounds = () => {
+		if (!scopeBounds) {
+			const rect = scope.getBoundingClientRect();
+			const vis = getVisibleRect(scope) || rect;
+			scopeBounds = { rect, vis, cx: vis.left + vis.width / 2, cy: vis.top + vis.height / 2 };
+		}
+		return scopeBounds;
+	};
+
+	const pickLargestReadyMedia = (candidates, requireActiveOrShown = false) => {
+		let best = null;
+		let bestShown = false;
+		let bestArea = 0;
+		let bestRect = null;
+		let bestUnderCursor = false;
+		let bestDist = Infinity;
+		for (const cand of candidates) {
+			if (!isReadySlideMedia(cand)) continue;
+			const shown = isImageShownInViewport(cand, true);
+			if (
+				requireActiveOrShown &&
+				!shown &&
+				(!isActiveGallerySlide(cand) || isMultiSlideCarousel(cand, scope) || (panelHost && !canRebindPanelImage(cand)))
+			) {
+				continue;
+			}
+			const vis = shown ? getVisibleRect(cand) : null;
+			const r = vis || cand.getBoundingClientRect();
+			const area = r.width * r.height;
+			const areaTol = Math.max(1, bestArea * 0.005);
+			if (!best || (shown && !bestShown) || (shown === bestShown && area > bestArea + areaTol)) {
+				best = cand;
+				bestShown = shown;
+				bestArea = area;
+				bestRect = r;
+				bestUnderCursor = shown && isRectUnderCursor(r);
+				bestDist = Infinity;
+			} else if (shown === bestShown && Math.abs(area - bestArea) <= areaTol) {
+				const underCursor = shown && isRectUnderCursor(r);
+				if (underCursor !== bestUnderCursor) {
+					if (underCursor) {
+						best = cand;
+						bestArea = Math.max(bestArea, area);
+						bestRect = r;
+						bestUnderCursor = true;
+						bestDist = Infinity;
+					}
+				} else {
+					const sb = getScopeBounds();
+					if (bestDist === Infinity) {
+						bestDist = Math.hypot((bestRect.left + bestRect.right) / 2 - sb.cx, (bestRect.top + bestRect.bottom) / 2 - sb.cy);
+					}
+					const dist = Math.hypot((r.left + r.right) / 2 - sb.cx, (r.top + r.bottom) / 2 - sb.cy);
+					if (dist < bestDist) {
+						best = cand;
+						bestArea = Math.max(bestArea, area);
+						bestRect = r;
+						bestDist = dist;
+					}
+				}
+			}
+		}
+		return best ? getRedirectedTarget(best) : null;
 	};
 
 	const idxContainer = scope.matches?.("[data-active-index]") ? scope : scope.querySelector?.("[data-active-index]");
@@ -12561,35 +13266,37 @@ function findActiveGalleryImage(galleryRoot, prevImg, excludePrev = false) {
 		const activeIdx = parseInt(idxContainer.getAttribute("data-active-index"), 10);
 		const activeSlide = !isNaN(activeIdx) ? idxContainer.children[activeIdx] : null;
 		if (activeSlide) {
-			for (const cand of activeSlide.querySelectorAll(`:is(img, canvas):not(.${_zdImgCls})`)) {
-				if (isReadySlideMedia(cand)) return getRedirectedTarget(cand);
-			}
+			const activeIdxImg = pickLargestReadyMedia(activeSlide.querySelectorAll(`:is(img, canvas):not(.${_zdImgCls})`));
+			if (activeIdxImg) return activeIdxImg;
 		}
 	}
 
-	const priorityImgs = scope.querySelectorAll
-		? scope.querySelectorAll(
-				`.slide.current img:not(.${_zdImgCls}), .mainImage.current img:not(.${_zdImgCls}), .curimgonview img:not(.${_zdImgCls}), .slick-current :is(img, canvas):not(.${_zdImgCls}), .swiper-slide-active :is(img, canvas):not(.${_zdImgCls}), .a-slider .slider-item.active :is(img, canvas):not(.${_zdImgCls}), [aria-roledescription="slide"][aria-current="true"] :is(img, canvas):not(.${_zdImgCls}), [aria-roledescription="slide"][aria-hidden="false"] :is(img, canvas):not(.${_zdImgCls})`
-			)
-		: [];
-	for (const cand of priorityImgs) {
-		if (isReadySlideMedia(cand) && (isActiveGallerySlide(cand) || isImageShownInViewport(cand, true))) {
-			return getRedirectedTarget(cand);
+	const priorityImgs = scope.querySelectorAll ? scope.querySelectorAll(_prioritySlideMediaSel) : [];
+	let priorityImg = pickLargestReadyMedia(priorityImgs, true);
+	if (!priorityImg && scope.querySelectorAll) {
+		const activeSlides = scope.querySelectorAll(_activeSlideCoreSel);
+		if (activeSlides.length) {
+			const deepCands = [];
+			for (const slide of activeSlides) collectGalleryImagesDeep(slide, deepCands);
+			priorityImg = pickLargestReadyMedia(deepCands, true);
 		}
 	}
+	if (priorityImg) return priorityImg;
 
 	const bgThumb = findActiveSlideBgThumb(scope);
 	if (bgThumb) return getRedirectedTarget(bgThumb);
 
 	const isScrollSnap = Boolean(scope.matches?.(_scrollSnapGallerySel));
-	const gRect = scope.getBoundingClientRect();
+	const sb = getScopeBounds();
+	const gRect = sb.rect;
 	if (!isScrollSnap && gRect.width > 40 && gRect.height > 40) {
 		const winW = window.innerWidth || document.documentElement.clientWidth;
 		const winH = window.innerHeight || document.documentElement.clientHeight;
 		const cx = Math.min(Math.max(gRect.left + gRect.width / 2, 1), winW - 1);
 		const cy = Math.min(Math.max(gRect.top + gRect.height / 2, 1), winH - 1);
 		const centerStack = deepElementsFromPoint(cx, cy);
-		for (const el of centerStack) {
+		for (let i = 0; i < centerStack.length; i++) {
+			const el = centerStack[i];
 			if (
 				el.tagName === "IMG" &&
 				!(prevSlidAway && el === prevImg) &&
@@ -12599,6 +13306,20 @@ function findActiveGalleryImage(galleryRoot, prevImg, excludePrev = false) {
 				!isGalleryThumb(el) &&
 				composedContains(galleryRoot, el)
 			) {
+				if (isSvgSource(el)) {
+					const underImg = findBaseImageUnderSvgOverlay(el, cx, cy, centerStack, i + 1);
+					if (
+						underImg &&
+						!(prevSlidAway && underImg === prevImg) &&
+						!isGalleryThumb(underImg) &&
+						composedContains(galleryRoot, underImg)
+					) {
+						const ur = underImg.getBoundingClientRect();
+						if (ur.width >= 40 && ur.height >= 40 && isImageShownInViewport(underImg, true)) {
+							return getRedirectedTarget(underImg);
+						}
+					}
+				}
 				const r = el.getBoundingClientRect();
 				if (r.width >= 40 && r.height >= 40 && isImageShownInViewport(el, true)) {
 					return getRedirectedTarget(el);
@@ -12614,25 +13335,48 @@ function findActiveGalleryImage(galleryRoot, prevImg, excludePrev = false) {
 		}
 	}
 
-	const scopeVis = getVisibleRect(scope) || gRect;
-	const gCx = scopeVis.left + scopeVis.width / 2;
-	const gCy = scopeVis.top + scopeVis.height / 2;
+	const fbWinW = window.innerWidth || document.documentElement.clientWidth;
+	const fbWinH = window.innerHeight || document.documentElement.clientHeight;
 	const minW = Math.max(40, Math.min(_largestImageMinWidth, gRect.width * 0.25));
 	const minH = Math.max(40, Math.min(_largestImageMinHeight, gRect.height * 0.25));
 	let best = null;
 	let bestArea = 0;
+	let bestUnderCursor = false;
 	let bestDist = Infinity;
 	for (const cand of collectGalleryImagesDeep(scope)) {
-		if ((prevSlidAway && cand === prevImg) || isGalleryThumb(cand) || (cand.tagName === "IMG" && isPlaceholderImg(cand))) continue;
+		if ((prevSlidAway && cand === prevImg) || (cand.tagName === "IMG" && isPlaceholderImg(cand)) || isGalleryThumb(cand)) continue;
+		const candRect = cand.getBoundingClientRect();
+		if (
+			Math.min(candRect.right, fbWinW) - Math.max(candRect.left, 0) < 40 ||
+			Math.min(candRect.bottom, fbWinH) - Math.max(candRect.top, 0) < 40
+		) {
+			continue;
+		}
 		const vis = getVisibleRect(cand);
 		if (!vis || vis.width < 40 || vis.height < 40 || (vis.width < minW && vis.height < minH)) continue;
 		if (!isImageShownInViewport(cand, true)) continue;
 		const area = vis.width * vis.height;
-		const dist = Math.hypot((vis.left + vis.right) / 2 - gCx, (vis.top + vis.bottom) / 2 - gCy);
-		if (area > bestArea + 1 || (Math.abs(area - bestArea) <= 1 && dist < bestDist)) {
-			bestArea = area;
-			bestDist = dist;
+		const areaTol = Math.max(1, bestArea * 0.005);
+		const underCursor = isRectUnderCursor(vis);
+		const dist = Math.hypot((vis.left + vis.right) / 2 - sb.cx, (vis.top + vis.bottom) / 2 - sb.cy);
+		if (!best || area > bestArea + areaTol) {
 			best = cand;
+			bestArea = area;
+			bestUnderCursor = underCursor;
+			bestDist = dist;
+		} else if (Math.abs(area - bestArea) <= areaTol) {
+			if (underCursor !== bestUnderCursor) {
+				if (underCursor) {
+					best = cand;
+					bestArea = Math.max(bestArea, area);
+					bestUnderCursor = true;
+					bestDist = dist;
+				}
+			} else if (dist < bestDist) {
+				best = cand;
+				bestArea = Math.max(bestArea, area);
+				bestDist = dist;
+			}
 		}
 	}
 	return best ? getRedirectedTarget(best) : null;
@@ -12665,6 +13409,7 @@ function rebindPanelImage(img) {
 
 	setZoom(img, null, true);
 	_modifiedElements.delete(img);
+	syncPanelMountHost(img);
 	syncPanelValues();
 	return true;
 }
@@ -12691,6 +13436,7 @@ function bindPanelToModifiedImage(img) {
 	if (r.width < 20 || r.height < 20) return false;
 
 	setZoom(img, null, true);
+	syncPanelMountHost(img);
 	syncPanelValues();
 	return true;
 }
@@ -13670,32 +14416,95 @@ function ensureFloatFrameObserver(img = null) {
 	_floatFrameObserved = target;
 }
 
+const _borderHeavyIntervalMs = 120;
+const _borderDeferMaxMs = 800;
+let _borderHeavyCheck = { el: null, at: 0 };
+let _borderScanBackoff = { el: null, until: 0 };
+let _borderDeferSince = { el: null, at: 0 };
+let _borderRadiusCache = null;
+const _frameAppliedCache = new WeakMap();
+
+function setFrameProp(frame, prop, val) {
+	let m = _frameAppliedCache.get(frame);
+	if (!m) {
+		m = new Map();
+		_frameAppliedCache.set(frame, m);
+	}
+	if (m.get(prop) === val) return;
+	m.set(prop, val);
+	frame.style.setProperty(prop, val, "important");
+}
+
 function applyPanelBorder(opts = null) {
 	if (!getPanelHost() || !_img_element) return;
 
 	const initialEl = _img_element;
-	if (
-		!getElData(_img_element, _srckey) &&
-		!isOwnSrcView(_img_element) &&
-		!isSwitcherHoverActive(_img_element) &&
-		(isInactiveImageTarget(_img_element) || isInlineTargetOccluded(_img_element) || !getVisibleRect(_img_element, 4))
-	) {
-		const gRoot = findGalleryRoot(_img_element);
-		if (gRoot) {
-			const nextImg = findActiveGalleryImage(gRoot, _img_element);
-			if (nextImg && nextImg !== _img_element) {
-				resetInlineElement(_img_element);
-				attachEvent(nextImg);
-				rebindPanelImage(nextImg);
+	const frameOnlyReq = Boolean(opts?.frameOnly);
+	const trackable =
+		!getElData(_img_element, _srckey) && !isOwnSrcView(_img_element) && !isSwitcherHoverActive(_img_element);
+	let occluded = false;
+	let noVisible = false;
+	let rebindAttempted = false;
+	if (trackable) {
+		const now = performance.now();
+		const hc = _borderHeavyCheck;
+		const heavyDue = !frameOnlyReq || hc.el !== _img_element || now - hc.at >= _borderHeavyIntervalMs;
+		noVisible = !getVisibleRect(_img_element, 4);
+		let inactive = false;
+		if (heavyDue) {
+			inactive = isInactiveImageTarget(_img_element);
+			occluded = !inactive && !noVisible && isInlineTargetOccluded(_img_element);
+			hc.el = _img_element;
+			hc.at = inactive || occluded || noVisible ? 0 : now;
+		}
+		if ((frameOnlyReq || opts?.allowDefer) && noVisible && !inactive && opts?.isAnimating?.()) {
+			if (_borderDeferSince.el !== _img_element) {
+				_borderDeferSince = { el: _img_element, at: now };
+			}
+			if (now - _borderDeferSince.at < _borderDeferMaxMs) {
+				hc.el = _img_element;
+				hc.at = now;
+				const activeFrame = getPanelFrame();
+				if (activeFrame) setFrameProp(activeFrame, "visibility", "hidden");
+				return;
+			}
+		}
+		if (_borderDeferSince.el === _img_element) {
+			_borderDeferSince = { el: null, at: 0 };
+		}
+		if (inactive || occluded || noVisible) {
+			const bo = _borderScanBackoff;
+			const scanBlocked = frameOnlyReq && bo.el === _img_element && now < bo.until;
+			if (!scanBlocked) {
+				const gRoot = findGalleryRoot(_img_element);
+				let nextImg = gRoot ? findActiveGalleryImage(gRoot, _img_element) : null;
+				if (!nextImg) {
+					const slot = findSwapSlotContainer(_img_element);
+					if (slot) nextImg = findSlotReplacementImage(slot, _img_element);
+				}
+				if (nextImg && nextImg !== _img_element) {
+					rebindAttempted = true;
+					resetInlineElement(_img_element);
+					attachEvent(nextImg);
+					rebindPanelImage(nextImg);
+					_borderScanBackoff = { el: null, until: 0 };
+				} else if (frameOnlyReq) {
+					_borderScanBackoff = { el: _img_element, until: now + _borderHeavyIntervalMs };
+				}
 			}
 		}
 	}
-	if (
-		!getElData(_img_element, _srckey) &&
-		!isOwnSrcView(_img_element) &&
-		!isSwitcherHoverActive(_img_element) &&
-		(isInlineTargetOccluded(_img_element) || !getVisibleRect(_img_element, 4))
-	) {
+	if (rebindAttempted || _img_element !== initialEl) {
+		if (
+			!getElData(_img_element, _srckey) &&
+			!isOwnSrcView(_img_element) &&
+			!isSwitcherHoverActive(_img_element) &&
+			(isInlineTargetOccluded(_img_element) || !getVisibleRect(_img_element, 4))
+		) {
+			removePanelBorder();
+			return;
+		}
+	} else if (trackable && (occluded || noVisible)) {
 		removePanelBorder();
 		return;
 	}
@@ -13746,6 +14555,8 @@ function applyPanelBorder(opts = null) {
 	}
 
 	let frame = getPanelFrame();
+	const fastFrame = frameOnly && Boolean(frame);
+	if (frame && !fastFrame) _frameAppliedCache.delete(frame);
 
 	if (isFloating || isDragged) {
 		if (frame) frame.style.setProperty("display", "none", "important");
@@ -13768,14 +14579,17 @@ function applyPanelBorder(opts = null) {
 	if (!frame) {
 		frame = document.createElement("div");
 		frame.style.cssText =
-			"visibility: visible !important; opacity: 1 !important; pointer-events: none !important; position: fixed !important; z-index: 2147483646 !important; box-sizing: border-box !important; margin: 0 !important; padding: 0 !important; background: transparent !important;";
+			"visibility: visible !important; opacity: 1 !important; pointer-events: none !important; position: fixed !important; left: 0 !important; top: 0 !important; will-change: transform !important; z-index: 2147483646 !important; box-sizing: border-box !important; margin: 0 !important; padding: 0 !important; background: transparent !important;";
 		_ownNodes.add(frame);
 		_panelFrame = frame;
 		document.body.insertBefore(frame, getExUiAnchor());
 	}
-	raiseAboveHost(frame, _img_element);
+	if (!fastFrame) raiseAboveHost(frame, _img_element);
 
-	frame.style.setProperty("display", "block", "important");
+	if (frame.style.getPropertyValue("display") !== "block" || frame.style.getPropertyPriority("display") !== "important") {
+		frame.style.setProperty("display", "block", "important");
+	}
+	setFrameProp(frame, "visibility", "visible");
 
 	const isZoomed = Math.abs(size.w - data.sw) > 2 || Math.abs(size.h - data.sh) > 2;
 	const rot = getElData(_img_element, _rotkey) || 0;
@@ -13837,17 +14651,39 @@ function applyPanelBorder(opts = null) {
 	const frameX = cx + posX - frameW / 2;
 	const frameY = cy + posY - frameH / 2;
 
-	frame.style.setProperty("left", `${frameX}px`, "important");
-	frame.style.setProperty("top", `${frameY}px`, "important");
-	frame.style.setProperty("width", `${frameW}px`, "important");
-	frame.style.setProperty("height", `${frameH}px`, "important");
-	frame.style.setProperty("transform", effRot !== 0 ? `rotate(${effRot}deg)` : "none", "important");
-	frame.style.setProperty("transform-origin", "50% 50%", "important");
+	const dpr = window.devicePixelRatio || 1;
+	const snapPx = (v) => Math.round(v * dpr) / dpr;
+	setFrameProp(frame, "left", "0px");
+	setFrameProp(frame, "top", "0px");
+	setFrameProp(frame, "width", `${frameW}px`);
+	setFrameProp(frame, "height", `${frameH}px`);
+	setFrameProp(
+		frame,
+		"transform",
+		`translate3d(${snapPx(frameX)}px, ${snapPx(frameY)}px, 0)${effRot !== 0 ? ` rotate(${effRot}deg)` : ""}`
+	);
+	setFrameProp(frame, "transform-origin", "50% 50%");
 
 	const frameRadius = { tl: "0px", tr: "0px", br: "0px", bl: "0px" };
 	const frameShape = { tl: "", tr: "", br: "", bl: "" };
+	const radiusKey = [
+		Math.round(frameW),
+		Math.round(frameH),
+		(screenTf ? screenTf.sx : 1).toFixed(3),
+		(screenTf ? screenTf.sy : 1).toFixed(3),
+		rot,
+		screenTf?.rotated ? 1 : 0,
+		isZoomed ? 1 : 0,
+		isDragged ? 1 : 0
+	].join("|");
+	let radiusCacheHit = false;
+	if (fastFrame && !objectFitShrink && _borderRadiusCache && _borderRadiusCache.el === _img_element && _borderRadiusCache.key === radiusKey) {
+		Object.assign(frameRadius, _borderRadiusCache.radius);
+		Object.assign(frameShape, _borderRadiusCache.shape);
+		radiusCacheHit = true;
+	}
 
-	if (!objectFitShrink) {
+	if (!objectFitShrink && !radiusCacheHit) {
 		let checkEl = _img_element;
 		const radSx = screenTf ? screenTf.sx : 1;
 		const radSy = screenTf ? screenTf.sy : 1;
@@ -13938,6 +14774,11 @@ function applyPanelBorder(opts = null) {
 		}
 	}
 
+	if (!objectFitShrink && !radiusCacheHit) {
+		_borderRadiusCache = { el: _img_element, key: radiusKey, radius: { ...frameRadius }, shape: { ...frameShape } };
+	}
+	if (fastFrame && radiusCacheHit) return;
+
 	const setCornerShape = (prop, val) => {
 		if (val) frame.style.setProperty(prop, val, "important");
 		else frame.style.removeProperty(prop);
@@ -13978,6 +14819,10 @@ function applyPanelBorder(opts = null) {
 
 function removePanelBorder() {
 	_previewLeaveTarget = null;
+	_borderHeavyCheck = { el: null, at: 0 };
+	_borderScanBackoff = { el: null, until: 0 };
+	_borderDeferSince = { el: null, at: 0 };
+	_borderRadiusCache = null;
 	const frame = _panelFrame;
 	if (frame) {
 		frame.remove();
@@ -14147,6 +14992,7 @@ async function ctxZoomCustom() {
 
 	const existingPanel = getPanelHost();
 	if (existingPanel) {
+		syncPanelMountHost(_img_element);
 		syncPanelValues();
 		applyPanelBorder();
 		return;
@@ -14160,8 +15006,9 @@ async function ctxZoomCustom() {
 	const panel = document.createElement("div");
 	_panelHover = false;
 	_ownNodes.add(panel);
+	panel.setAttribute("popover", "manual");
 	panel.style.cssText =
-		"display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; position: fixed !important; top: 20px; right: 20px; z-index: 2147483647 !important;";
+		"display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; position: fixed !important; top: 20px; right: 20px; left: auto; bottom: auto; padding: 0 !important; z-index: 2147483647 !important;";
 
 	const shadowRoot = panel.attachShadow({ mode: "closed" });
 	_panelShadow = shadowRoot;
@@ -14225,10 +15072,12 @@ async function ctxZoomCustom() {
 
 		shadowRoot.querySelector("#zd-sl-zoom").value = curZoom;
 		const initZoomNum = shadowRoot.querySelector("#zd-num-zoom");
-		initZoomNum.min = String(Math.min(100, getZoomPct(Math.ceil(getMinImageWidth(_img_element)), initialData.sw)));
+		initZoomNum.min = String(Math.min(100, getZoomPct(getMinImageWidth(_img_element), initialData.sw)));
 		initZoomNum.value = curZoom;
 		shadowRoot.querySelector("#zd-sl-width").value = curWidth;
-		shadowRoot.querySelector("#zd-num-width").value = curWidth;
+		const initWidthNum = shadowRoot.querySelector("#zd-num-width");
+		initWidthNum.min = String(getMinDisplayWidth(_img_element));
+		initWidthNum.value = curWidth;
 		shadowRoot.querySelector("#zd-sl-rot").value = curRot;
 		shadowRoot.querySelector("#zd-num-rot").value = curRot;
 		shadowRoot.querySelector("#zd-sl-opac").value = curOpac;
@@ -14243,8 +15092,9 @@ async function ctxZoomCustom() {
 		updateEffectButtons(shadowRoot);
 		updatePanelMeta(shadowRoot);
 
+		const mountHost = findPanelMountHost(_img_element) || document.body;
 		_panelHost = panel;
-		document.body.appendChild(panel);
+		mountPanelIn(panel, mountHost);
 	} catch (error) {
 		console.error("[Zoom & Drag] Error loading panel.html:", error);
 		_panelShadow = null;
@@ -14479,7 +15329,7 @@ async function ctxZoomCustom() {
 
 	const keyEvts = ["keydown", "keypress", "keyup"];
 	const shieldKey = (e) => {
-		if (!panel.isConnected) {
+		if (!getPanelHost()) {
 			keyEvts.forEach((evt) => window.removeEventListener(evt, shieldKey, true));
 			return;
 		}
@@ -14739,12 +15589,9 @@ async function ctxZoomCustom() {
 		const getMin = () => {
 			if (type !== "size") return min;
 			if (_img_element) syncBaseRect(_img_element);
-			if (num === els.wNum) {
-				const minW = hasCrop(_img_element) ? 20 : Math.ceil(getMinImageWidth(_img_element));
-				return Math.max(min, minW);
-			}
+			if (num === els.wNum) return getMinDisplayWidth(_img_element);
 			if (num !== els.zNum) return min;
-			const minFullW = Math.ceil(getMinImageWidth(_img_element));
+			const minFullW = getMinImageWidth(_img_element);
 			const bData = getElData(_img_element, _firstkey);
 			return bData ? Math.min(100, getZoomPct(minFullW, bData.sw)) : min;
 		};
@@ -14849,7 +15696,7 @@ async function ctxZoomCustom() {
 			const bData = getElData(_img_element, _firstkey);
 			return bData ? Math.round(getDisplayWidth(_img_element, bData.sw)) : initialData.sw;
 		},
-		20,
+		1,
 		_maxExportSide
 	);
 	sync(els.rSl, els.rNum, "rot", 0, -180, 180);
@@ -15258,8 +16105,10 @@ async function ctxZoomCustom() {
 	let currentlyObservedImg = _img_element;
 
 	let _frameBurstRafId = 0;
-	let _frameApplyRafId = 0;
 	let _frameBurstEndTime = 0;
+	let _burstMoved = false;
+	let _burstNeedsFull = false;
+	let _burstAllowDefer = false;
 	let _lastSyncedRectStr = "";
 	let _lastOffsetW = _img_element ? _img_element.offsetWidth : 0;
 	let _lastOffsetH = _img_element ? _img_element.offsetHeight : 0;
@@ -15294,14 +16143,14 @@ async function ctxZoomCustom() {
 					data.origStyle.height = _img_element.style.height;
 				}
 			}
-			syncBaseRect(_img_element, preserveTransition && !layoutChanged);
 			if (layoutChanged || !preserveTransition) {
+				syncBaseRect(_img_element, false, curTf);
 				syncPanelValues();
 			}
 		}
 	};
 
-	const syncPageScale = () => {
+	const syncPageScale = (screenTf) => {
 		const el = _img_element;
 		if (!el || !el.isConnected || getElData(el, _srckey) || _dragParam || _rotParam || _zoomParam) return;
 		if (isOwnSrcView(el)) return;
@@ -15310,7 +16159,7 @@ async function ctxZoomCustom() {
 		const size = getElData(el, _sizekey);
 		if (!data || !size || data.scaleX === undefined || !isElementModified(el)) return;
 
-		const live = getLiveScale(el);
+		const live = getLiveScale(el, screenTf);
 		if (Math.abs(live.x - data.scaleX) < 0.001 && Math.abs(live.y - data.scaleY) < 0.001) return;
 
 		_ignoringSelfMutations = true;
@@ -15329,36 +16178,63 @@ async function ctxZoomCustom() {
 		}
 	};
 
+	let _animAncestorCache = null;
 	const hasRunningTransformAnimation = (el) => {
 		if (!el || !el.isConnected) return false;
+		const cached = _animAncestorCache;
+		if (cached && cached.isConnected && composedContains(cached, el)) {
+			const cachedAnims = cached.getAnimations();
+			for (let j = 0; j < cachedAnims.length; j++) {
+				if (isGeometryAnimation(cachedAnims[j])) return true;
+			}
+		}
+		_animAncestorCache = null;
 		for (let p = el, i = 0; i < 8 && p && p !== document.body && p !== document.documentElement; i++, p = composedParent(p)) {
 			if (p.nodeType !== 1 || typeof p.getAnimations !== "function") continue;
 			const anims = p.getAnimations();
 			for (let j = 0; j < anims.length; j++) {
-				if (isGeometryAnimation(anims[j])) return true;
+				if (isGeometryAnimation(anims[j])) {
+					_animAncestorCache = p;
+					return true;
+				}
 			}
 		}
 		return false;
 	};
 
-	const syncFrameIfActive = () => {
+	const syncFrameIfActive = (forceFull = false, allowDefer = false) => {
+		const isFull = forceFull === true;
+		const canDeferFull = isFull && allowDefer === true;
 		const isInlineActive = Boolean(_img_element && _img_element.isConnected && !getElData(_img_element, _srckey));
 		const activeFrame = getPanelFrame();
 		const frameVisible = Boolean(activeFrame && activeFrame.style.display !== "none");
+		const applyFull = isFull && Boolean(activeFrame && (frameVisible || panel.matches(":hover") || panelHasFocus()));
 		const needTf =
 			isInlineActive &&
-			(frameVisible || (!_img_element.hasAttribute("data-zd-float-hidden") && !isElementModified(_img_element)));
+			(frameVisible || applyFull || (!_img_element.hasAttribute("data-zd-float-hidden") && !isElementModified(_img_element)));
 		const sharedTf = needTf ? getEffectiveScreenTransform(_img_element) : undefined;
-		syncUnmodifiedBaseSize(true, sharedTf);
-		syncPageScale();
-		if (frameVisible && _img_element && _img_element.isConnected) {
+		syncUnmodifiedBaseSize(!isFull, sharedTf);
+		syncPageScale(sharedTf);
+		if ((frameVisible || applyFull) && _img_element && _img_element.isConnected) {
 			const r = getSwitcherLayoutRect(_img_element);
 			const tf = isInlineActive ? sharedTf : null;
 			const degStr = tf ? tf.deg.toFixed(2) : "0";
 			const rectStr = `${r.left.toFixed(2)}_${r.top.toFixed(2)}_${r.width.toFixed(2)}_${r.height.toFixed(2)}_${degStr}`;
-			if (rectStr !== _lastSyncedRectStr) {
+			const isAnimating = isInlineActive ? () => hasRunningTransformAnimation(_img_element) : null;
+			const deferredDone =
+				(!applyFull || canDeferFull) &&
+				_borderDeferSince.el === _img_element &&
+				(!isAnimating || !isAnimating() || performance.now() - _borderDeferSince.at >= _borderDeferMaxMs);
+			if (applyFull || deferredDone || rectStr !== _lastSyncedRectStr) {
 				_lastSyncedRectStr = rectStr;
-				applyPanelBorder({ screenTf: tf, frameOnly: true });
+				if (deferredDone || (applyFull && !canDeferFull)) {
+					applyPanelBorder({ screenTf: tf });
+				} else if (applyFull) {
+					applyPanelBorder({ screenTf: tf, allowDefer: true, isAnimating });
+				} else {
+					_burstMoved = true;
+					applyPanelBorder({ screenTf: tf, frameOnly: true, isAnimating });
+				}
 			}
 		}
 	};
@@ -15366,7 +16242,11 @@ async function ctxZoomCustom() {
 	const runFrameBurst = () => {
 		_frameBurstRafId = 0;
 		if (!getPanelHost()) return;
-		syncFrameIfActive();
+		const forceFull = _burstNeedsFull;
+		const allowDefer = _burstAllowDefer;
+		_burstNeedsFull = false;
+		_burstAllowDefer = false;
+		syncFrameIfActive(forceFull, allowDefer);
 		const activeFrame = getPanelFrame();
 		const frameVisible = Boolean(activeFrame && activeFrame.style.display !== "none");
 		if (
@@ -15374,6 +16254,13 @@ async function ctxZoomCustom() {
 			(frameVisible && _img_element && !getElData(_img_element, _srckey) && hasRunningTransformAnimation(_img_element))
 		) {
 			_frameBurstRafId = requestAnimationFrame(runFrameBurst);
+		} else if (_burstMoved || _borderDeferSince.el === _img_element) {
+			_burstMoved = false;
+			syncUnmodifiedBaseSize(false);
+			if (frameVisible && _img_element && _img_element.isConnected) {
+				_lastSyncedRectStr = "";
+				applyPanelBorder();
+			}
 		}
 	};
 
@@ -15393,9 +16280,8 @@ async function ctxZoomCustom() {
 		);
 		if (isRelated) {
 			if (e.type === "transitionend") {
-				syncUnmodifiedBaseSize(false);
 				_lastSyncedRectStr = "";
-				syncFrameIfActive();
+				syncFrameIfActive(!hasRunningTransformAnimation(_img_element));
 			} else {
 				syncUnmodifiedBaseSize(true);
 			}
@@ -15423,7 +16309,7 @@ async function ctxZoomCustom() {
 		frameSyncObserver.observe(imgEl, { attributes: true, attributeOldValue: true, attributeFilter: watchedAttrs });
 		frameResizeObserver.observe(imgEl);
 		let p = composedParent(imgEl);
-		for (let i = 0; i < 6 && p && p !== document.body && p !== document.documentElement; i++, p = composedParent(p)) {
+		for (let i = 0; i < 7 && p && p !== document.body && p !== document.documentElement; i++, p = composedParent(p)) {
 			if (p.nodeType === 1) {
 				frameSyncObserver.observe(p, { attributes: true, attributeOldValue: true, attributeFilter: watchedAttrs });
 				frameResizeObserver.observe(p);
@@ -15436,14 +16322,11 @@ async function ctxZoomCustom() {
 		return Boolean(activeFrame && (activeFrame.style.display !== "none" || panel.matches(":hover") || panelHasFocus()));
 	};
 
-	const scheduleFrameApply = () => {
-		if (_frameApplyRafId) return;
-		_frameApplyRafId = requestAnimationFrame(() => {
-			_frameApplyRafId = 0;
-			if (!getPanelHost() || !isPanelFrameVisible()) return;
-			_lastSyncedRectStr = "";
-			applyPanelBorder();
-		});
+	const requestFullFrameSync = (durationMs = 500, allowDefer = false) => {
+		if (!allowDefer) _burstAllowDefer = false;
+		else if (!_burstNeedsFull) _burstAllowDefer = true;
+		_burstNeedsFull = true;
+		triggerFrameTransitionSync(durationMs);
 	};
 
 	let _ignoringSelfMutations = false;
@@ -15525,8 +16408,15 @@ async function ctxZoomCustom() {
 		}
 
 		if (!isPanelFrameVisible()) return;
-		triggerFrameTransitionSync(500);
-		scheduleFrameApply();
+		if (slideAttrChanged) {
+			requestFullFrameSync(500, false);
+		} else if (classChanged) {
+			requestFullFrameSync(500, true);
+		} else if (!hasRunningTransformAnimation(_img_element)) {
+			requestFullFrameSync(500, false);
+		} else {
+			triggerFrameTransitionSync(500);
+		}
 	});
 
 	if (currentlyObservedImg) {
@@ -15541,7 +16431,10 @@ async function ctxZoomCustom() {
 	const cleanupPanelObservers = () => {
 		endCompare();
 		exitCropMode();
-		if (_panelHost === panel) _panelHost = null;
+		if (_panelHost === panel) {
+			_panelHost = null;
+			_panelMountHost = null;
+		}
 		if (_panelShadow === shadowRoot) _panelShadow = null;
 		if (_panelCleanup === cleanupPanelObservers) _panelCleanup = null;
 		_panelPrefsSync = null;
@@ -15557,10 +16450,8 @@ async function ctxZoomCustom() {
 			cancelAnimationFrame(_frameBurstRafId);
 			_frameBurstRafId = 0;
 		}
-		if (_frameApplyRafId) {
-			cancelAnimationFrame(_frameApplyRafId);
-			_frameApplyRafId = 0;
-		}
+		_burstNeedsFull = false;
+		_burstAllowDefer = false;
 		frameSyncObserver.disconnect();
 		frameResizeObserver.disconnect();
 		if (panelInertObserver) panelInertObserver.disconnect();
@@ -16278,6 +17169,56 @@ async function ctxZoomCustom() {
 
 	const normalizeImgId = (id) => (id ? id.split(/\s+/)[0].split("?")[0] : "");
 
+	const _thumbHintRe = /(?:^|[-_\s])thumbs?(?:nails?)?(?:[-_\s]|$)/i;
+	const hasThumbHint = (el) =>
+		Boolean(
+			el &&
+				(_thumbHintRe.test(el.id || "") ||
+					_thumbHintRe.test(el.getAttribute?.("data-testid") || "") ||
+					_thumbHintRe.test(typeof el.className === "string" ? el.className : ""))
+		);
+	const isThumbGalleryRoot = (root, imgs, rootRect) => {
+		if (root.matches?.(_modalGalleryRootSel)) return false;
+		if (hasThumbHint(root) || hasThumbHint(root.parentElement)) return true;
+		if (root.querySelector?.('[data-testid*="thumb" i], [class*="thumb-slide" i]')) return true;
+		const visibleSlideRects = [];
+		const seenSlides = new Set();
+		for (const img of imgs) {
+			const ir = img.getBoundingClientRect();
+			if (ir.width < 20 || ir.height < 20) continue;
+			const slide = closestDeep(img, ".swiper-slide, .slick-slide, .splide__slide, li, [role='listitem'], [aria-roledescription='slide' i]");
+			const slideKey = slide && composedContains(root, slide) ? slide : img;
+			if (seenSlides.has(slideKey)) continue;
+			const checkRect = slideKey === img ? ir : slideKey.getBoundingClientRect();
+			if (checkRect.width < 20 || checkRect.height < 20) continue;
+			const visW = Math.min(checkRect.right, rootRect.right) - Math.max(checkRect.left, rootRect.left);
+			const visH = Math.min(checkRect.bottom, rootRect.bottom) - Math.max(checkRect.top, rootRect.top);
+			if (visW < checkRect.width * 0.6 || visH < checkRect.height * 0.6) continue;
+			if (isInactiveImageTarget(img) || isTransparentLayer(img)) continue;
+			if (isMultiSlideCarousel(img, root)) return true;
+			seenSlides.add(slideKey);
+			if (visibleSlideRects.some((prev) => !rectsOverlap(checkRect, prev))) return true;
+			visibleSlideRects.push(checkRect);
+		}
+		return false;
+	};
+	const pickBetterRoot = (best, cand, useOverlap) => {
+		if (!best) return cand;
+		if (composedContains(best.root, cand.root)) {
+			return (cand.inViewport || !best.inViewport) && (!cand.isThumb || best.isThumb) ? cand : best;
+		}
+		if (composedContains(cand.root, best.root)) {
+			return (best.isThumb && !cand.isThumb) || (!best.inViewport && cand.inViewport) ? cand : best;
+		}
+		if (cand.inViewport !== best.inViewport) return cand.inViewport ? cand : best;
+		if (cand.isThumb !== best.isThumb) return cand.isThumb ? best : cand;
+		if (useOverlap) {
+			if (cand.containsCenter !== best.containsCenter) return cand.containsCenter ? cand : best;
+			if (Math.abs(cand.overlapArea - best.overlapArea) > 100) return cand.overlapArea > best.overlapArea ? cand : best;
+		}
+		return cand.area > best.area ? cand : best;
+	};
+
 	const findReplacementGalleryRoot = () => {
 		if (!initialOrigRect) return null;
 		const ref = docRectToViewportRect(initialOrigRect);
@@ -16288,14 +17229,13 @@ async function ctxZoomCustom() {
 		const winH = window.innerHeight || document.documentElement.clientHeight;
 
 		let bestWithSrc = null;
-		let bestWithSrcArea = Infinity;
 		let bestOverlap = null;
-		let bestOverlapArea = Infinity;
 		let bestVisible = null;
-		let bestVisibleArea = 0;
 
-		for (const root of document.querySelectorAll(_galleryRootSel)) {
-			if (!isGalleryRootShown(root)) continue;
+		const replacementRoots = new Set(document.querySelectorAll(_galleryRootSel));
+		for (const r of getOpenGalleryRoots()) replacementRoots.add(r);
+		for (const root of replacementRoots) {
+			if (isOwnElement(root) || !isGalleryRootShown(root)) continue;
 			const r = root.getBoundingClientRect();
 			if (r.width < 40 || r.height < 40) continue;
 
@@ -16308,6 +17248,8 @@ async function ctxZoomCustom() {
 			if (imgs.length === 0) continue;
 
 			const area = r.width * r.height;
+			const inViewport = r.right > 40 && r.left < winW - 40 && r.bottom > 40 && r.top < winH - 40;
+			const isThumb = isThumbGalleryRoot(root, imgs, r);
 			const hasMatchingSrc =
 				Boolean(initialSrc) &&
 				imgs.some((img) => {
@@ -16315,34 +17257,42 @@ async function ctxZoomCustom() {
 					return candId === initialSrc || (baseSrc && normalizeImgId(candId) === baseSrc);
 				});
 
-			if (hasMatchingSrc && area < bestWithSrcArea) {
-				bestWithSrc = root;
-				bestWithSrcArea = area;
-			}
-
 			const containsCenter = cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
 			const xOverlap = Math.max(0, Math.min(r.right, ref.right) - Math.max(r.left, ref.left));
 			const yOverlap = Math.max(0, Math.min(r.bottom, ref.bottom) - Math.max(r.top, ref.top));
 			const hasAnyOverlap = xOverlap > 20 && yOverlap > 20;
+			const cand = { root, area, inViewport, isThumb, containsCenter, overlapArea: xOverlap * yOverlap };
 
-			if ((containsCenter || rectsOverlap(r, ref) || hasAnyOverlap) && area < bestOverlapArea) {
-				bestOverlap = root;
-				bestOverlapArea = area;
+			if (hasMatchingSrc) {
+				bestWithSrc = pickBetterRoot(bestWithSrc, cand, false);
 			}
 
-			const inViewport = r.right > 40 && r.left < winW - 40 && r.bottom > 40 && r.top < winH - 40;
-			if (!root.matches?.(_scrollSnapGallerySel) && inViewport && findActiveGalleryImage(root, null) && area > bestVisibleArea) {
-				bestVisible = root;
-				bestVisibleArea = area;
+			if (containsCenter || rectsOverlap(r, ref) || hasAnyOverlap) {
+				bestOverlap = pickBetterRoot(bestOverlap, cand, true);
+			}
+
+			if (!root.matches?.(_scrollSnapGallerySel) && inViewport && findActiveGalleryImage(root, null)) {
+				bestVisible = pickBetterRoot(bestVisible, cand, false);
 			}
 		}
-		return bestWithSrc || bestOverlap || bestVisible;
+		const pickFinal = (a, b) => {
+			if (!a) return b;
+			if (!b) return a;
+			if (a.inViewport !== b.inViewport) return b.inViewport ? b : a;
+			if (a.isThumb && !b.isThumb) return b;
+			return a;
+		};
+		const chosen = pickFinal(pickFinal(bestWithSrc, bestOverlap), bestVisible);
+		return chosen ? chosen.root : null;
 	};
 
-	panelCheckInterval = setInterval(() => {
-		if (!panel.isConnected) {
+	const runPanelCheckTick = () => {
+		if (getPanelHost() !== panel) {
 			cleanupPanelObservers();
 			return;
+		}
+		if (_panelMountHost && _panelMountHost !== document.body && !canMountPanelInDialog(_panelMountHost) && document.body) {
+			mountPanelIn(panel, document.body);
 		}
 
 		removeOrphanedFloats(_img_element);
@@ -16535,21 +17485,63 @@ async function ctxZoomCustom() {
 		let floatCloseReason = "";
 		let isHiddenInPlace = false;
 
-		const gRootRect = gRoot && gRoot.isConnected ? gRoot.getBoundingClientRect() : null;
-		const gRootVis = gRootRect && gRootRect.width >= 20 && gRootRect.height >= 20 ? getVisibleRect(gRoot) : null;
-		const isInlineGalleryOffscreen = Boolean(
-			!isFloating &&
-				!wasModalView &&
-				!viewChanged &&
-				gRootRect &&
-				gRootRect.width >= 20 &&
-				gRootRect.height >= 20 &&
-				isGalleryRootShown(gRoot) &&
-				(!gRootVis || gRootVis.width <= 20 || gRootVis.height <= 20)
-		);
+		const isOccludedByStickyChrome = (el) => {
+			const vis = getVisibleRect(el, 4);
+			if (!vis || vis.width < 8 || vis.height < 8) return false;
+			const winW = window.innerWidth || document.documentElement.clientWidth;
+			const winH = window.innerHeight || document.documentElement.clientHeight;
+			const cx = Math.min(Math.max(vis.left + vis.width * 0.5, 1), winW - 1);
+			const cy = Math.min(Math.max(vis.top + vis.height * 0.5, 1), winH - 1);
+			const stack = deepElementsFromPoint(cx, cy);
+			const elRect = el.getBoundingClientRect();
+			for (const o of stack) {
+				if (o === el || composedContains(o, el) || composedContains(el, o)) break;
+				if (isOwnElement(o) || isOwnFloating(o) || isInsidePanel(o) || isDecorativeLayer(o) || isZoomLensOverlay(o)) continue;
+				if (!isOpaqueCover(o, elRect)) continue;
+				for (let p = o; p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
+					if (p.nodeType !== 1 || composedContains(p, el)) break;
+					const cs = window.getComputedStyle(p);
+					if (cs.position === "fixed" || cs.position === "sticky") {
+						const pr = p.getBoundingClientRect();
+						if (pr.height < winH * _galleryViewRatio || pr.width < winW * _galleryViewRatio) return true;
+					}
+				}
+				break;
+			}
+			return false;
+		};
+
+		let inlineGalleryOffscreen = null;
+		const checkInlineGalleryOffscreen = () => {
+			if (inlineGalleryOffscreen !== null) return inlineGalleryOffscreen;
+			if (isFloating || wasModalView || viewChanged || !gRoot || !gRoot.isConnected || !isGalleryRootShown(gRoot)) {
+				return (inlineGalleryOffscreen = false);
+			}
+			const gRootRect = gRoot.getBoundingClientRect();
+			if (gRootRect.width < 20 || gRootRect.height < 20) return (inlineGalleryOffscreen = false);
+			const gRootVis = getVisibleRect(gRoot);
+			if (!gRootVis || gRootVis.width <= 20 || gRootVis.height <= 20) return (inlineGalleryOffscreen = true);
+			if (!originalImg || !originalImg.isConnected || !composedContains(gRoot, originalImg)) {
+				return (inlineGalleryOffscreen = false);
+			}
+			const origRect = originalImg.getBoundingClientRect();
+			if (origRect.width < 20 || origRect.height < 20) return (inlineGalleryOffscreen = false);
+			const inRoot =
+				origRect.right > gRootRect.left + 4 &&
+				origRect.left < gRootRect.right - 4 &&
+				origRect.bottom > gRootRect.top + 4 &&
+				origRect.top < gRootRect.bottom - 4;
+			if (!inRoot) return (inlineGalleryOffscreen = false);
+			const winW = window.innerWidth || document.documentElement.clientWidth;
+			const winH = window.innerHeight || document.documentElement.clientHeight;
+			const origOverlapsVp =
+				origRect.right > 20 && origRect.left < winW - 20 && origRect.bottom > 20 && origRect.top < winH - 20;
+			if (!origOverlapsVp) return (inlineGalleryOffscreen = true);
+			return (inlineGalleryOffscreen = isInlineTargetOccluded(originalImg) && isOccludedByStickyChrome(originalImg));
+		};
 
 		const trySwitchToNextGalleryImg = (excludePrev = false) => {
-			if (!isInlineInGallery || isInlineGalleryOffscreen) return false;
+			if (!isInlineInGallery || checkInlineGalleryOffscreen()) return false;
 			let searchRoot =
 				gRoot && gRoot.isConnected
 					? gRoot
@@ -16622,7 +17614,13 @@ async function ctxZoomCustom() {
 			initialOrigRect = getDocRect(nextImg);
 
 			const activeFrame = getPanelFrame();
-			if (panel.matches(":hover") || panelHasFocus() || (activeFrame && activeFrame.style.display !== "none")) {
+			if (
+				isInlineInGallery ||
+				Boolean(currentGalleryRoot && currentGalleryRoot.isConnected) ||
+				panel.matches(":hover") ||
+				panelHasFocus() ||
+				(activeFrame && activeFrame.style.display !== "none")
+			) {
 				_lastSyncedRectStr = "";
 				applyPanelBorder();
 				triggerFrameTransitionSync(500);
@@ -16684,8 +17682,12 @@ async function ctxZoomCustom() {
 				sliderGraceStart = 0;
 				return true;
 			}
-			if (isInlineGalleryOffscreen) return false;
-			const canWaitInSlot = !isFloating && isSwapSlotAlive(currentSwapSlot);
+			if (checkInlineGalleryOffscreen()) return false;
+			const slotVis = !isFloating && currentSwapSlot?.isConnected ? getVisibleRect(currentSwapSlot) : null;
+			const canWaitInSlot =
+				Boolean(slotVis && slotVis.width > 20 && slotVis.height > 20) &&
+				isSwapSlotAlive(currentSwapSlot) &&
+				!(originalImg?.isConnected && isInlineTargetOccluded(originalImg) && isOccludedByStickyChrome(originalImg));
 			if (!canWaitInSlot && (!isInlineInGallery || (!isGalleryRootShown(gRoot) && !hadGalleryContext))) return false;
 
 			const now = performance.now();
@@ -16837,6 +17839,7 @@ async function ctxZoomCustom() {
 					if (
 						pStyle.display === "none" ||
 						(pNode.getAttribute("aria-hidden") === "true" &&
+							!isVisibleAriaHiddenModal(pNode) &&
 							!(isMediaOrig && (isDecorativeAriaHiddenWrapper(pNode) || isUncoveredInVacatedSlot(originalImg))) &&
 							!pNode.matches(_clickHostSel) &&
 							!(pNode.hasAttribute("data-zd-inert") || (pNode.hasAttribute("inert") && isInertTargetUnderClickOverlay(originalImg))) &&
@@ -16867,7 +17870,6 @@ async function ctxZoomCustom() {
 					pNode = composedParent(pNode);
 				}
 
-				let scrollSlidAway = false;
 				if (
 					!isHiddenBySlider &&
 					isInlineInGallery &&
@@ -16881,13 +17883,29 @@ async function ctxZoomCustom() {
 					if (Math.abs(gRoot.scrollLeft - scrollCarouselLeft) > 8 && trackedVisRatio >= 0.5 && curVisRatio < 0.4) {
 						if (findActiveGalleryImage(gRoot, originalImg, true)) {
 							isHiddenBySlider = true;
-							scrollSlidAway = true;
 						}
 					}
 				}
 
+				if (!isHiddenBySlider && _borderDeferSince.el === originalImg) {
+					_borderDeferSince = { el: null, at: 0 };
+				}
 				if (isHiddenBySlider) {
-					if (!trySwitchOrWait(scrollSlidAway || Boolean(gRoot?.matches?.(_scrollSnapGallerySel)))) {
+					let deferSlide = false;
+					if (
+						isInlineInGallery &&
+						!isHiddenInPlace &&
+						!isBlockedBySiteOverlay(rectTarget) &&
+						!isInactiveImageTarget(originalImg) &&
+						hasRunningTransformAnimation(originalImg)
+					) {
+						const now = performance.now();
+						if (_borderDeferSince.el !== originalImg) {
+							_borderDeferSince = { el: originalImg, at: now };
+						}
+						deferSlide = now - _borderDeferSince.at < _borderDeferMaxMs;
+					}
+					if (!deferSlide && !trySwitchOrWait(true)) {
 						triggerReset = true;
 					}
 				} else if (initialSrc && getStableImgId(originalImg) !== initialSrc) {
@@ -16917,7 +17935,18 @@ async function ctxZoomCustom() {
 				!playerStarted &&
 				floatCloseReason !== "playerTakeover" &&
 				floatCloseReason !== "playerCovered";
-			if (canHandOff && !isFloating && !isInlineGalleryOffscreen && (isInlineInGallery || fixedOverlayClosed)) {
+			const stayInSameInlineGallery = Boolean(
+				!wasModalView &&
+					!viewChanged &&
+					!fixedOverlayClosed &&
+					gRoot &&
+					gRoot.isConnected &&
+					isGalleryRootShown(gRoot) &&
+					originalImg &&
+					originalImg.isConnected &&
+					!isHiddenInPlace
+			);
+			if (canHandOff && !isFloating && !stayInSameInlineGallery && (isInlineInGallery || fixedOverlayClosed) && !checkInlineGalleryOffscreen()) {
 				const graceStart =
 					sliderGraceStart && performance.now() - sliderGraceStart < _gallerySwitchGraceMs * _gallerySwitchGraceStaleFactor
 						? sliderGraceStart
@@ -16951,6 +17980,16 @@ async function ctxZoomCustom() {
 			setZoom();
 		} else {
 			_handOffWait.orig = null;
+			syncPanelMountHost(_img_element);
+		}
+	};
+
+	panelCheckInterval = setInterval(() => {
+		_dialogMountCache = new Map();
+		try {
+			runPanelCheckTick();
+		} finally {
+			_dialogMountCache = null;
 		}
 	}, 200);
 }
@@ -17134,7 +18173,7 @@ function attachEvent(elem, imgObj) {
 
 function hasHiddenReattachAncestor(el) {
 	for (let p = composedParent(el); p && p !== document.body && p !== document.documentElement; p = composedParent(p)) {
-		if (p.nodeType === 1 && p.getAttribute("aria-hidden") === "true" && !p.matches(_clickHostSel)) {
+		if (p.nodeType === 1 && p.getAttribute("aria-hidden") === "true" && !p.matches(_clickHostSel) && !isDecorativeAriaHiddenWrapper(p) && !isVisibleAriaHiddenModal(p)) {
 			return true;
 		}
 	}
@@ -17602,6 +18641,10 @@ function reattachFloatSource(floatImg, oldOrig, gRoot, outerRoot, origRect, allo
 	if (nextOuterRoot) setElData(floatImg, _outerGalleryRootkey, nextOuterRoot);
 	if (nextSwapSlot) setElData(floatImg, _swapSlotkey, nextSwapSlot);
 	setElData(floatImg, _origRectkey, getDocRect(nextOrig));
+	observeFloatShadowRoots(nextOrig);
+	observeFloatShadowRoots(nextGalleryRoot);
+	observeFloatShadowRoots(nextOuterRoot);
+	observeFloatShadowRoots(nextSwapSlot);
 	_galleryBaseline.delete(oldOrig);
 	return nextOrig;
 }
@@ -17710,7 +18753,10 @@ function checkExImgWrapper() {
 			stopExImgObserver();
 		} else {
 			removeOrphanedFloats(getPanelHost() ? _img_element : null);
-			if (getExImgWrapper()) syncMaskedFloatDuplicates();
+			if (getExImgWrapper()) {
+				syncMaskedFloatDuplicates();
+				syncZoomOverlays();
+			}
 		}
 	} else {
 		exImgWrapper.remove();
@@ -17754,6 +18800,9 @@ function isOwnUiMutation(record) {
 	const t = record.target;
 	if (t && t.nodeType === 1 && isOwnElement(t) && t !== _exImgWrapper) return true;
 	if (record.type === "attributes") {
+		if (record.attributeName === "open") {
+			return !(t && t.tagName === "DIALOG");
+		}
 		if (record.attributeName === "aria-hidden") {
 			return !(t && t.nodeType === 1 && t.getAttribute("aria-hidden") !== "true" && (hasDetachedFloat() || _maskedFloatDups.size > 0));
 		}
@@ -17763,29 +18812,54 @@ function isOwnUiMutation(record) {
 	return nodes.length > 0 && nodes.every((n) => n.nodeType === 1 && isOwnElement(n) && n !== _exImgWrapper);
 }
 
-function startExImgObserver() {
-	if (_floatingMutationObserver || !document.body) return;
+const _exImgObserverOpts = {
+	childList: true,
+	subtree: true,
+	attributes: true,
+	attributeFilter: ["src", "srcset", "aria-hidden", "open"]
+};
 
-	_floatingMutationObserver = new MutationObserver((records) => {
-		if (records.every(isOwnUiMutation)) return;
-		if (records.some(isSyncFloatMutation)) {
-			if (_exImgCheckRafId) {
-				cancelAnimationFrame(_exImgCheckRafId);
-				_exImgCheckRafId = 0;
-			}
-			checkExImgWrapper();
-			return;
+function observeFloatShadowRoots(node) {
+	if (!_floatingMutationObserver || !node) return;
+	for (let cur = node, i = 0; cur && i < 16; i++) {
+		const root = cur.getRootNode?.();
+		if (!(root instanceof ShadowRoot)) break;
+		if (!_observedFloatShadowRoots.has(root)) {
+			_observedFloatShadowRoots.add(root);
+			_floatingMutationObserver.observe(root, _exImgObserverOpts);
 		}
-		if (_exImgCheckRafId) return;
-		_exImgCheckRafId = requestAnimationFrame(checkExImgWrapper);
-	});
+		cur = root.host;
+	}
+}
 
-	_floatingMutationObserver.observe(document.body, {
-		childList: true,
-		subtree: true,
-		attributes: true,
-		attributeFilter: ["src", "srcset", "aria-hidden"]
-	});
+function startExImgObserver() {
+	if (!document.body) return;
+	if (!_floatingMutationObserver) {
+		_floatingMutationObserver = new MutationObserver((records) => {
+			if (records.every(isOwnUiMutation)) return;
+			if (records.some(isSyncFloatMutation)) {
+				if (_exImgCheckRafId) {
+					cancelAnimationFrame(_exImgCheckRafId);
+					_exImgCheckRafId = 0;
+				}
+				checkExImgWrapper();
+				return;
+			}
+			if (_exImgCheckRafId) return;
+			_exImgCheckRafId = requestAnimationFrame(checkExImgWrapper);
+		});
+
+		_floatingMutationObserver.observe(document.body, _exImgObserverOpts);
+	}
+
+	const exImgWrapper = getExImgWrapper();
+	if (!exImgWrapper) return;
+	for (const img of exImgWrapper.getElementsByTagName("img")) {
+		observeFloatShadowRoots(getElData(img, _srckey));
+		observeFloatShadowRoots(getElData(img, _galleryRootkey));
+		observeFloatShadowRoots(getElData(img, _outerGalleryRootkey));
+		observeFloatShadowRoots(getElData(img, _swapSlotkey));
+	}
 }
 
 function stopExImgObserver() {
@@ -17797,6 +18871,7 @@ function stopExImgObserver() {
 		_floatingMutationObserver.disconnect();
 		_floatingMutationObserver = null;
 	}
+	_observedFloatShadowRoots = new WeakSet();
 	unmaskFloatDuplicates();
 	for (const img of [..._floatFrames.keys()]) {
 		destroyFloatFrame(img);

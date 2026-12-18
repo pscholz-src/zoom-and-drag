@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.3] - 2026-12-18
+### Improved
+- **Carousel animation performance:** Selection-frame tracking now uses GPU-composited transforms, throttles repeated checks, and defers slide rebinding until transitions finish—improving performance and responsiveness when paging through animated carousels. When several equal-sized cards are visible, target selection now consistently prefers the card under the pointer (outside the panel) or the centered card.
+- **Faster overlay checks on hover:** Reduced full-document queries when checking for covering modals under the pointer, further lowering hover CPU usage on large, complex pages.
+
+### Fixed
+- **Amazon product galleries:** The hover magnifier and side zoom window are now hidden while editing a product image (inline or floating) or hovering the adjustment panel. Switching between product thumbnails keeps the panel open and follows the visible image. Modifier-clicks now open the full-screen gallery view on all product images.
+- **Thumbnail buttons & keyboard shortcuts:** Images inside clickable button wrappers (such as product thumbnails) can now be targeted and edited, and clicking button controls no longer blocks keyboard shortcuts afterwards.
+- **SVG icon overlays:** Small SVG overlay icons placed over photos (such as play buttons on video preview thumbnails) no longer intercept targeting, so the underlying image can be hovered, zoomed and edited directly.
+- **Inline edits in multi-image carousels:** Fixed inline adjustments on images inside horizontal multi-thumbnail carousels (such as review photo strips) automatically resetting while the adjustment panel is open.
+- **Zoomed-in gallery images:** Inline zooming and rotating on images scaled by the page or its wrapper (such as eBay zoomable galleries and Swiper zoom modals) now keep accurate dimensions, stay centered without shifting downward, and block the page's hover panning while edited.
+- **Panel interaction in modal galleries:** Improved compatibility with full-screen modal galleries so the adjustment panel stays interactive and on top of floating images and selection frames in dialogs that restrict clicks or focus. Editing an image keeps the panel and dialog controls clickable, and open galleries mistakenly flagged as hidden are still recognized.
+- **Carousel hand-off & slide targeting:** Closing a full-screen gallery—including with a floating image—reliably returns to the main product slider instead of closing the panel or jumping to adjacent thumbnail strips. Opening a gallery view without a main image (such as a video) closes the panel instead of latching onto small strip thumbnails, switching slides in card carousels picks the largest visible image rather than small overlay badges or icons, and switching the main image via thumbnail previews (such as on eBay product pages) keeps the selection frame visible. Also improved detection and navigation support for additional image sliders (such as eBay banner, product and search result carousels, as well as hybrid Swiper/Slick listing sliders.
+- **Scrolling past inline galleries:** Scrolling an inline product gallery under a sticky header or past lazy-loaded recommendation carousels further down the page now closes the adjustment panel instead of jumping to another image.
+- **Small images in the panel:** Tiny graphics smaller than 12 × 12 px are now ignored on webpages, while small icons (such as 16 × 16 px favicons) zoom smoothly from their actual width instead of jumping to 20 px, reset and export at their true size, and keep the panel's width and zoom fields in sync beyond the slider range.
+
 ## [2.3.2] - 2026-12-13
 ### Improved
 - **Hover detection performance:** Reduced redundant checks when detecting images under the pointer, lowering CPU usage on complex and image-heavy pages.
