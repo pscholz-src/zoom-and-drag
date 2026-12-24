@@ -685,9 +685,11 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 		case "set-context":
 			setContextMenuVisible(msg.data);
 			break;
-		case "get-top-host":
-			sendResponse({ host: ZDShared.hostFromUrl(sender.tab?.url) });
+		case "get-top-host": {
+			const tabUrl = sender.tab?.url || "";
+			sendResponse({ host: ZDShared.hostFromUrl(tabUrl), log: tabUrl.includes("zoomdraglog=1") });
 			break;
+		}
 		case "get-paused": {
 			const tabId = sender.tab?.id;
 			if (typeof tabId !== "number" || tabId < 0) {
