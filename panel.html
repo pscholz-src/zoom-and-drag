@@ -43,6 +43,11 @@
 
 		--zd-thumb: 20px;
 		--zd-pad-r: 20px;
+		--zd-label-w: 85px;
+		--zd-row-gap: 10px;
+		--zd-reset-mr: 0px;
+		--zd-flip-gap: 8px;
+		--zd-flip-pad-x: 8px;
 		--bg-panel: rgba(255, 255, 255, 0.95);
 		--text-main: #333;
 		--border-panel: #ccc;
@@ -139,7 +144,7 @@
 	.zd-panel-row {
 		display: flex !important;
 		align-items: center !important;
-		gap: 10px !important;
+		gap: var(--zd-row-gap) !important;
 	}
 
 	.zd-panel-row-flip {
@@ -153,6 +158,10 @@
 		grid-auto-columns: minmax(0, 1fr) !important;
 		gap: 8px !important;
 		flex: 1 !important;
+	}
+
+	.zd-flip-group {
+		gap: var(--zd-flip-gap) !important;
 	}
 
 	.zd-tool-btn svg {
@@ -312,6 +321,8 @@
 
 	.zd-flip-group .zd-panel-btn {
 		min-width: 0 !important;
+		padding-left: var(--zd-flip-pad-x) !important;
+		padding-right: var(--zd-flip-pad-x) !important;
 	}
 
 	.zd-flip-group .zd-panel-btn span {
@@ -497,6 +508,11 @@
 		color: #3575dd !important;
 	}
 
+	.zd-panel-row > .zd-mini-reset,
+	.zd-filter-head > .zd-mini-reset {
+		margin-right: var(--zd-reset-mr) !important;
+	}
+
 	.zd-panel-btn {
 		transition: all 0.2s ease !important;
 		border: 1px solid var(--border-btn) !important;
@@ -569,7 +585,7 @@
 	}
 
 	.zd-panel-label {
-		width: 85px !important;
+		width: var(--zd-label-w) !important;
 		white-space: nowrap !important;
 		overflow: hidden !important;
 		text-overflow: ellipsis !important;

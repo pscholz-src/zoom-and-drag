@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.5] - 2027-01-01
+### Improved
+- **Standalone background-image tiles:** Standalone photo tiles and screenshot previews rendered as background images (with no text or other content inside) can now be zoomed, edited, and saved even without enabling "Target background images". Page wallpapers, repeating patterns, blurred decorative backdrops, and containers behind text remain ignored until the option is turned on.
+- **Native video preview images:** Preview images built directly into video elements, including muted hover-preview tiles, can now be zoomed, edited, and saved in floating mode without enabling "Target background images". Video controls, small overlay buttons, finished videos, and already-playing videos remain ignored, and starting playback manually resets the preview cleanly.
+- **Faster hover checks on large pages:** Narrowed modal-overlay checks during hover to elements actually in front of the image and skipped unnecessary work during pointer movement and while idle, further lowering CPU usage on complex sites.
+- **Adaptive panel label column:** The adjustment panel now automatically sizes its label column to the active language and browser font rendering—preventing labels from being cut off without widening the panel or shrinking the sliders and flip buttons, while giving them extra space when labels are shorter.
+- **Smoother panel dragging:** Refined dragging of the adjustment panel for smoother, more responsive movement on complex pages, with consistent grabbing-cursor feedback across the panel header and edges.
+
+### Changed
+- **Panel auto-close behavior:** Scrolling an inline image out of view (including under sticky headers) or closing a single floating image whose source disappeared no longer resets all other floating, pinned, or edited images on the page. Instead, the adjustment panel switches to the most recently active visible floating or edited image, or closes on its own while keeping existing edits intact. When an overlay without an image (such as a cookie dialog) covers an inline image, only that image is reset and the panel closes without wiping out other edits.
+- **Visible-first reset order:** Resetting an edited image while the adjustment panel is open now only switches to remaining modified images currently visible in the viewport (staying on the reset image or closing the panel otherwise, while keeping offscreen edits intact). Pressing `Esc` prioritizes visible modified images first and still falls back to offscreen ones.
+- **Vertical thumbnail scrollers:** In vertical multi-slide scrollers without navigation buttons, scrolling the selected thumbnail out of view now closes the adjustment panel directly instead of jumping to an adjacent thumbnail, while sliders with navigation controls continue switching to the next visible slide.
+- **URL changes while scrolling:** Pages that update the web address as you scroll through feeds or articles no longer count as page navigation and no longer close the adjustment panel or reset edited images, while clicking links or using browser navigation still resets them as expected.
+- **Localized panel labels (JA/TR):** Shortened overly wide panel labels in Japanese and Turkish to avoid unnecessary truncation and indentation.
+
+### Fixed
+- **Opaque gradient overlays:** Images and background tiles covered by opaque gradient overlays are ignored once hidden behind the gradient, closing an open adjustment panel immediately when an animated tile slides out of sight.
+- **Unrelated tile rows on panel hover:** Hovering the adjustment panel or editing an image inside a wide or rotated strip no longer hides neighboring video-preview tile rows or affects unrelated page sections.
+- **Faded hover video-preview thumbnails:** Thumbnails that fade out behind playing hover video previews are now reliably targeted, kept visible during inline editing, and stay fully opaque in floating zoom instead of turning transparent.
+- **Popover overlays and theater galleries:** Floating images, selection frames, zoom badges, and the adjustment panel now stay visible and interactive above native site popovers and modal overlays (such as Steam's theater mode). Transparent overlay wrappers and button tooltips are ignored so hovering controls no longer closes the panel, and switching between normal and theater gallery views resets active edits cleanly while keeping the panel open.
+- **Hover preview cards:** Targeting or opening the adjustment panel on temporary hover preview cards over linked tiles now selects the underlying tile image directly and immediately hides the hover card (along with its preview video) while editing or viewing the image in the panel. Right-click + mouse-wheel zooming also prevents site popups from closing mid-zoom, and URL variant matching now recognizes more resolution suffixes when switching between views.
+- **Additional carousels and sliders:** Added support for more storefront and web carousels so hidden slides are properly skipped while navigation arrows and thumbnails remain clickable.
+- **Hover blur and visual effects:** Visual effects applied only while hovering an image or its card (such as blur overlays) are no longer carried over into floating zoom or saved images, keeping zoomed images sharp on the first zoom and after every reset.
+- **Unwanted autoplay after resetting video previews:** Resetting an edited preview image on an embedded video player no longer causes paused videos to start playing automatically.
+- **Rounded selection frames on embedded players:** The panel selection frame now accurately follows rounded corners on embedded video players and other nested page containers.
+- **Closing modal galleries:** Fixed cases where closing a modal gallery view could unexpectedly close the adjustment panel or pick a different thumbnail in the underlying slider instead of returning to the matching image.
+- **Dragging the panel over animated elements:** Deferred heavy selection-frame checks while dragging the adjustment panel, keeping panel movement smooth even when an image inside a continuously animated strip is selected.
+- **Panel on overlapping layouts:** Opening or inline-resizing a background image partially covered by an existing carousel or card layout no longer triggers an unintended target switch or closes the panel.
+- **Blurred backdrop layers during browser zoom:** Prevented blurred ambient background layers behind floating images from reappearing when browser zoom or viewport resizing rewrites their inline styles, and ensured hidden duplicate layers cannot be targeted instead of the main image.
+- **Inline slider scroll behavior:** Prevented the adjustment panel from switching to unrelated page images when scrolling an inline slider out of view (including under sticky headers) instead of closing.
+
 ## [2.3.4] - 2026-12-24
 ### Fixed
 - **SVG aspect ratio and sharp exports:** Fixed SVG images and SVG backgrounds being stretched when saved or copied—both inside differently proportioned containers (such as square logo boxes) and for SVGs without fixed dimensions. Aligned their selection frame and zoom bounds to the graphic's natural proportions, and rendered exported SVGs directly at the target size so enlarged exports stay crisp.

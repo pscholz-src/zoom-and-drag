@@ -232,7 +232,7 @@
 		"description": "Tooltip for closing panel."
 	},
 	"panel_label_zoom": {
-		"message": "Yakınlaştırma (%)",
+		"message": "Büyütme (%)",
 		"description": "Panel label for zoom percentage slider."
 	},
 	"panel_label_width": {

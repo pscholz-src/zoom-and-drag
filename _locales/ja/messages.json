@@ -432,7 +432,7 @@
 		"description": "Panel: title of the collapsible filter section."
 	},
 	"panel_label_contrast": {
-		"message": "コントラスト (%)",
+		"message": "明暗差 (%)",
 		"description": "Panel slider label: contrast in percent."
 	},
 	"panel_label_saturation": {
